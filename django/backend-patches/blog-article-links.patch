@@ -1,0 +1,54 @@
+diff --git a/blog/tests.py b/blog/tests.py
+index 56d2920..70bdd86 100644
+--- a/blog/tests.py
++++ b/blog/tests.py
+@@ -56,6 +56,21 @@ class BlogViewTests(TestCase):
+ 		self.assertEqual(response.status_code, 200)
+ 		self.assertContains(response, 'تمرین پایه')
+ 
++	def test_persian_article_card_opens_by_id(self):
++		post = make_post(slug='تمرین-پایه')
++		url = reverse('blog:detail_by_id', args=[post.pk])
++
++		self.assertContains(self.client.get(reverse('blog:list')), f'href="{url}"')
++		self.assertContains(self.client.get(url), post.body)
++
++	def test_id_route_rejects_drafts_and_unknown_articles(self):
++		post = make_post(slug='draft-post', is_published=False)
++
++		for post_id in (post.pk, post.pk + 1):
++			with self.subTest(post_id=post_id):
++				response = self.client.get(reverse('blog:detail_by_id', args=[post_id]))
++				self.assertEqual(response.status_code, 404)
++
+ 	def test_the_header_links_to_the_weblog(self):
+ 		response = self.client.get(reverse('home'))
+ 
+diff --git a/blog/urls.py b/blog/urls.py
+index b322639..f08c7e9 100644
+--- a/blog/urls.py
++++ b/blog/urls.py
+@@ -6,6 +6,7 @@ app_name = 'blog'
+ 
+ urlpatterns = [
+ 	path('', views.post_list, name='list'),
++	path('post/<int:post_id>/', views.post_detail, name='detail_by_id'),
+ 	# Slugs may contain Persian letters, so this deliberately uses the
+ 	# permissive <str:slug> converter instead of ASCII-only <slug:slug>.
+ 	path('<str:slug>/', views.post_detail, name='detail'),
+diff --git a/blog/views.py b/blog/views.py
+index ddadcbf..9b729e9 100644
+--- a/blog/views.py
++++ b/blog/views.py
+@@ -9,7 +9,8 @@ def post_list(request):
+ 	return render(request, 'blog/post_list.html', {'posts': posts})
+ 
+ 
+-def post_detail(request, slug):
+-	"""One post; drafts and unpublished rows are simply not found."""
+-	post = get_object_or_404(Post, slug=slug, is_published=True)
++def post_detail(request, slug=None, post_id=None):
++	"""Show a published article by ID or by its existing slug."""
++	lookup = {'pk': post_id} if post_id is not None else {'slug': slug}
++	post = get_object_or_404(Post, is_published=True, **lookup)
+ 	return render(request, 'blog/post_detail.html', {'post': post})

@@ -27,13 +27,14 @@
 
     {% if posts %}
       {% for post in posts %}
-        <a class="rec" href="{% url 'blog:detail' post.slug %}">
+        {% url 'blog:detail_by_id' post.pk as article_url %}
+        <a class="rec" data-blog-slug="{{ post.slug }}" href="{% if article_url %}{{ article_url }}{% else %}{% url 'blog:detail' post.slug %}{% endif %}">
           <b>{{ post.title }}</b>
           {% if post.excerpt or post.body %}
-            <span class="mu sm">{{ post.excerpt|default:post.body|truncatechars:150 }}</span>
+            <span class="mu sm">{{ post.excerpt|default:post.body|striptags|truncatechars:150 }}</span>
           {% endif %}
           {% if post.published_at %}
-            <span class="mu sm">{{ post.published_at|jformat:'%Y/%m/%d'|persian_digits }}</span>
+            <time class="mu sm" datetime="{{ post.published_at.togregorian|date:'c' }}">{{ post.published_at|jformat:'%Y/%m/%d'|persian_digits }}</time>
           {% endif %}
         </a>
       {% endfor %}

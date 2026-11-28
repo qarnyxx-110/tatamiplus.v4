@@ -3,6 +3,19 @@
 (() => {
   'use strict';
 
+  const liveGrid = document.querySelector('.tp-product-grid:not(.tp-reference-grid)');
+  const liveSearch = document.querySelector('form.tp-store-filter input[name="query"]');
+  if (liveSearch && !liveSearch.placeholder) liveSearch.placeholder = 'نام محصول، لباس جودو یا دسته‌بندی…';
+  if (liveGrid) {
+    const cards = Array.from(liveGrid.querySelectorAll('.tp-product-card'));
+    const isJudogi = card => /لباس\s*جودو|لباس\s*جودوی|judogi/i.test(card.querySelector('h2,h3')?.textContent || card.querySelector('a[aria-label]')?.getAttribute('aria-label') || '');
+    cards.sort((a, b) => Number(isJudogi(b)) - Number(isJudogi(a)));
+    cards.forEach(card => {
+      if (isJudogi(card)) card.dataset.productPriority = 'judogi';
+      liveGrid.append(card);
+    });
+  }
+
   const root = document.querySelector('[data-reference-store]');
   if (!root) return;
 

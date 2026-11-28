@@ -6,8 +6,11 @@
   'use strict';
 
   const livePreviewHosts = new Set(['tatamiplus.ir', 'www.tatamiplus.ir']);
-  const livePreviewHost = livePreviewHosts.has(location.hostname.toLowerCase());
-  if (!livePreviewHost || (location.pathname !== '/preview/' && location.pathname !== '/preview')) return;
+  const host = location.hostname.toLowerCase();
+  const livePreviewHost = livePreviewHosts.has(host);
+  const localLivePreview = ['localhost', '127.0.0.1', '[::1]'].includes(host) &&
+    (location.port === '8600' || document.documentElement.hasAttribute('data-tp-django-preview'));
+  if ((!livePreviewHost && !localLivePreview) || (location.pathname !== '/preview/' && location.pathname !== '/preview')) return;
 
   // Remove legacy Preview-only identities; production authentication is Django Session only.
   try {
@@ -22,6 +25,7 @@
 
 
   let requestVersion = 0;
+  let activePageRequest = null;
   let activePostRequest = null;
 
   function abortActivePostRequest() {
@@ -35,11 +39,12 @@
     .replace(/[\u200c\u200e\u200f\sـ،؛,.!؟:()\[\]{}"'’‘`~_\-/]+/g, '')
     .toLocaleLowerCase('fa');
 
-  async function fetchDjangoPage(path) {
+  async function fetchDjangoPage(path, signal) {
     const response = await fetch(path, {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
+      signal,
       headers: { Accept: 'text/html' }
     });
 
@@ -49,6 +54,25 @@
     }
 
     return new DOMParser().parseFromString(await response.text(), 'text/html');
+  }
+
+  const blogArticlePath = /^\/blog\/(?:post\/\d+|[^/]+)\/?$/;
+
+  async function findPublishedArticleUrl(target, signal) {
+    const match = /^\/blog\/([^/]+)\/$/.exec(target.pathname);
+    if (!match) return null;
+    try {
+      const slug = decodeURIComponent(match[1]);
+      if (!isSafeBlogSlug(slug)) return null;
+      const listing = await fetchDjangoPage('/blog/', signal);
+      const link = Array.from(listing.querySelectorAll('a[data-blog-slug][href]'))
+        .find((item) => item.dataset.blogSlug === slug);
+      if (!link) return null;
+      const url = new URL(link.getAttribute('href'), location.origin);
+      return url.origin === location.origin && /^\/blog\/post\/\d+\/$/.test(url.pathname) ? url : null;
+    } catch {
+      return null;
+    }
   }
 
   function realProductPath(href) {
@@ -101,52 +125,57 @@
   }
 
   async function resolveRealCourse(rawSlug) {
-    let courseTitle = '';
-    try {
-      if (typeof TP_DEMO_COURSES !== 'undefined' && Array.isArray(TP_DEMO_COURSES)) {
-        const course = TP_DEMO_COURSES.find((item) => item.slug === rawSlug);
-        if (course && course.title) courseTitle = String(course.title);
-      }
-    } catch {
-      courseTitle = '';
-    }
-
-    if (!courseTitle) return '/club/';
-
     try {
       const directory = await fetchDjangoPage('/club/');
-      const matches = [];
-
+      let publishedPath = '';
       directory.querySelectorAll('.tp-course-grid > .tp-course-card').forEach((card) => {
-        const title = card.querySelector('h1, h2, h3')?.textContent || '';
-        if (normalize(title) !== normalize(courseTitle)) return;
-
         const link = card.querySelector('a[href*="/club/course/"]');
         if (!link) return;
-
         try {
           const url = new URL(link.getAttribute('href') || link.href, location.origin);
-          if (url.origin === location.origin && /^\/club\/course\/[^/]+\/?$/.test(url.pathname)) {
-            matches.push(url.pathname);
-          }
+          const match = /^\/club\/course\/([^/]+)\/?$/.exec(url.pathname);
+          if (url.origin === location.origin && match && decodeURIComponent(match[1]) === rawSlug) publishedPath = url.pathname;
         } catch {
           // Ignore malformed links; never invent a course slug.
         }
       });
-
-      const uniqueMatches = Array.from(new Set(matches));
-      if (uniqueMatches.length === 1) return uniqueMatches[0];
+      if (publishedPath) return publishedPath;
     } catch {
       // Keep the user on the real published course list if lookup is unavailable.
     }
+    return '/club/';
+  }
 
-    return '/club/?q=' + encodeURIComponent(courseTitle);
+  function safeGymPath(parts, params) {
+    if (parts[1]) return /^\d+$/.test(parts[1]) ? '/gyms/' + parts[1] + '/' : '/gyms/';
+    const query = new URLSearchParams();
+    const city = (params.get('city') || '').trim();
+    const q = (params.get('query') || '').trim().slice(0, 80);
+    const gender = (params.get('gender') || '').trim();
+    const radius = (params.get('radius_km') || '').trim();
+    if (city) query.set('city', city);
+    if (q) query.set('query', q);
+    if (['men', 'women'].includes(gender)) query.set('gender', gender);
+    if (['2', '5', '10', '25'].includes(radius)) query.set('radius_km', radius);
+    ['lat', 'lng'].forEach((key) => {
+      const value = (params.get(key) || '').trim();
+      const coordinate = Number(value);
+      const valid = value !== '' && Number.isFinite(coordinate) &&
+        (key === 'lat' ? coordinate >= -90 && coordinate <= 90 : coordinate >= -180 && coordinate <= 180);
+      if (valid) query.set(key, coordinate.toFixed(6));
+    });
+    const suffix = query.toString();
+    return '/gyms/' + (suffix ? '?' + suffix : '');
   }
 
   async function resolveRealCoach(rawId) {
     let coachName = '';
     try {
-      if (typeof COACHES !== 'undefined' && Array.isArray(COACHES)) {
+      if (typeof COACH_DIRECTORY !== 'undefined' && Array.isArray(COACH_DIRECTORY)) {
+        const publicCoach = COACH_DIRECTORY.find((coach) => String(coach.slug) === rawId);
+        if (publicCoach) coachName = String(publicCoach.displayName || '').trim();
+      }
+      if (!coachName && typeof COACHES !== 'undefined' && Array.isArray(COACHES)) {
         const bySlug = COACHES.find((coach) => coach.slug === rawId);
         const numericId = /^\d+$/.test(rawId) ? Number(rawId) : -1;
         const coach = bySlug || COACHES[numericId];
@@ -238,6 +267,9 @@
       case 'checkout': return '/checkout/address/';
       case 'store': return '/store/';
       case 'coaches': return '/coaches/';
+      case 'clubs':
+      case 'gyms': return '/gyms/';
+      case 'club': return route[1] && /^\d+$/.test(route[1]) ? '/gyms/' + route[1] + '/' : '/club/';
       case 'blog': {
         if (route.length === 1) return '/blog/';
         if (route.length !== 2) return '';
@@ -257,7 +289,7 @@
     }
   }
 
-  function resolveKnownRoute(route, parts, params) {
+  async function resolveKnownRoute(route, parts, params) {
     if (route === 'cart') return '/store/cart/';
     if (route === 'checkout') return '/checkout/address/';
     if (route === 'store') return resolveStoreFilters(params);
@@ -288,10 +320,30 @@
       let slug = '';
       try { slug = decodeURIComponent(parts[1]); } catch { return '/blog/'; }
       if (!isSafeBlogSlug(slug)) return '/blog/';
+      if (['ukemi-first-lesson', 'judo-for-kids'].includes(slug)) {
+        try {
+          const listing = await fetchDjangoPage('/blog/');
+          const matches = Array.from(listing.querySelectorAll('.d-s > a.rec[href]')).map((a) => {
+            try { return new URL(a.getAttribute('href'), location.origin); } catch { return null; }
+          }).filter((url) => url && url.origin === location.origin && blogArticlePath.test(url.pathname));
+          const alias = slug === 'ukemi-first-lesson' ? ['اوکمی', 'ukemi'] : ['جودو برای کودکان', 'کودکان', 'children'];
+          const matched = Array.from(listing.querySelectorAll('.d-s > a.rec[href]')).filter((a) => {
+            const text = normalize(a.textContent);
+            return alias.some((term) => text.includes(normalize(term)));
+          });
+          if (matched.length === 1) {
+            const url = new URL(matched[0].getAttribute('href'), location.origin);
+            if (url.origin === location.origin && blogArticlePath.test(url.pathname)) return url.pathname;
+          }
+          if (!matches.length) return '/blog/';
+        } catch { return '/blog/'; }
+        return '/blog/';
+      }
       return '/blog/' + encodeURIComponent(slug) + '/';
     }
 
     if (route === 'academy') return '/coaches/';
+    if (route === 'clubs' || route === 'gyms') return safeGymPath(parts, params);
     if (route === 'coaches') {
       return parts[1] ? resolveRealCoach(parts[1]) : '/coaches/';
     }
@@ -307,7 +359,7 @@
       const lesson = /^([a-z0-9-]+)-lesson-\d+$/.exec(parts[1] || '');
       return lesson ? resolveRealCourse(lesson[1]) : '/club/';
     }
-    if (route === 'club') return parts[1] ? '' : '/club/';
+    if (route === 'club') return parts[1] ? safeGymPath(['gyms', parts[1]], params) : '/club/';
     if (route === 'gems') return '/account/gems/';
     if (route === 'profile' || route === 'my-profile') return '/account/';
     if (route === 'orders') return '/orders/';
@@ -318,6 +370,14 @@
 
   let activeDjangoView = false;
   let currentServerUrl = new URL('/', location.origin);
+
+  function isHiddenDjangoSection(url) {
+    if (url.origin !== location.origin) return false;
+    if (!allowed('courses') && /^\/club(?:\/|$)/.test(url.pathname)) return true;
+    if (!allowed('tournaments') && /^\/tournaments?(?:\/|$)/.test(url.pathname)) return true;
+    const hashRoute = url.hash.match(/^#\/([^/?]+)/)?.[1];
+    return APP.hiddenRoutes?.includes(hashRoute);
+  }
 
   function isAllowedDjangoUrl(value) {
     let url;
@@ -333,6 +393,19 @@
   }
 
   let djangoStylesReady;
+  let gymStylesReady;
+
+  function loadDjangoStylesheet(href) {
+    return new Promise((resolve) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.dataset.tpDjangoStyle = href;
+      link.addEventListener('load', resolve, { once: true });
+      link.addEventListener('error', resolve, { once: true });
+      document.head.append(link);
+    });
+  }
 
   function ensureDjangoStyles() {
     if (!djangoStylesReady) {
@@ -342,17 +415,66 @@
         '/static/css/module-pages.css',
         '/static/css/reference-store.css'
       ];
-      djangoStylesReady = Promise.all(styles.map((href) => new Promise((resolve) => {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = href;
-        link.dataset.tpDjangoStyle = href;
-        link.addEventListener('load', resolve, { once: true });
-        link.addEventListener('error', resolve, { once: true });
-        document.head.append(link);
-      })));
+      djangoStylesReady = Promise.all(styles.map(loadDjangoStylesheet));
     }
     return djangoStylesReady;
+  }
+
+  function ensureClubMapScript(root) {
+    if (!root.querySelector('#tp-clubs-map, #tp-club-detail-map')) return;
+    if (typeof window.__tpInitClubMap === 'function') {
+      window.__tpInitClubMap(root);
+      return;
+    }
+    if (document.querySelector('script[data-tp-clubs-map]')) return;
+    const script = document.createElement('script');
+    script.src = '/static/js/clubs-map.js';
+    script.async = true;
+    script.dataset.tpClubsMap = 'true';
+    script.addEventListener('load', () => window.__tpInitClubMap?.(root), { once: true });
+    document.body.append(script);
+  }
+
+  async function addPublishedRelatedPosts(root, articleUrl) {
+    const article = root.querySelector('article.tp-article');
+    if (!article || root.querySelector('#related-posts-title')) return;
+    try {
+      const listing = await fetchDjangoPage('/blog/');
+      const current = new URL(articleUrl, location.origin).pathname.replace(/\/$/, '');
+      const entries = Array.from(listing.querySelectorAll('.d-s > a.rec[href]')).map((link) => {
+        try {
+          if (article.dataset.blogSlug && link.dataset.blogSlug === article.dataset.blogSlug) return null;
+          const url = new URL(link.getAttribute('href'), location.origin);
+          if (url.origin !== location.origin || !blogArticlePath.test(url.pathname) || url.pathname.replace(/\/$/, '') === current) return null;
+          return { url, title: link.querySelector('b')?.textContent?.trim() || link.textContent.trim(), summary: link.querySelector('span')?.textContent?.trim() || '' };
+        } catch { return null; }
+      }).filter((entry) => entry && entry.title).slice(0, 3);
+      if (!entries.length || !activeDjangoView || currentServerUrl.pathname.replace(/\/$/, '') !== current) return;
+      const section = document.createElement('section');
+      section.className = 'd-s';
+      section.setAttribute('aria-labelledby', 'related-posts-title');
+      const heading = document.createElement('h2');
+      heading.id = 'related-posts-title';
+      heading.textContent = 'مطالب مرتبط';
+      section.append(heading);
+      entries.forEach((entry) => {
+        const anchor = document.createElement('a');
+        anchor.className = 'rec';
+        anchor.href = entry.url.pathname;
+        const title = document.createElement('b');
+        title.textContent = entry.title;
+        anchor.append(title);
+        if (entry.summary) {
+          const summary = document.createElement('span');
+          summary.textContent = entry.summary;
+          anchor.append(summary);
+        }
+        section.append(anchor);
+      });
+      article.after(section);
+    } catch {
+      // The article remains readable if a related-content lookup is unavailable.
+    }
   }
 
   function showBridgeMessage(title, detail) {
@@ -377,6 +499,47 @@
   }
 
   function enhanceDjangoPage(root) {
+    const productGrid = root.querySelector('.tp-product-grid:not(.tp-reference-grid)');
+    if (productGrid && productGrid.dataset.giPriority !== 'true') {
+      const cards = Array.from(productGrid.querySelectorAll('.tp-product-card'));
+      const isJudogi = (card) => /لباس\s*جودو|لباس\s*جودوی|judogi/i.test(card.querySelector('h2,h3')?.textContent || card.querySelector('a[aria-label]')?.getAttribute('aria-label') || '');
+      cards.sort((a, b) => Number(isJudogi(b)) - Number(isJudogi(a)));
+      cards.forEach((card) => {
+        if (isJudogi(card)) card.dataset.productPriority = 'judogi';
+        productGrid.append(card);
+      });
+      productGrid.dataset.giPriority = 'true';
+    }
+    const filterForm = root.querySelector('form.tp-store-filter');
+    const filterCount = root.querySelector('[data-filter-count]');
+    if (filterForm && filterCount) {
+      const queryInput = filterForm.querySelector('input[name="query"]');
+      if (queryInput && !queryInput.placeholder) queryInput.placeholder = 'نام محصول، لباس جودو یا دسته‌بندی…';
+      const updateFilterCount = () => {
+        const count = Array.from(filterForm.elements).filter(field => field.matches('select,input:not([type="hidden"]):not([type="submit"])'))
+          .filter((field) => String(field.value || '').trim() !== '').length;
+        filterCount.textContent = count ? '(' + count.toLocaleString('fa-IR') + ')' : '';
+        filterCount.setAttribute('aria-label', count ? count.toLocaleString('fa-IR') + ' فیلتر فعال' : 'فیلتر فعالی وجود ندارد');
+      };
+      updateFilterCount();
+      filterForm.addEventListener('input', updateFilterCount);
+      filterForm.addEventListener('change', updateFilterCount);
+    }
+    root.querySelectorAll('.tp-course-card').forEach((card) => {
+      const summary = card.querySelector('[data-course-card-summary]');
+      const episodes = Array.from(card.querySelectorAll('[data-course-card-episode]'));
+      if (!summary || !episodes.length) return;
+      const seconds = episodes.reduce((sum, row) => sum + Math.max(0, Number(row.dataset.durationSeconds || 0)), 0);
+      const watchable = episodes.filter((row) => row.dataset.canWatch === 'true').length;
+      summary.textContent = Math.floor(seconds / 60).toLocaleString('fa-IR') + ' دقیقه · ' + watchable.toLocaleString('fa-IR') + ' جلسهٔ قابل‌تماشا';
+    });
+    const courseEpisodes = Array.from(root.querySelectorAll('[data-course-episode]'));
+    const courseSummary = root.querySelector('[data-course-summary]');
+    if (courseSummary) {
+      const seconds = courseEpisodes.reduce((sum, row) => sum + Math.max(0, Number(row.dataset.durationSeconds || 0)), 0);
+      const watchable = courseEpisodes.filter((row) => row.dataset.canWatch === 'true').length;
+      courseSummary.querySelector('b').textContent = Math.floor(seconds / 60).toLocaleString('fa-IR') + ' دقیقه · ' + watchable.toLocaleString('fa-IR') + ' جلسه';
+    }
     root.querySelectorAll('[data-copy-target]').forEach((button) => {
       if (button.dataset.tpCopyBound === 'true') return;
       button.dataset.tpCopyBound = 'true';
@@ -473,8 +636,35 @@
           const current = Number(input.value || min);
           const step = Number(button.dataset.qtyStep || 0);
           input.value = String(Math.max(min, Math.min(max, current + step)));
+          input.dispatchEvent(new Event('input', { bubbles: true }));
         });
       });
+    });
+
+    const updateCartTotals = () => {
+      const lines = Array.from(root.querySelectorAll('[data-cart-line]'));
+      if (!lines.length) return;
+      let total = 0;
+      lines.forEach((line) => {
+        const raw = (line.querySelector('input[name="quantity"]')?.value || '0').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+        const quantity = Math.max(0, Number(raw));
+        const amount = Math.max(0, Number(line.dataset.unitPrice || 0)) * quantity;
+        total += amount;
+        const display = amount.toLocaleString('fa-IR');
+        const lineTotal = line.querySelector('[data-line-total]');
+        if (lineTotal) lineTotal.textContent = display;
+        const price = line.dataset.unitPrice;
+        const unit = Number(price).toLocaleString('fa-IR');
+        const label = quantity.toLocaleString('fa-IR');
+        const calculation = line.querySelector('[data-line-calculation]');
+        if (calculation) calculation.textContent = unit + ' × ' + label;
+      });
+      const cartTotal = root.querySelector('[data-cart-total]');
+      if (cartTotal) cartTotal.textContent = total.toLocaleString('fa-IR');
+    };
+    root.querySelectorAll('[data-cart-line] input[name="quantity"]').forEach((input) => {
+      input.addEventListener('input', updateCartTotals);
+      input.addEventListener('change', updateCartTotals);
     });
 
     const otp = root.querySelector('#id_code');
@@ -497,6 +687,10 @@
   const previewActions = previewHeader?.querySelector('.hb');
   const previewDrawerActions = document.getElementById('mndf');
   const menuButton = document.getElementById('mnb');
+  const navigationStatus = document.createElement('div');
+  navigationStatus.className = 'sr';
+  navigationStatus.setAttribute('role', 'status');
+  document.body.append(navigationStatus);
   previewHeader?.setAttribute('data-django-session', '');
   document.getElementById('hgem')?.remove();
   document.getElementById('cc')?.remove();
@@ -512,18 +706,6 @@
     if (gem) previewActions.prepend(gem.cloneNode(true));
     menuButton.before(...buttons.filter(button => button !== gem).map(button => button.cloneNode(true)));
     previewDrawerActions.replaceChildren(...[...serverDrawerActions.children].map(action => action.cloneNode(true)));
-    for (const id of ['nv', 'nvd']) {
-      const localNav = document.getElementById(id);
-      const serverNav = serverDocument.getElementById(id);
-      if (!localNav || !serverNav) continue;
-      const links = [...serverNav.querySelectorAll('a')].map(link => {
-        const clone = link.cloneNode(true);
-        const href = clone.getAttribute('href');
-        if (href?.startsWith('/preview/#/')) clone.setAttribute('href', href.slice('/preview/'.length));
-        return clone;
-      });
-      localNav.replaceChildren(...links);
-    }
     previewHeader.dataset.djangoSession = 'ready';
   }
 
@@ -535,6 +717,88 @@
     }).catch(() => {}).finally(() => {
       if (previewHeader.dataset.djangoSession === 'loading') previewHeader.dataset.djangoSession = '';
     });
+  }
+
+  function enhanceLegacyCoachProfile(root, pathname) {
+    const match = /^\/coaches\/(\d+)\/$/.exec(pathname);
+    if (!match) return;
+    const page = root.querySelector('main.page-main');
+    const name = page?.querySelector(':scope > h1');
+    const bio = page?.querySelector(':scope > .coach-bio');
+    if (!name || !bio) return;
+
+    const headline = page.querySelector(':scope > .page-copy')?.textContent.trim();
+    const profile = document.createElement('main');
+    profile.className = 'w tp-coach-profile-page';
+    profile.innerHTML = `
+      <header class="tp-coach-portfolio-hero">
+        <figure class="tp-coach-portrait">
+          <div class="tp-coach-portrait-placeholder">
+            <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><circle cx="20" cy="10" r="6"/><path d="M7 36c1-10 5-16 13-16s12 6 13 16z"/></svg>
+            <span>تصویر مربی در دسترس نیست</span>
+          </div>
+        </figure>
+        <div class="tp-coach-portfolio-copy">
+          <span class="tag g">مربی تأییدشده</span>
+          <h1></h1>
+          <p class="tp-coach-profile-headline" hidden></p>
+          <div class="tp-coach-profile-tags" hidden></div>
+          <div class="tp-cluster">
+            <a class="btn" data-coach-courses>دوره‌های این مربی</a>
+            <a class="btn o" href="/coaches/">فهرست مربیان</a>
+          </div>
+        </div>
+      </header>
+      <div class="tp-coach-profile-sections">
+        <section class="d-c" aria-labelledby="coach-bio-title">
+          <h2 id="coach-bio-title">معرفی مربی</h2>
+          <div class="mu" data-coach-bio></div>
+        </section>
+      </div>`;
+    profile.querySelector('h1').textContent = name.textContent.trim();
+    profile.querySelector('[data-coach-courses]').href = '/club/coach/' + match[1] + '/';
+    if (headline && headline !== 'نامشخص') {
+      const intro = profile.querySelector('.tp-coach-profile-headline');
+      intro.textContent = headline;
+      intro.hidden = false;
+    }
+    bio.querySelector('.empty-index')?.remove();
+    bio.querySelectorAll('p').forEach((item) => { if (!item.textContent.trim()) item.remove(); });
+    const biography = profile.querySelector('[data-coach-bio]');
+    if (bio.textContent.trim() && bio.textContent.trim() !== 'نامشخص') biography.append(...bio.childNodes);
+    else biography.textContent = 'معرفی مربی هنوز منتشر نشده است.';
+    page.replaceWith(profile);
+
+    void fetchDjangoPage('/coaches/').then((directory) => {
+      if (!profile.isConnected) return;
+      const card = directory.querySelector(`.tp-coaches > li a[href="${pathname}"]`)?.closest('li');
+      if (!card) return;
+
+      const tags = profile.querySelector('.tp-coach-profile-tags');
+      card.querySelectorAll('.tp-coach-card-copy .tag').forEach((item) => {
+        const label = item.textContent.trim();
+        if (!label || label === 'نامشخص') return;
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = label;
+        tags.append(tag);
+      });
+      tags.hidden = !tags.childElementCount;
+
+      const source = card.querySelector('figure img')?.getAttribute('src');
+      if (!source) return;
+      const imageUrl = new URL(source, location.origin);
+      if (!/^https?:$/.test(imageUrl.protocol)) return;
+      const portrait = profile.querySelector('.tp-coach-portrait');
+      const placeholder = portrait.firstElementChild;
+      const image = document.createElement('img');
+      image.className = 'tp-coach-portrait-image';
+      image.alt = profile.querySelector('h1').textContent;
+      image.addEventListener('load', () => placeholder.hidden = true, { once: true });
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = imageUrl.href;
+      portrait.append(image);
+    }).catch(() => { /* The biography still works if the public directory is unavailable. */ });
   }
 
   function renderDjangoDocument(markup, finalUrl) {
@@ -559,7 +823,18 @@
     const localDescription = document.querySelector('meta[name="description"]');
     if (description && localDescription) localDescription.content = description.content;
 
+    ensureClubMapScript(clonedApp);
     enhanceDjangoPage(clonedApp);
+    enhanceLegacyCoachProfile(clonedApp, currentServerUrl.pathname);
+    if (APP.hiddenRoutes?.length) {
+      clonedApp.querySelectorAll('a[href]').forEach((link) => {
+        try {
+          if (isHiddenDjangoSection(new URL(link.getAttribute('href'), currentServerUrl))) link.remove();
+        } catch { /* Ignore malformed links. */ }
+      });
+    }
+    if (blogArticlePath.test(currentServerUrl.pathname)) void addPublishedRelatedPosts(clonedApp, currentServerUrl.href);
+    if (typeof tpRevealInView === 'function') tpRevealInView(clonedApp);
     if (clonedApp.querySelector('[data-reference-store]')) {
       const script = document.createElement('script');
       script.src = '/static/js/reference-store.js';
@@ -584,31 +859,49 @@
   async function loadDjangoPath(path, version, expectedHash) {
     let target;
     try { target = new URL(path, location.origin); } catch { return; }
+    if (isHiddenDjangoSection(target)) {
+      location.replace('#/');
+      return;
+    }
     if (!isAllowedDjangoUrl(target)) return;
 
     abortActivePostRequest();
+    activePageRequest?.abort();
+    const request = new AbortController();
+    activePageRequest = request;
     const stylesReady = ensureDjangoStyles();
+    if (expectedHash.startsWith('#/server/')) {
+      const section = target.pathname.split('/')[1];
+      const navRoute = target.pathname.startsWith('/account/gems/') ? 'gems' : { club: 'courses' }[section] || section;
+      tpUpdateNavigation(navRoute);
+    }
 
     const app = document.querySelector('#app');
     if (app) {
       app.setAttribute('aria-busy', 'true');
       app.dataset.loading = 'true';
-      if (!app.firstElementChild) {
-        const status = document.createElement('p');
-        status.className = 'w tp-state';
-        status.setAttribute('role', 'status');
-        status.textContent = 'در حال دریافت اطلاعات…';
-        app.append(status);
-      }
+      const status = document.createElement('p');
+      status.className = 'w tp-state';
+      status.textContent = 'در حال دریافت اطلاعات…';
+      navigationStatus.textContent = status.textContent;
+      status.setAttribute('aria-hidden', 'true');
+      app.replaceChildren(status);
+      window.scrollTo(0, 0);
     }
 
     try {
-      const response = await fetch(target.href, {
+      const options = {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
+        signal: request.signal,
         headers: { Accept: 'text/html' }
-      });
+      };
+      let response = await fetch(target.href, options);
+      if (response.status === 404 && blogArticlePath.test(target.pathname)) {
+        const publishedUrl = await findPublishedArticleUrl(target, request.signal);
+        if (publishedUrl) response = await fetch(publishedUrl.href, options);
+      }
       const finalUrl = new URL(response.url, target.href);
       if (finalUrl.origin !== location.origin || !isAllowedDjangoUrl(finalUrl)) {
         throw new Error('The server redirected to an unsupported address.');
@@ -618,6 +911,11 @@
       }
       const markup = await response.text();
       await stylesReady;
+      if (version !== requestVersion || expectedHash !== location.hash) return;
+      if (/^\/gyms(?:\/|$)/.test(finalUrl.pathname) && /href=["']\/static\/css\/gyms\.css["']/.test(markup)) {
+        gymStylesReady ??= loadDjangoStylesheet('/static/css/gyms.css');
+        await gymStylesReady;
+      }
       if (version !== requestVersion || expectedHash !== location.hash) return;
       renderDjangoDocument(markup, finalUrl);
       if (app) delete app.dataset.loading;
@@ -632,6 +930,11 @@
         ? 'سرور پاسخ ناموفق داد. کد پاسخ: ' + error.message.replace('Django returned HTTP ', '')
         : 'ارتباط با صفحهٔ واقعی Django برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.';
       showBridgeMessage('این بخش فعلاً از سرور دریافت نشد', detail);
+    } finally {
+      if (activePageRequest === request) {
+        activePageRequest = null;
+        navigationStatus.textContent = '';
+      }
     }
   }
 
@@ -651,6 +954,7 @@
 
   async function handlePreviewRoute() {
     const hash = location.hash;
+    activePageRequest?.abort();
     if (!hash.startsWith('#/')) {
       ++requestVersion;
       abortActivePostRequest();
@@ -680,11 +984,10 @@
     let target = resolveKnownRoute(route, parts, params);
     if (target && typeof target.then === 'function') target = await target;
 
-    if (!target || version !== requestVersion || hash !== location.hash) {
-      if (!target) {
-        activeDjangoView = false;
-        loadDjangoHeader();
-      }
+    if (version !== requestVersion || hash !== location.hash) return;
+    if (!target) {
+      activeDjangoView = false;
+      loadDjangoHeader();
       return;
     }
     await loadDjangoPath(target, version, hash);
@@ -693,17 +996,23 @@
   // Keep the Preview shell and its original navigation visible. Django supplies
   // the real page content, forms, session, CSRF and business data in-place.
   document.addEventListener('click', (event) => {
-    if (!activeDjangoView || event.defaultPrevented || event.button !== 0 ||
+    if (event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const source = event.target;
     const element = source && source.nodeType === 1 ? source : source && source.parentElement;
-    const link = element && typeof element.closest === 'function' ? element.closest('#app a[href]') : null;
+    const selector = activeDjangoView ? 'body > header a[href], #mnd a[href], #app a[href]' : 'body > header a[href], #mnd a[href]';
+    const link = element?.closest?.(selector);
     if (!link || link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return;
 
     const rawHref = link.getAttribute('href') || '';
     if (!rawHref || rawHref.startsWith('#/')) return;
     let target;
     try { target = new URL(rawHref, currentServerUrl); } catch { return; }
+    if (target.origin === location.origin && target.pathname === '/' && !target.search && !target.hash) {
+      event.preventDefault();
+      location.hash = '#/';
+      return;
+    }
     if (target.pathname === currentServerUrl.pathname && target.search === currentServerUrl.search &&
         target.hash) {
       event.preventDefault();
@@ -717,6 +1026,8 @@
 
     event.preventDefault();
     event.stopImmediatePropagation();
+    const drawer = document.getElementById('mnd');
+    if (drawer?.open) drawer.close();
     navigateToDjangoUrl(target);
   }, true);
 

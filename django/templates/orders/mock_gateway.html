@@ -4,6 +4,7 @@
 {% block title %}درگاه آزمایشی | تاتامی پلاس{% endblock %}
 {% block content %}
 <main class="w tp-store-page">
+  <nav class="tp-checkout-steps" aria-label="مراحل تسویه‌حساب"><a href="{% url 'orders:address' %}">۱. نشانی</a><a href="/checkout/review/">۲. بازبینی</a><span aria-current="step">۳. پرداخت آزمایشی</span></nav>
   <header class="sh">
     <div>
       <span class="eyebrow">SANDBOX ONLY</span>

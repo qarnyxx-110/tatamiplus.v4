@@ -2,6 +2,7 @@
 {% load store_format %}
 {% load persian %}
 {% load club_format %}
+{% load l10n %}
 
 {% block title %}{{ course.title }} | باشگاه مجازی تاتامی پلاس{% endblock %}
 {% block content %}
@@ -52,6 +53,7 @@
       <h2>اطلاعات دوره</h2>
       <div class="rw2"><span class="mu">سطح</span><b>{{ course.get_level_display }}</b></div>
       <div class="rw2"><span class="mu">تعداد قسمت‌ها</span><b>{{ episodes|length|price_fa }}</b></div>
+      <div class="rw2" data-course-summary data-duration-minutes="0" data-watchable-count="0"><span class="mu">مدت کل و جلسات قابل‌تماشا</span><b>در حال محاسبه…</b></div>
       <div class="rw2"><span class="mu">هزینه دوره</span><b class="gold">{% if course.price > 0 %}{{ course.price|price_fa }} تومان{% else %}رایگان{% endif %}</b></div>
 
       {% if owner %}
@@ -81,7 +83,7 @@
       <span class="mu sm">{{ episodes|length|price_fa }} قسمت</span>
     </div>
     {% for episode in episodes %}
-      <div class="rec">
+      <div class="rec" data-course-episode data-duration-seconds="{{ episode.duration|unlocalize }}" data-can-watch="{{ episode.can_watch|yesno:'true,false' }}">
         <b>قسمت {{ episode.order|price_fa }}: {{ episode.title }}</b>
         <span class="mu sm">{{ episode.duration|duration_mmss|persian_digits }} دقیقه</span>
         {% if episode.can_watch %}

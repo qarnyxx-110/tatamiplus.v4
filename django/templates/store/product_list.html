@@ -59,7 +59,7 @@
         <b aria-live="polite">{{ page.paginator.count|price_fa }} محصول
           {% if page.paginator.num_pages > 1 %}<span class="mu sm">· صفحهٔ {{ page.number|price_fa }} از {{ page.paginator.num_pages|price_fa }}</span>{% endif %}
         </b>
-        <button class="btn s o fbtn" type="button" data-toggle="sf" aria-controls="sf" aria-expanded="false">فیلترها</button>
+        <button class="btn s o fbtn" type="button" data-toggle="sf" aria-controls="sf" aria-expanded="false">فیلترها <span data-filter-count aria-live="polite"></span></button>
         <label class="mu sm">مرتب‌سازی
           <select name="{{ form.sort.html_name }}" id="{{ form.sort.id_for_label }}" form="tp-store-filter">
             {% for value, label in form.sort.field.choices %}<option value="{{ value }}"{% if value == form.sort.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
