@@ -10,6 +10,6 @@
   <a href="/preview/#/clubs">باشگاه‌ها</a>
   <a href="/preview/#/blog"{% if app == 'blog' %} class="on" aria-current="page"{% endif %}>وبلاگ</a>
   <a href="/preview/#/sponsors">حامیان تاتامی پلاس</a>
-  <a href="/preview/#/gems"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}>جم</a>
+  <a href="{% url 'gems:history' %}"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}>جم</a>
   <a href="/preview/#/search">جستجو</a>
 </nav>

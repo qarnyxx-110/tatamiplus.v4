@@ -506,11 +506,31 @@
     });
   }
 
-  // ۵. جلوگیری از ارسال دوباره (دوبار کلیک)
-  $$('form[method=post]').forEach(f => f.addEventListener('submit', event => {
+  // Lock a native form before another click can submit the same mutation.
+  const lockedForms = new Map();
+  $$('form[method=post]').forEach(form => form.addEventListener('submit', event => {
     if (event.defaultPrevented) return;
-    const s = f.querySelector('[type=submit]'); if (s) { setTimeout(() => { s.disabled = true; s.classList.add('is-loading'); }, 0); }
+    if (lockedForms.has(form)) {
+      event.preventDefault();
+      return;
+    }
+    if (form.hasAttribute('data-cart-mutation') && [...lockedForms.keys()].some(item => item.hasAttribute('data-cart-mutation'))) {
+      event.preventDefault();
+      return;
+    }
+    if (form.__tpQtyTimer) window.clearTimeout(form.__tpQtyTimer);
+    const controls = [...form.elements].filter(control => control.type === 'submit' && !control.disabled);
+    lockedForms.set(form, controls);
+    form.setAttribute('aria-busy', 'true');
+    controls.forEach(control => control.classList.add('is-loading'));
   }));
+  window.addEventListener('pageshow', () => {
+    lockedForms.forEach((controls, form) => {
+      form.removeAttribute('aria-busy');
+      controls.forEach(control => control.classList.remove('is-loading'));
+    });
+    lockedForms.clear();
+  });
 
   // ۵-ب. قالب‌بندی مقادیر عددی با ارقام فارسی.
   $$('[data-fa-number]').forEach(node => {

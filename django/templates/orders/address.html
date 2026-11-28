@@ -22,9 +22,10 @@
               <div class="tp-cluster">
                 <h3>{{ address.province }}، {{ address.city }}</h3>
                 {% if address.is_default %}<span class="tag m">نشانی پیش‌فرض</span>{% endif %}
+                {% if address.pk == selected.pk %}<span class="tag g">نشانی انتخاب‌شده</span>{% endif %}
               </div>
               <p>{{ address.full_address }}</p>
-              <p class="mu sm">کد پستی: {{ address.postal_code }}{% if address.receiver_name %} · گیرنده: {{ address.receiver_name }}{% endif %}</p>
+              <p class="mu sm">کد پستی: {{ address.postal_code }}{% if address.receiver_name %} · گیرنده: {{ address.receiver_name }}{% endif %}{% if address.receiver_phone %} · همراه: <bdi>{{ address.receiver_phone }}</bdi>{% endif %}</p>
             </div>
             <input type="hidden" name="address_id" value="{{ address.pk }}">
             <button class="btn o" type="submit">ارسال به این نشانی</button>

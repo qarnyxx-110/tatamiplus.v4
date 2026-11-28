@@ -24,7 +24,7 @@
               <div class="tp-cart-price">{{ item.variant.price|price_fa }} × {{ item.quantity|price_fa }} = <b>{{ item.subtotal|price_fa }}</b></div>
               {% if not item.available %}<p class="tp-error-text" role="status">این تنوع ناموجود است یا تعداد آن باید اصلاح شود. لطفاً تعداد را اصلاح یا قلم را حذف کنید.</p>{% endif %}
               <div class="cr">
-                <form class="tp-qty" method="post" action="{% url 'store:update_cart_item' item.pk %}" data-quantity-form>
+                <form class="tp-qty" method="post" action="{% url 'store:update_cart_item' item.pk %}" data-quantity-form data-cart-mutation>
                   {% csrf_token %}
                   <label for="quantity-{{ item.pk }}">تعداد</label>
                   <button class="btn o s" type="button" data-qty-step="-1" aria-label="کاهش تعداد" hidden>−</button>
@@ -32,7 +32,7 @@
                   <button class="btn o s" type="button" data-qty-step="1" aria-label="افزایش تعداد" hidden>+</button>
                   <button class="btn o s" type="submit">به‌روزرسانی</button>
                 </form>
-                <form method="post" action="{% url 'store:remove_cart_item' item.pk %}">
+                <form method="post" action="{% url 'store:remove_cart_item' item.pk %}" data-cart-mutation>
                   {% csrf_token %}
                   <button class="btn o s dg" type="submit" aria-label="حذف {{ item.variant.product.name }} از سبد">حذف</button>
                 </form>
@@ -44,12 +44,12 @@
 
       <aside class="d-c tp-cart-summary" aria-label="خلاصه سبد خرید">
         <h2>خلاصه سفارش</h2>
-        <div class="rw2"><span class="mu">جمع اقلام</span><b>{{ cart.total|price_fa }}</b></div>
+        <div class="rw2"><span class="mu">جمع اقلام</span><b data-cart-total aria-live="polite">{{ cart.total|price_fa }}</b></div>
         <p class="tp-note">قیمت و موجودی هنگام ادامهٔ فرایند دوباره در سمت سرور بررسی می‌شود.</p>
         {% if user.is_authenticated %}
           <a class="btn" href="{% url 'orders:address' %}">ادامه و ثبت نشانی</a>
         {% else %}
-          <a class="btn" href="{% url 'phone_auth:login' %}?next={% url 'orders:address' %}">ورود برای ادامه</a>
+          <a class="btn" href="{% url 'orders:address' %}">ورود برای ادامه</a>
         {% endif %}
         <a class="btn o" href="{% url 'store:product_list' %}">ادامه خرید</a>
       </aside>

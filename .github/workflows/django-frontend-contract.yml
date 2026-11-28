@@ -8,9 +8,11 @@ name: Django frontend checks and cPanel handoff
     paths:
       - "django/templates/**"
       - "django/static/**"
+      - "django/backend-patches/**"
       - "shared/build.js"
       - "shared/src/css/**"
       - "shared/src/js/shared/django-route-bridge.js"
+      - "shared/src/js/shared/auth.js"
       - "shared/src/js/shared/router.js"
       - "shared/src/js/shared/views-core.js"
       - "shared/src/js/shared/views-specialist-services.js"
@@ -34,9 +36,11 @@ name: Django frontend checks and cPanel handoff
     paths:
       - "django/templates/**"
       - "django/static/**"
+      - "django/backend-patches/**"
       - "shared/build.js"
       - "shared/src/css/**"
       - "shared/src/js/shared/django-route-bridge.js"
+      - "shared/src/js/shared/auth.js"
       - "shared/src/js/shared/router.js"
       - "shared/src/js/shared/views-core.js"
       - "shared/src/js/shared/views-specialist-services.js"
@@ -225,20 +229,20 @@ jobs:
           assert all("sourceUrl" not in product and "shop" not in product for product in reference_catalog["products"])
           static_mapping = next(item for item in frontend_manifest["mappings"] if item["destination"] == "static")
           assert "css/tatami.css" not in static_mapping.get("exclude", [])
-          assert '<header>' in base
+          assert '<header data-django-header>' in base
           assert '<a class="logo"' in base
           assert 'components/platform_navigation.html' in base and 'nav_id="nv"' in base
           assert 'nav_id="nvd"' in base and 'nav_class="tp-drawer-n"' in base
           assert 'id="{{ nav_id }}"' in navigation and 'class="{{ nav_class }}"' in navigation
-          assert navigation.count('href="/preview/#/') == 12
+          assert "{% url 'gems:history' %}" in navigation
           assert all(label in navigation for label in ('باشگاه مجازی', 'مربیان', 'وبلاگ', 'مربی آنلاین', 'خدمات تخصصی'))
           assert 'id="hcart"' in base
-          assert 'id="hgem"' in base
+          assert 'components/gem_badge.html' in base and 'id="hgem"' in gem_badge
           assert 'id="mnb"' in base and 'id="mnd"' in base and 'id="mnx"' in base
           assert 'css/styles.css' not in base, "Legacy backend theme must not be loaded by the Django shell"
           assert 'class="site-header"' not in base and 'class="site-nav"' not in base and 'class="wordmark"' not in base
           assert 'class="site-footer"' not in base
-          assert 'class="ib tp-gem-header gem-chip" id="hgem"' in base
+          assert 'class="ib tp-gem-header gem-chip" id="hgem"' in gem_badge
           assert 'nav_class="tp-drawer-n"' in base
           assert 'css/tatami.css' in base, "Shared Tatami Plus design system must be loaded"
           assert "new_coach_leads_count" in admin
@@ -305,6 +309,7 @@ jobs:
           set -euo pipefail
           git clone https://github.com/Radinsharifi/Tatami-demo.git backend
           git -C backend checkout --detach 5f3a416d0aa5aa0363b2064ed23051a9273d8f75
+          git -C backend apply ../django/backend-patches/shop-checkout.patch
 
       - name: Verify frontend route mappings against current Django source
         run: |
@@ -406,7 +411,7 @@ jobs:
 
       - name: Run backend tests with proposed frontend
         working-directory: backend
-        run: python manage.py test store.tests.StoreWorkflowTests store.tests.StoreAdminLocalizationTests accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests gems.tests.GemPageTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
+        run: python manage.py test store.tests.StoreWorkflowTests store.tests.StoreAdminLocalizationTests accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests gems.tests.GemPageTests gems.tests.PurchaseRewardTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
 
       - name: Build separate templates and static cPanel packages
         run: |

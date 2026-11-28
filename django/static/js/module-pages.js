@@ -365,6 +365,10 @@
     });
   });
 
+  const toAsciiDigits = (value) => String(value || '')
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+
   // Storefront progressive enhancement: do not let shoppers select variants
   // that the server-rendered option label identifies as having zero stock.
   // Server-side form validation remains authoritative.
@@ -375,9 +379,6 @@
       const select = form.querySelector('select[name="variant"]');
       if (!select) return;
 
-      const toAsciiDigits = (value) => String(value || '')
-        .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-        .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
       const options = Array.from(select.options).filter((option) => option.value);
       const available = [];
       const unknown = [];
@@ -433,6 +434,29 @@
       }
     });
   }
+
+  document.querySelectorAll('[data-coach-portrait]').forEach((image) => {
+    const showFallback = () => {
+      image.hidden = true;
+      image.previousElementSibling?.removeAttribute('aria-hidden');
+    };
+    if (image.complete && !image.naturalWidth) showFallback();
+    else image.addEventListener('error', showFallback, { once: true });
+  });
+
+  document.querySelectorAll('[data-coach-belt]').forEach((belt) => {
+    const rank = Number(toAsciiDigits(belt.dataset.coachBelt).match(/(?:دان|dan)\s*([0-9]+)/i)?.[1]);
+    const colors = [
+      ['مشکی|سیاه|black', 'black'], ['سفید|white', 'white'],
+      ['زرد|yellow', 'yellow'], ['نارنجی|orange', 'orange'],
+      ['سبز|green', 'green'], ['آبی|ابي|blue', 'blue'],
+      ['بنفش|purple', 'purple'], ['قهوه|brown', 'brown'], ['قرمز|سرخ|red', 'red']
+    ];
+    const names = colors.filter(([name]) => new RegExp(name, 'i').test(belt.dataset.coachBelt)).map(([, color]) => color);
+    if (names.includes('red') && names.includes('white')) belt.dataset.color = 'red-white';
+    else if (names.length === 1) belt.dataset.color = names[0];
+    else if (rank >= 1 && rank <= 10) belt.dataset.color = rank >= 9 ? 'red' : rank >= 6 ? 'red-white' : 'black';
+  });
 
   enhanceStoreVariantStock(document);
 })();

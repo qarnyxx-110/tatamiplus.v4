@@ -1,5 +1,4 @@
 {% load static %}
-{% load persian %}
 {% with app=request.resolver_match.app_name route=request.resolver_match.url_name %}
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -19,31 +18,28 @@
 <body>
 <a class="tp-skip" href="#app">رفتن به محتوای اصلی</a>
 
-<header>
+<header data-django-header>
   <a class="logo" href="{% url 'home' %}" aria-label="تاتامی پلاس، صفحه اصلی">تاتامی پلاس</a>
   {% include "components/platform_navigation.html" with nav_id="nv" nav_class="tp-main-nav" nav_label="منوی اصلی" %}
   <div class="hb">
     {% if user.is_authenticated %}
-      <a class="ib tp-gem-header gem-chip" id="hgem" href="/preview/#/gems" aria-label="موجودی {{ gem_balance|default:0|persian_digits }} جم؛ مشاهده تاریخچه">
-        <svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10l5 6-10 12L2 9l5-6Z"/><path d="m7 3 5 18 5-18M2 9h20"/></svg>
-        <span class="hb-t">جم</span>
-        <b class="tp-gem-header-value">{{ gem_balance|default:0|persian_digits }}</b>
-      </a>
+      {% include 'components/gem_badge.html' with amount=gem_balance %}
     {% endif %}
-    <a class="ib" id="hcart" href="/preview/#/cart" aria-label="سبد خرید">
+    <a class="ib" id="hcart" href="{% url 'store:cart' %}" aria-label="سبد خرید">
       <svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
       <span class="hb-t">سبد خرید</span>
     </a>
     {% if user.is_authenticated %}
-      <a class="ib" id="hbu" href="/preview/#/profile" aria-label="حساب کاربری">
+      <a class="ib" id="hbu" data-django-header-action href="{% url 'account' %}" aria-label="حساب کاربری">
         <svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
         <span class="hb-t">{{ user.get_full_name|default:user.phone|default:user.username }}</span>
       </a>
     {% else %}
-      <a class="ib" id="hbu" href="/preview/#/login" aria-label="ورود یا ثبت‌نام">
+      <a class="ib" id="hbu" data-django-header-action href="{% url 'phone_auth:login' %}" aria-label="ورود">
         <svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
-        <span class="hb-t">ورود / ثبت‌نام</span>
+        <span class="hb-t">ورود</span>
       </a>
+      <a class="ib tp-header-register" data-django-header-action href="{% url 'phone_auth:sms_login' %}">ثبت‌نام</a>
     {% endif %}
     <button type="button" class="ib mnb" id="mnb" aria-haspopup="dialog" aria-controls="mnd" aria-expanded="false">
       <svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -60,13 +56,16 @@
     </button>
   </div>
   {% include "components/platform_navigation.html" with nav_id="nvd" nav_class="tp-drawer-n" nav_label="همه بخش‌ها" %}
-  <div class="tp-drawer-f">
+  <div class="tp-drawer-f" data-django-drawer-actions>
     {% if user.is_authenticated %}
+      <a class="btn o" href="{% url 'account' %}">حساب کاربری</a>
+      <a class="btn o" href="{% url 'gems:history' %}">کیف پول جم</a>
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
         <button class="btn o" type="submit">خروج از حساب</button>
       </form>
     {% else %}
-      <a class="btn" href="{% url 'phone_auth:login' %}">ورود / ثبت‌نام</a>
+      <a class="btn" href="{% url 'phone_auth:login' %}">ورود</a>
+      <a class="btn o" href="{% url 'phone_auth:sms_login' %}">ثبت‌نام</a>
     {% endif %}
   </div>
 </dialog>

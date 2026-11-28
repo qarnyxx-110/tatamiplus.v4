@@ -671,3 +671,17 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
  .tp-pwa-update-notice{align-items:stretch;flex-direction:column;gap:var(--tp-space-sm);padding:var(--tp-space-sm)}
  #tp-pwa-update-dismiss{width:100%}
 }
+
+/* Django's session actions also appear in the Preview shell. */
+@media (max-width: 600px) { .tp-header-register { display: none; } }
+@media (min-width: 1024px) {
+  body > header:is([data-django-header], [data-django-session]) nav#nv { min-width: 0; overflow-x: auto; }
+}
+
+@media (max-width: 360px) {
+  body > header:is([data-django-header], [data-django-session]) #hgem .tp-gem-header-value { display: inline; }
+}
+
+body:has(header[data-django-session]) #app:is([data-loading], [data-django-view]) {
+  min-block-size: calc(100svh - 64px);
+}

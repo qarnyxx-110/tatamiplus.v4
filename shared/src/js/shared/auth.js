@@ -183,5 +183,5 @@ function acctOut(){const rows=[['student','هنرجو','مربیان را ببی
 
 // هدر و کشو: وضعیت حساب
 const ICO_USER='<svg class="tp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-function authUI(){const a=$('#hbu');if(a){a.href=ME?'#/profile':CLUB_DEMO?'#/profile':'#/login';a.innerHTML=ICO_USER+`<span class="hb-t">${ME?esc(ME.username):CLUB_DEMO?'حساب کاربری':'ورود / ثبت‌نام'}</span>`;a.setAttribute('aria-label',ME?'حساب کاربری: '+ME.username:CLUB_DEMO?'حساب کاربری':'ورود یا ثبت‌نام')}
+function authUI(){if(document.querySelector('header[data-django-session]')){authInitRegister();return}const a=$('#hbu');if(a){a.href=ME?'#/profile':CLUB_DEMO?'#/profile':'#/login';a.innerHTML=ICO_USER+`<span class="hb-t">${ME?esc(ME.username):CLUB_DEMO?'حساب کاربری':'ورود / ثبت‌نام'}</span>`;a.setAttribute('aria-label',ME?'حساب کاربری: '+ME.username:CLUB_DEMO?'حساب کاربری':'ورود یا ثبت‌نام')}
  const f=$('#mndf');if(f)f.innerHTML=ME?`<a class="btn o" href="#/profile">${ICO_USER}<span>${esc(ME.username)}</span></a><button type="button" class="btn o" onclick="doLogout()">خروج از حساب</button>`:CLUB_DEMO?`<a class="btn o" href="#/profile">حساب کاربری</a>`:`<a class="btn" href="#/login">ورود</a><a class="btn o" href="#/register">ثبت‌نام</a>`;authInitRegister()}

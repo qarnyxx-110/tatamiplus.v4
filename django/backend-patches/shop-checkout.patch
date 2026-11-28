@@ -1,0 +1,220 @@
+diff --git a/config/settings.py b/config/settings.py
+index 60fb791..6bce313 100644
+--- a/config/settings.py
++++ b/config/settings.py
+@@ -71,6 +71,8 @@ PAYMENT_GATEWAY = config(
+ )
+ # The mock gateway may run outside DEBUG (staging, tests) only when this is on.
+ PAYMENT_ALLOW_MOCK = config('PAYMENT_ALLOW_MOCK', default=DEBUG, cast=bool)
++# Enable only after the shop gateway is ready. Course payments use their own flow.
++SHOP_PAYMENT_ENABLED = config('SHOP_PAYMENT_ENABLED', default=False, cast=bool)
+ # Placeholder amount: replace with the real flat shipping price before launch.
+ SHIPPING_FLAT_RATE = config('SHIPPING_FLAT_RATE', default='50000', cast=Decimal)
+ 
+diff --git a/gems/tests.py b/gems/tests.py
+index 68934a1..bf3b13d 100644
+--- a/gems/tests.py
++++ b/gems/tests.py
+@@ -195,6 +195,7 @@ class EpisodeCompletionRewardTests(TestCase):
+ 
+ @override_settings(
+ 	PAYMENT_ALLOW_MOCK=True,
++	SHOP_PAYMENT_ENABLED=True,
+ 	SHIPPING_FLAT_RATE=Decimal('25000'),
+ )
+ class PurchaseRewardTests(TestCase):
+@@ -220,6 +221,8 @@ class PurchaseRewardTests(TestCase):
+ 			city='تهران',
+ 			full_address='خیابان آزمایشی، پلاک ۱',
+ 			postal_code='1234567890',
++			receiver_name='گیرنده آزمایشی',
++			receiver_phone='09120000000',
+ 		)
+ 
+ 	def test_a_settled_shop_order_pays_a_share_of_the_total(self):
+diff --git a/orders/forms.py b/orders/forms.py
+index 5221137..988f68f 100644
+--- a/orders/forms.py
++++ b/orders/forms.py
+@@ -11,7 +11,14 @@ class AddressForm(forms.ModelForm):
+ 	receiver_phone = forms.CharField(
+ 		label='همراه گیرنده',
+ 		max_length=20,
+-		required=False,
++		required=True,
++		widget=forms.TextInput(attrs={'type': 'tel', 'autocomplete': 'tel', 'dir': 'ltr'}),
++	)
++
++	receiver_name = forms.CharField(
++		label='نام و نام خانوادگی گیرنده',
++		max_length=150,
++		widget=forms.TextInput(attrs={'autocomplete': 'name'}),
+ 	)
+ 
+ 	class Meta:
+@@ -31,8 +38,6 @@ class AddressForm(forms.ModelForm):
+ 
+ 	def clean_receiver_phone(self):
+ 		value = (self.cleaned_data.get('receiver_phone') or '').strip()
+-		if not value:
+-			return ''
+ 		try:
+ 			return normalize_iranian_phone(value)
+ 		except ValueError as exc:
+diff --git a/orders/tests.py b/orders/tests.py
+index fe9d930..21bab98 100644
+--- a/orders/tests.py
++++ b/orders/tests.py
+@@ -11,6 +11,7 @@ from .models import Address, Order, OrderItem, Payment
+ 
+ @override_settings(
+ 	PAYMENT_ALLOW_MOCK=True,
++	SHOP_PAYMENT_ENABLED=True,
+ 	SHIPPING_FLAT_RATE=Decimal('25000'),
+ )
+ class CheckoutFlowTests(TestCase):
+@@ -40,6 +41,8 @@ class CheckoutFlowTests(TestCase):
+ 			city='تهران',
+ 			full_address='خیابان آزمایشی، پلاک ۱',
+ 			postal_code='1234567890',
++			receiver_name='گیرنده آزمایشی',
++			receiver_phone='09120000000',
+ 		)
+ 
+ 	def fill_cart(self, quantity=2):
+@@ -56,6 +59,44 @@ class CheckoutFlowTests(TestCase):
+ 		self.assertEqual(response.status_code, 302)
+ 		self.assertIn(reverse('phone_auth:login'), response['Location'])
+ 
++	@override_settings(SHOP_PAYMENT_ENABLED=False)
++	def test_unavailable_gateway_keeps_checkout_and_creates_no_order(self):
++		self.fill_cart()
++		self.client.force_login(self.user)
++		self.choose_address()
++		for _ in range(2):
++			response = self.client.post(reverse('orders:pay'), follow=True)
++			self.assertContains(response, 'درگاه پرداخت در حال حاضر فعال نیست.')
++		self.assertFalse(Order.objects.exists())
++		self.assertFalse(Payment.objects.exists())
++		self.assertEqual(self.client.session['checkout_address_id'], self.address.pk)
++		self.assertEqual(CartItem.objects.get().quantity, 2)
++
++	def test_existing_mock_shop_payment_cannot_settle_when_shop_payment_is_disabled(self):
++		self.fill_cart()
++		self.client.force_login(self.user)
++		self.choose_address()
++		self.client.post(reverse('orders:pay'))
++		payment = Payment.objects.get()
++		with override_settings(SHOP_PAYMENT_ENABLED=False, DEBUG=True):
++			gateway = self.client.get(reverse('orders:mock_gateway', args=[payment.authority]))
++			callback = self.client.get(reverse('orders:callback'), {'Status': 'OK', 'Authority': payment.authority})
++		self.assertEqual(gateway.status_code, 404)
++		self.assertEqual(callback.status_code, 404)
++		payment.refresh_from_db()
++		self.assertEqual(payment.status, Payment.Status.PENDING)
++
++	def test_new_address_requires_recipient_name_and_phone(self):
++		self.fill_cart()
++		self.client.force_login(self.user)
++		response = self.client.post(reverse('orders:address'), {
++			'province': 'تهران', 'city': 'تهران',
++			'full_address': 'نشانی آزمایشی', 'postal_code': '1234567890',
++		})
++		self.assertIn('receiver_name', response.context['form'].errors)
++		self.assertIn('receiver_phone', response.context['form'].errors)
++		self.assertEqual(self.user.addresses.count(), 1)
++
+ 	def test_review_without_address_redirects_to_address_step(self):
+ 		self.client.force_login(self.user)
+ 		self.fill_cart()
+diff --git a/orders/views.py b/orders/views.py
+index 57a01b0..5e56d9c 100644
+--- a/orders/views.py
++++ b/orders/views.py
+@@ -41,15 +41,19 @@ def address_step(request):
+ 		return redirect('store:cart')
+ 
+ 	addresses = request.user.addresses.all()
+-	form = AddressForm(request.POST or None)
++	form = AddressForm(request.POST if request.method == 'POST' else None)
+ 
+ 	if request.method == 'POST':
+ 		chosen_id = request.POST.get('address_id')
+ 		if chosen_id:
+ 			address = get_object_or_404(request.user.addresses, pk=chosen_id)
+-			request.session['checkout_address_id'] = address.pk
+-			return redirect('orders:review')
+-		if form.is_valid():
++			if not (address.receiver_name and address.receiver_phone):
++				messages.error(request, 'نام و شمارهٔ همراه گیرنده را برای این نشانی وارد کنید.')
++				form = AddressForm(instance=address, initial={'is_default': False})
++			else:
++				request.session['checkout_address_id'] = address.pk
++				return redirect('orders:review')
++		elif form.is_valid():
+ 			address = form.save(commit=False)
+ 			address.user = request.user
+ 			if not addresses.exists():
+@@ -74,8 +78,8 @@ def review(request):
+ 		return redirect('store:cart')
+ 
+ 	address = _selected_address(request)
+-	if address is None:
+-		messages.info(request, 'ابتدا نشانی ارسال را انتخاب یا ثبت کنید.')
++	if address is None or not (address.receiver_name and address.receiver_phone):
++		messages.info(request, 'ابتدا نشانی ارسال را با مشخصات کامل گیرنده ثبت یا انتخاب کنید.')
+ 		return redirect('orders:address')
+ 
+ 	items = list(cart.items.select_related('variant', 'variant__product'))
+@@ -87,19 +91,22 @@ def review(request):
+ 		'shipping': shipping,
+ 		'total': cart.total + shipping,
+ 		'problems': unavailable_items(cart),
++		'shop_payment_enabled': settings.SHOP_PAYMENT_ENABLED,
+ 	})
+ 
+ 
+ @login_required
+ @require_POST
+ def pay(request):
++	if not settings.SHOP_PAYMENT_ENABLED:
++		return redirect(reverse('orders:review') + '?payment=unavailable')
+ 	cart = _checkout_cart(request)
+ 	if cart is None:
+ 		messages.error(request, 'برای ثبت سفارش، ابتدا محصولی به سبد اضافه کنید.')
+ 		return redirect('store:cart')
+ 
+ 	address = _selected_address(request)
+-	if address is None:
++	if address is None or not (address.receiver_name and address.receiver_phone):
+ 		return redirect('orders:address')
+ 
+ 	try:
+@@ -120,12 +127,18 @@ def pay(request):
+ 	return redirect(redirect_url)
+ 
+ 
++def _shop_mock_disabled(payment):
++	return payment.gateway == 'mock' and not settings.SHOP_PAYMENT_ENABLED and hasattr(payment, 'order')
++
++
+ def mock_gateway(request, authority):
+ 	"""Local stand-in for the provider's payment page."""
+ 	if not settings.DEBUG:
+ 		raise Http404
+ 
+ 	payment = get_object_or_404(Payment, authority=authority)
++	if _shop_mock_disabled(payment):
++		raise Http404
+ 	callback_url = reverse('orders:callback')
+ 	return render(request, 'orders/mock_gateway.html', {
+ 		'payment': payment,
+@@ -146,6 +159,8 @@ def payment_callback(request):
+ 		raise Http404
+ 
+ 	payment = get_object_or_404(Payment, authority=authority)
++	if _shop_mock_disabled(payment):
++		raise Http404
+ 	payment = complete_payment(payment, data)
+ 	order = getattr(payment, 'order', None)
+ 

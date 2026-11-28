@@ -33,7 +33,7 @@
       {% with variants=product.variants.all %}
         {% with variant=variants|first %}
           {% if availability_status == 'in_stock' and csrf_token and variants|length == 1 and variant.is_active and variant.stock_quantity > 0 and not variant.size and not variant.color %}
-            <form method="post" action="{% url 'store:product_detail' product.slug %}" class="tp-product-card-add">
+            <form method="post" action="{% url 'store:product_detail' product.slug %}" class="tp-product-card-add" data-cart-mutation>
               {% csrf_token %}
               <input type="hidden" name="variant" value="{{ variant.pk }}">
               <input type="hidden" name="quantity" value="1">

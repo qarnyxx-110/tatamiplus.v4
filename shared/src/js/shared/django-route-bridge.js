@@ -163,7 +163,8 @@
       const matches = [];
 
       directory.querySelectorAll('.tp-coaches > li').forEach((item) => {
-        const name = item.querySelector('.tp-coach-card-copy b')?.textContent || '';
+        const copy = item.querySelector('.tp-coach-card-copy');
+        const name = (copy?.querySelector('h3') || copy?.querySelector('b'))?.textContent || '';
         if (normalize(name) !== normalize(coachName)) return;
 
         const href = item.querySelector('a[href]')?.getAttribute('href') || '';
@@ -331,20 +332,27 @@
     return '#/server/' + encodeURIComponent(url.pathname + url.search);
   }
 
+  let djangoStylesReady;
+
   function ensureDjangoStyles() {
-    [
-      '/static/css/tatami.css',
-      '/static/css/backend-templates.css',
-      '/static/css/module-pages.css',
-      '/static/css/reference-store.css'
-    ].forEach((href) => {
-      if (document.querySelector('link[data-tp-django-style="' + href + '"]')) return;
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      link.dataset.tpDjangoStyle = href;
-      document.head.append(link);
-    });
+    if (!djangoStylesReady) {
+      const styles = [
+        '/static/css/tatami.css',
+        '/static/css/backend-templates.css',
+        '/static/css/module-pages.css',
+        '/static/css/reference-store.css'
+      ];
+      djangoStylesReady = Promise.all(styles.map((href) => new Promise((resolve) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.dataset.tpDjangoStyle = href;
+        link.addEventListener('load', resolve, { once: true });
+        link.addEventListener('error', resolve, { once: true });
+        document.head.append(link);
+      })));
+    }
+    return djangoStylesReady;
   }
 
   function showBridgeMessage(title, detail) {
@@ -485,8 +493,53 @@
     }
   }
 
-  function renderDjangoDocument(markup, finalUrl, expectedHash) {
+  const previewHeader = document.querySelector('body > header');
+  const previewActions = previewHeader?.querySelector('.hb');
+  const previewDrawerActions = document.getElementById('mndf');
+  const menuButton = document.getElementById('mnb');
+  previewHeader?.setAttribute('data-django-session', '');
+  document.getElementById('hgem')?.remove();
+  document.getElementById('cc')?.remove();
+
+  function syncDjangoHeader(serverDocument) {
+    const serverHeader = serverDocument.querySelector('[data-django-header]');
+    const serverDrawerActions = serverDocument.querySelector('[data-django-drawer-actions]');
+    if (!serverHeader || !serverDrawerActions || !previewActions || !previewDrawerActions || !menuButton) return;
+    const buttons = [...serverHeader.querySelectorAll('[data-django-header-action]')];
+    if (!buttons.some(button => button.id === 'hbu')) return;
+    previewActions.querySelectorAll('#hbu, [data-django-header-action]').forEach(button => button.remove());
+    const gem = buttons.find(button => button.id === 'hgem');
+    if (gem) previewActions.prepend(gem.cloneNode(true));
+    menuButton.before(...buttons.filter(button => button !== gem).map(button => button.cloneNode(true)));
+    previewDrawerActions.replaceChildren(...[...serverDrawerActions.children].map(action => action.cloneNode(true)));
+    for (const id of ['nv', 'nvd']) {
+      const localNav = document.getElementById(id);
+      const serverNav = serverDocument.getElementById(id);
+      if (!localNav || !serverNav) continue;
+      const links = [...serverNav.querySelectorAll('a')].map(link => {
+        const clone = link.cloneNode(true);
+        const href = clone.getAttribute('href');
+        if (href?.startsWith('/preview/#/')) clone.setAttribute('href', href.slice('/preview/'.length));
+        return clone;
+      });
+      localNav.replaceChildren(...links);
+    }
+    previewHeader.dataset.djangoSession = 'ready';
+  }
+
+  function loadDjangoHeader() {
+    if (!previewHeader || previewHeader.dataset.djangoSession) return;
+    previewHeader.dataset.djangoSession = 'loading';
+    fetchDjangoPage('/').then((serverDocument) => {
+      if (previewHeader.dataset.djangoSession === 'loading') syncDjangoHeader(serverDocument);
+    }).catch(() => {}).finally(() => {
+      if (previewHeader.dataset.djangoSession === 'loading') previewHeader.dataset.djangoSession = '';
+    });
+  }
+
+  function renderDjangoDocument(markup, finalUrl) {
     const documentFromServer = new DOMParser().parseFromString(markup, 'text/html');
+    syncDjangoHeader(documentFromServer);
     const remoteApp = documentFromServer.querySelector('#app');
     const localApp = document.querySelector('#app');
     if (!remoteApp || !localApp) {
@@ -506,11 +559,16 @@
     const localDescription = document.querySelector('meta[name="description"]');
     if (description && localDescription) localDescription.content = description.content;
 
-    ensureDjangoStyles();
     enhanceDjangoPage(clonedApp);
     if (clonedApp.querySelector('[data-reference-store]')) {
       const script = document.createElement('script');
       script.src = '/static/js/reference-store.js';
+      script.async = false;
+      document.head.append(script);
+    }
+    if (clonedApp.querySelector('[data-product-gallery], [data-product-form], [data-product-tabs], [data-coach-belt], [data-coach-portrait]')) {
+      const script = document.createElement('script');
+      script.src = '/static/js/module-pages.js';
       script.async = false;
       document.head.append(script);
     }
@@ -529,11 +587,19 @@
     if (!isAllowedDjangoUrl(target)) return;
 
     abortActivePostRequest();
+    const stylesReady = ensureDjangoStyles();
 
     const app = document.querySelector('#app');
     if (app) {
       app.setAttribute('aria-busy', 'true');
       app.dataset.loading = 'true';
+      if (!app.firstElementChild) {
+        const status = document.createElement('p');
+        status.className = 'w tp-state';
+        status.setAttribute('role', 'status');
+        status.textContent = 'در حال دریافت اطلاعات…';
+        app.append(status);
+      }
     }
 
     try {
@@ -551,8 +617,9 @@
         throw new Error('Django returned HTTP ' + response.status);
       }
       const markup = await response.text();
+      await stylesReady;
       if (version !== requestVersion || expectedHash !== location.hash) return;
-      renderDjangoDocument(markup, finalUrl, expectedHash);
+      renderDjangoDocument(markup, finalUrl);
       if (app) delete app.dataset.loading;
     } catch (error) {
       if (version !== requestVersion || expectedHash !== location.hash) return;
@@ -588,6 +655,7 @@
       ++requestVersion;
       abortActivePostRequest();
       activeDjangoView = false;
+      loadDjangoHeader();
       return;
     }
 
@@ -613,7 +681,10 @@
     if (target && typeof target.then === 'function') target = await target;
 
     if (!target || version !== requestVersion || hash !== location.hash) {
-      if (!target) activeDjangoView = false;
+      if (!target) {
+        activeDjangoView = false;
+        loadDjangoHeader();
+      }
       return;
     }
     await loadDjangoPath(target, version, hash);
@@ -702,14 +773,14 @@
       navigateToDjangoUrl(action);
       return;
     }
-    if (method !== 'POST') return;
+    if (method !== 'POST' || activePostRequest) return;
 
     let formData;
     try { formData = event.submitter ? new FormData(form, event.submitter) : new FormData(form); }
     catch { formData = new FormData(form); }
 
     form.querySelectorAll('.tp-bridge-submit-status').forEach((item) => item.remove());
-    const submitControls = Array.from(form.querySelectorAll('button[type="submit"],input[type="submit"]'))
+    const submitControls = Array.from(form.elements).filter(node => node.type === 'submit')
       .map((node) => ({ node, wasDisabled: node.disabled }));
     submitControls.forEach(({ node }) => { node.disabled = true; node.classList.add('is-loading'); });
     form.setAttribute('aria-busy', 'true');
@@ -794,14 +865,12 @@
 
       const finalHash = serverHashForUrl(finalUrl);
       const samePath = finalUrl.pathname === action.pathname && finalUrl.search === action.search;
-      if (!samePath && location.hash !== finalHash) {
-        releaseControls(true);
-        location.hash = finalHash;
-        return;
-      }
-
       try {
-        renderDjangoDocument(request.responseText || '', finalUrl, location.hash);
+        renderDjangoDocument(request.responseText || '', finalUrl);
+        if (!samePath && location.hash !== finalHash) {
+          history.pushState(null, '', finalHash);
+          window.scrollTo(0, 0);
+        }
         releaseControls(true);
       } catch {
         showInlineFailure('پاسخ دریافت شد، اما قالب HTML قابل شناسایی نبود. صفحه را تازه کنید.');

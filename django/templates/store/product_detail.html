@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_format %}
 {% load persian %}
-{% load l10n %}
+{% load l10n static %}
 
 {% block title %}{{ product.name }} | فروشگاه تاتامی پلاس{% endblock %}
 {% block description %}جزئیات، تصاویر، سایز و رنگ‌های قابل انتخاب {{ product.name }} در فروشگاه تاتامی پلاس.{% endblock %}
@@ -76,8 +76,8 @@
         <p class="tp-product-no-price">قیمت و موجودی تنوع قابل خرید در دسترس نیست</p>
       {% endif %}
 
-      <form id="tp-product-form" method="post" class="tp-product-form" data-product-form
-        data-starting-price="{% if starting_price or starting_price == 0 %}{{ starting_price }}{% endif %}"
+      <form id="tp-product-form" method="post" action="{% url 'store:product_detail' product.slug %}" class="tp-product-form" data-product-form data-cart-mutation
+        data-starting-price="{% if starting_price or starting_price == 0 %}{{ starting_price|unlocalize }}{% endif %}"
         data-starting-price-label="{% if starting_price or starting_price == 0 %}{{ starting_price|price_fa }}{% endif %}" novalidate>
         {% csrf_token %}
         {% if starting_price or starting_price == 0 %}
