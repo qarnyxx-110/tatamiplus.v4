@@ -7,7 +7,7 @@
     <div class="dh"><b>وضعیت انتشار</b>{% if profile.is_published %}<span class="tag ok">منتشر شده</span>{% else %}<span class="tag g">در انتظار انتشار</span>{% endif %}</div>
     {% if profile.is_published %}
       <p class="mu sm">پروفایل شما برای عموم قابل مشاهده است.</p>
-      <a class="btn o s" href="{% url 'club:coach_detail' profile.pk %}">مشاهده صفحه عمومی</a>
+      <a class="btn o s" href="{% url 'coaches:profile_detail' profile.pk %}">مشاهده صفحه عمومی</a>
     {% else %}
       <p class="mu sm">ذخیره این فرم پروفایل را منتشر نمی‌کند؛ انتشار آن پس از بررسی تیم تاتامی پلاس انجام می‌شود.</p>
     {% endif %}

@@ -252,10 +252,13 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  const initClubMaps = (root = document) => {
     initRadiusControl();
     initGeolocation();
     initMobileTabs();
-    $$('.tp-neshan-map').forEach(initMap);
-  });
+    root.querySelectorAll('.tp-neshan-map').forEach(initMap);
+  };
+  window.__tpInitClubMap = initClubMaps;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initClubMaps(), { once: true });
+  else initClubMaps();
 })();

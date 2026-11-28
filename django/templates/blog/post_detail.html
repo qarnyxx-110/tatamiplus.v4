@@ -32,7 +32,21 @@
     </section>
   {% endif %}
 
-  <article class="tp-article">{{ post.body|linebreaks }}</article>
+  <article class="tp-article" data-blog-slug="{{ post.slug }}">{{ post.body|linebreaks }}</article>
+
+  {% if related_posts %}
+    <section class="d-s" aria-labelledby="related-posts-title">
+      <h2 id="related-posts-title">مطالب مرتبط</h2>
+      {% for related in related_posts %}
+        {% url 'blog:detail_by_id' related.pk as article_url %}
+        <a class="rec" href="{% if article_url %}{{ article_url }}{% else %}{% url 'blog:detail' related.slug %}{% endif %}">
+          <b>{{ related.title }}</b>
+          {% if related.published_at %}<time datetime="{{ related.published_at|date:'c' }}">{{ related.published_at|jformat:'%Y/%m/%d'|persian_digits }}</time>{% endif %}
+          {% if related.excerpt %}<span>{{ related.excerpt|truncatechars:150 }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   <div class="tp-cluster" style="margin-top:var(--tp-space-xl)">
     <a class="btn o" href="{% url 'blog:list' %}">همهٔ مطالب وبلاگ</a>

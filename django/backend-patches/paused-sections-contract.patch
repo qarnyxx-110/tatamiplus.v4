@@ -1,0 +1,13 @@
+diff --git a/accounts/tests.py b/accounts/tests.py
+index 8d954a8..659d519 100644
+--- a/accounts/tests.py
++++ b/accounts/tests.py
+@@ -480,7 +480,7 @@ class AccountPageTests(TestCase):
+ 		self.assertContains(response, 'هنرجوی آزمایشی')
+ 		self.assertContains(response, reverse('orders:list'))
+ 		self.assertContains(response, reverse('gems:history'))
+-		self.assertContains(response, reverse('club:course_list'))
++		self.assertNotContains(response, reverse('club:course_list'))
+ 
+ 	def test_phone_is_shown_when_no_name_is_set(self):
+ 		user = get_user_model().objects.create_user(

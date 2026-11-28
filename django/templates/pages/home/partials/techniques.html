@@ -1,25 +1,26 @@
-<section class="cine" id="cine" data-home-cine aria-label="فنون جودو">
-  <div class="stk">
-    <article class="sc">
-      <div><h2>اوچی‌ماتا — UCHI MATA</h2><p class="mu">پرتاب با ران داخلی؛ تعادل و چرخش لگن.</p></div>
-      <figure class="ph r169" style="--h:150" data-slot="judo/uchi-mata.jpg">
-        <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><circle cx="14" cy="8" r="4"/><circle cx="27" cy="10" r="4"/><path d="M8 34l3-18 8 3 3 15zM22 30l4-15 8 4-3 14z"/></svg>
-        <figcaption>UCHI MATA</figcaption>
-      </figure>
+{% load static %}
+<section class="tp-techniques" aria-labelledby="tp-techniques-title">
+  <div class="tp-techniques-head">
+    <div class="tp-techniques-heading-copy">
+      <span class="tp-techniques-eyebrow">JUDO FUNDAMENTALS · مبانی جودو</span>
+      <h2 id="tp-techniques-title">سه فن شناخته‌شده جودو</h2>
+      <p>با ساختار و نکتهٔ کلیدی هر فن آشنا شوید؛ تصویرها نمودارهای آموزشی اختصاصی‌اند.</p>
+    </div>
+    <span class="tp-techniques-count"><b>۳</b><span>فن آموزشی</span></span>
+  </div>
+  <div class="tp-technique-grid">
+    <article class="tp-technique-card">
+      <div class="tp-technique-visual"><img src="{% static 'images/judo/uchi-mata.svg' %}" alt="نمودار آموزشی فن اوچی‌ماتا" width="640" height="360" loading="lazy" decoding="async"><span class="tp-technique-visual-label">نمای شماتیک حرکت</span></div>
+      <div class="tp-technique-copy"><div class="tp-technique-title-row"><span class="tp-technique-number">۰۱</span><div><h3>اوچی‌ماتا</h3><span class="tp-technique-latin">UCHI MATA</span></div></div><p class="tp-technique-description">پرتاب با درو کردن بخش داخلی ران حریف؛ با برهم‌زدن تعادل و چرخش هماهنگ لگن و پا.</p><div class="tp-technique-tip"><b>نکته فنی</b><span>تعادل حریف را به جلو هدایت کنید و پای دروگر را از داخل وارد کنید.</span></div></div>
     </article>
-    <article class="sc">
-      <div><h2>سئوی‌ناگه — SEOI NAGE</h2><p class="mu">پرتاب از روی شانه؛ ورود عمیق و کنترل آستین.</p></div>
-      <figure class="ph r169" style="--h:200" data-slot="judo/seoi-nage.jpg">
-        <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><circle cx="14" cy="8" r="4"/><circle cx="27" cy="10" r="4"/><path d="M8 34l3-18 8 3 3 15zM22 30l4-15 8 4-3 14z"/></svg>
-        <figcaption>SEOI NAGE</figcaption>
-      </figure>
+    <article class="tp-technique-card">
+      <div class="tp-technique-visual"><img src="{% static 'images/judo/seoi-nage.svg' %}" alt="نمودار آموزشی فن سئوی‌ناگه" width="640" height="360" loading="lazy" decoding="async"><span class="tp-technique-visual-label">نمای شماتیک حرکت</span></div>
+      <div class="tp-technique-copy"><div class="tp-technique-title-row"><span class="tp-technique-number">۰۲</span><div><h3>سئوی‌ناگه</h3><span class="tp-technique-latin">SEOI NAGE</span></div></div><p class="tp-technique-description">پرتاب از روی شانه با چرخش پشت به حریف، خم‌کردن زانوها و کنترل آستین.</p><div class="tp-technique-tip"><b>نکته فنی</b><span>نزدیک و متعادل وارد شوید؛ بارگیری حریف را با پاها انجام دهید.</span></div></div>
     </article>
-    <article class="sc">
-      <div><h2>اوسوتو‌گاری — OSOTO GARI</h2><p class="mu">دروگر بیرونی؛ انتقال وزن و ضربه پا.</p></div>
-      <figure class="ph r169" style="--h:30" data-slot="judo/osoto-gari.jpg">
-        <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><circle cx="14" cy="8" r="4"/><circle cx="27" cy="10" r="4"/><path d="M8 34l3-18 8 3 3 15zM22 30l4-15 8 4-3 14z"/></svg>
-        <figcaption>OSOTO GARI</figcaption>
-      </figure>
+    <article class="tp-technique-card">
+      <div class="tp-technique-visual"><img src="{% static 'images/judo/osoto-gari.svg' %}" alt="نمودار آموزشی فن اوسوتو‌گاری" width="640" height="360" loading="lazy" decoding="async"><span class="tp-technique-visual-label">نمای شماتیک حرکت</span></div>
+      <div class="tp-technique-copy"><div class="tp-technique-title-row"><span class="tp-technique-number">۰۳</span><div><h3>اوسوتو‌گاری</h3><span class="tp-technique-latin">OSOTO GARI</span></div></div><p class="tp-technique-description">دروگر بزرگ بیرونی؛ با هدایت حریف به عقب، پای تکیه‌گاه او را از بیرون درو کنید.</p><div class="tp-technique-tip"><b>نکته فنی</b><span>جهت هدایت حریف را حفظ کنید و حرکت دست و پا را هماهنگ کنید.</span></div></div>
     </article>
   </div>
+  <p class="tp-techniques-note">فنون را با رعایت ایمنی و زیر نظر مربی واجد صلاحیت تمرین کنید.</p>
 </section>

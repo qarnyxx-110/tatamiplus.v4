@@ -235,7 +235,8 @@ jobs:
           assert 'nav_id="nvd"' in base and 'nav_class="tp-drawer-n"' in base
           assert 'id="{{ nav_id }}"' in navigation and 'class="{{ nav_class }}"' in navigation
           assert "{% url 'gems:history' %}" in navigation
-          assert all(label in navigation for label in ('باشگاه مجازی', 'مربیان', 'وبلاگ', 'مربی آنلاین', 'خدمات تخصصی'))
+          assert all(label in navigation for label in ('مربیان', 'وبلاگ'))
+          assert all(label not in navigation for label in ('باشگاه مجازی', 'تورنمنت‌ها'))
           assert 'id="hcart"' in base
           assert 'components/gem_badge.html' in base and 'id="hgem"' in gem_badge
           assert 'id="mnb"' in base and 'id="mnd"' in base and 'id="mnx"' in base
@@ -310,6 +311,8 @@ jobs:
           git clone https://github.com/Radinsharifi/Tatami-demo.git backend
           git -C backend checkout --detach 5f3a416d0aa5aa0363b2064ed23051a9273d8f75
           git -C backend apply ../django/backend-patches/shop-checkout.patch
+          git -C backend apply ../django/backend-patches/blog-article-links.patch
+          git -C backend apply ../django/backend-patches/paused-sections-contract.patch
 
       - name: Verify frontend route mappings against current Django source
         run: |
@@ -346,6 +349,7 @@ jobs:
           assert "path('blog/', include('blog.urls'))" in config_urls
           assert "path('', views.post_list, name='list')" in blog_urls
           assert "path('<str:slug>/', views.post_detail, name='detail')" in blog_urls
+          assert "path('post/<int:post_id>/', views.post_detail, name='detail_by_id')" in blog_urls
           assert "filter(is_published=True)" in blog_views
           assert "const target = route === 'login' ? '/auth/login/' : '/auth/login/sms/';" in bridge
           assert "if (route === 'password-reset') return '/auth/password/reset/';" in bridge
@@ -411,7 +415,7 @@ jobs:
 
       - name: Run backend tests with proposed frontend
         working-directory: backend
-        run: python manage.py test store.tests.StoreWorkflowTests store.tests.StoreAdminLocalizationTests accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests gems.tests.GemPageTests gems.tests.PurchaseRewardTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
+        run: python manage.py test store.tests.StoreWorkflowTests store.tests.StoreAdminLocalizationTests accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests gems.tests.GemPageTests gems.tests.PurchaseRewardTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url blog.tests.BlogViewTests.test_persian_article_card_opens_by_id blog.tests.BlogViewTests.test_id_route_rejects_drafts_and_unknown_articles --verbosity 1
 
       - name: Build separate templates and static cPanel packages
         run: |

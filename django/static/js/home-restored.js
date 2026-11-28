@@ -4,6 +4,23 @@
   'use strict';
 
   const feeds = Array.from(document.querySelectorAll('[data-home-feed]'));
+  const rssFeeds = Array.from(document.querySelectorAll('[data-tp-rss-feed]'));
+
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        target.dataset.tpReveal = 'entered';
+        observer.unobserve(target);
+      });
+    });
+
+    document.querySelectorAll('#tp-home-main > section:not(.tp-home-hero)').forEach((section) => {
+      if (section.getBoundingClientRect().top < window.innerHeight) return;
+      section.dataset.tpReveal = 'pending';
+      observer.observe(section);
+    });
+  }
 
   function renderMessage(feed, title, copy, isError = false) {
     const box = document.createElement('div');
@@ -17,58 +34,6 @@
     feed.replaceChildren(box);
   }
 
-
-  async function renderReferenceProducts(feed, limit) {
-    const catalogUrl = feed.dataset.referenceCatalogUrl;
-    if (!catalogUrl) return false;
-    const response = await fetch(catalogUrl, {
-      method: 'GET',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
-    });
-    if (!response.ok) throw new Error('Reference catalogue unavailable');
-    const payload = await response.json();
-    const products = Array.isArray(payload.products) ? payload.products.slice(0, limit) : [];
-    if (!products.length) return false;
-
-    const list = document.createElement('div');
-    list.className = 'pg tp-product-grid tp-reference-grid';
-    list.setAttribute('aria-label', 'کاتالوگ مرجع بازار');
-
-    products.forEach((product) => {
-      const card = document.createElement('article');
-      card.className = 'card pcd tp-product-card tp-reference-product-card';
-      const media = document.createElement('div');
-      media.className = 'ph r43 tp-reference-media-placeholder';
-      const placeholder = document.createElement('span');
-      placeholder.textContent = 'تصویر پس از تأیید مجوز منتشر می‌شود';
-      media.append(placeholder);
-
-      const body = document.createElement('div');
-      body.className = 'b';
-      const category = document.createElement('div');
-      category.className = 'mu sm';
-      category.textContent = product.category || 'تجهیزات جودو';
-      const title = document.createElement('h3');
-      title.textContent = product.name || 'محصول بدون نام';
-      const status = document.createElement('span');
-      status.className = 'tag m';
-      status.textContent = 'قیمت مرجع · غیرقابل خرید';
-      const price = document.createElement('div');
-      price.className = 'tp-price';
-      price.textContent = Number(product.reference_price || 0).toLocaleString('fa-IR') + ' تومان';
-      const group = document.createElement('p');
-      group.className = 'mu sm';
-      group.textContent = product.group || '';
-      body.append(category, title, status, price, group);
-      card.append(media, body);
-      list.append(card);
-    });
-
-    feed.replaceChildren(list);
-    feed.dataset.state = 'reference';
-    return true;
-  }
 
   async function loadFeed(feed) {
     const source = feed.dataset.source;
@@ -97,7 +62,9 @@
 
       if (sourceItems.length) {
         const list = document.createElement(layout === 'coaches' ? 'ul' : 'div');
-        list.className = layout === 'products'
+        list.className = layout === 'blog'
+          ? 'tp-home-blog-list'
+          : layout === 'products'
           ? 'pg tp-product-grid'
           : layout === 'courses'
             ? 'pg tp-course-grid'
@@ -106,6 +73,14 @@
 
         sourceItems.forEach((sourceItem) => {
           const item = sourceItem.cloneNode(true);
+          item.querySelectorAll('.tp-course-card').forEach((card) => {
+            const summary = card.querySelector('[data-course-card-summary]');
+            const episodes = Array.from(card.querySelectorAll('[data-course-card-episode]'));
+            if (!summary || !episodes.length) return;
+            const seconds = episodes.reduce((sum, row) => sum + Math.max(0, Number(row.dataset.durationSeconds || 0)), 0);
+            const watchable = episodes.filter((row) => row.dataset.canWatch === 'true').length;
+            summary.textContent = Math.floor(seconds / 60).toLocaleString('fa-IR') + ' دقیقه · ' + watchable.toLocaleString('fa-IR') + ' جلسهٔ قابل‌تماشا';
+          });
           item.querySelectorAll('img').forEach((image) => {
             image.loading = 'lazy';
             image.decoding = 'async';
@@ -115,8 +90,6 @@
 
         feed.replaceChildren(list);
         feed.dataset.state = 'ready';
-      } else if (layout === 'products' && await renderReferenceProducts(feed, limit)) {
-        // The reference-only catalogue is a non-purchasable fallback when the live store has no stock.
       } else {
         const emptySelector = feed.dataset.emptySelector || '.tp-state';
         const sourceEmpty = parsed.querySelector(emptySelector);
@@ -131,15 +104,6 @@
         feed.dataset.state = 'empty';
       }
     } catch (error) {
-      if (layout === 'products') {
-        try {
-          if (await renderReferenceProducts(feed, limit)) {
-            feed.dataset.state = 'reference';
-            feed.setAttribute('aria-busy', 'false');
-            return;
-          }
-        } catch {}
-      }
       renderMessage(
         feed,
         feed.dataset.errorTitle || 'محتوا فعلاً در دسترس نیست',
@@ -153,6 +117,56 @@
   }
 
   feeds.forEach(loadFeed);
+
+  async function loadRss(feed) {
+    feed.setAttribute('aria-busy', 'true');
+    try {
+      const url = new URL(feed.dataset.source || '/rss.xml', location.href);
+      if (url.origin !== location.origin) throw new Error('Cross-origin RSS is not allowed');
+      const response = await fetch(url.href, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/rss+xml, application/xml, text/xml' } });
+      if (!response.ok) throw new Error('RSS request failed');
+      const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+      if (xml.querySelector('parsererror') || xml.documentElement.localName !== 'rss') throw new Error('Invalid RSS');
+      const list = document.createElement('div');
+      list.className = 'tp-judo-news-list';
+      Array.from(xml.querySelectorAll('channel > item')).slice(0, 4).forEach((item) => {
+        const title = item.querySelector('title')?.textContent?.trim();
+        const rawLink = item.querySelector('link')?.textContent?.trim();
+        if (!title || !rawLink) return;
+        let href;
+        try { href = new URL(rawLink, response.url); } catch { return; }
+        if (!['http:', 'https:'].includes(href.protocol)) return;
+        const card = document.createElement('article');
+        card.className = 'tp-judo-news-item';
+        const link = document.createElement('a');
+        link.href = href.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = title;
+        card.append(link);
+        const description = item.querySelector('description')?.textContent?.trim();
+        if (description) {
+          const summary = document.createElement('p');
+          summary.className = 'mu';
+          summary.textContent = new DOMParser().parseFromString(description, 'text/html').body.textContent.trim();
+          if (summary.textContent) card.append(summary);
+        }
+        const date = item.querySelector('pubDate')?.textContent?.trim();
+        if (date && Number.isFinite(Date.parse(date))) {
+          const time = document.createElement('time');
+          time.className = 'mu sm';
+          time.textContent = new Date(date).toLocaleDateString('fa-IR');
+          card.append(time);
+        }
+        list.append(card);
+      });
+      if (list.childElementCount) feed.replaceChildren(list);
+      else renderMessage(feed, 'هنوز خبری منتشر نشده است', 'به‌محض انتشار خبرهای جودو از طریق RSS، آن‌ها را اینجا می‌بینید.');
+    } catch {
+      renderMessage(feed, 'خبرها فعلاً در دسترس نیستند', feed.dataset.errorCopy || 'فید اخبار را بررسی کنید.', true);
+    } finally { feed.setAttribute('aria-busy', 'false'); }
+  }
+  rssFeeds.forEach(loadRss);
 
   // Mirror the scroll-led .cine/.sc stack used by the original Preview shell.
   const story = document.querySelector('[data-home-cine]');

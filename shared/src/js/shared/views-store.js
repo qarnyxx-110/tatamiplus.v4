@@ -96,3 +96,12 @@ function storeSync(){const cur=location.hash.split('?')[1]||'';if(cur===SQS)retu
  FS.pmin=num(g('min_price'))||0;FS.pmax=num(g('max_price'))||0;sort=['price_asc','price_desc','name'].includes(g('sort'))?g('sort'):'';storePage=Math.max(1,parseInt(g('page'),10)||1);SQS=cur}
 function storeWrite(){setHashParams({query:q.trim(),category:cat,size:FS.sz[0]||'',color:FS.col[0]||'',training_level:FS.lv,min_price:FS.pmin||'',max_price:FS.pmax||'',sort,page:storePage>1?String(storePage):''});SQS=location.hash.split('?')[1]||''}
 function storePageGo(n){storePage=Math.max(1,Math.floor(Number(n)||1));storeWrite();R('x')}
+
+// Public Preview must not turn fixture products or simulated checkout values into apparent inventory.
+if(!APP.fixed){
+ const previewDataUnavailable=title=>{PT={t:title,d:'اطلاعات زندهٔ فروشگاه'};return '<div class="w tp-empty-module"><h1>'+title+'</h1><div class="tp-state" role="status"><b>دادهٔ زندهٔ فروشگاه در این پیش‌نمایش محلی در دسترس نیست</b><p>قیمت، موجودی، تنوع، نشانی و پرداخت از مسیرهای واقعی Django نمایش داده می‌شوند؛ برای خرید باید پیش‌نمایش متصل به سرور باز شود.</p></div><a class="btn o" href="#/">بازگشت به خانه</a></div>'};
+ views.store=()=>previewDataUnavailable('فروشگاه تجهیزات جودو');
+ views.product=()=>previewDataUnavailable('جزئیات محصول');
+ views.cart=()=>previewDataUnavailable('سبد خرید');
+ views.checkout=()=>previewDataUnavailable('تسویه‌حساب');
+}

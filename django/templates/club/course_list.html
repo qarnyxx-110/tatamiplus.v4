@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load store_format %}
 {% load persian %}
+{% load l10n %}
 
 {% block title %}باشگاه مجازی | دوره‌های آنلاین تاتامی پلاس{% endblock %}
 {% block description %}دوره‌های آنلاین جودو را بر اساس مربی و سطح آموزشی پیدا کنید.{% endblock %}
@@ -57,7 +58,8 @@
               </figure>
             </a>
             <div class="b">
-              <div class="tp-course-card-tags"><span class="tag">{{ course.get_level_display }}</span><span class="mu sm">{{ course.episodes.count|price_fa }} قسمت</span></div>
+              <div class="tp-course-card-tags"><span class="tag">{{ course.get_level_display }}</span><span class="mu sm">{{ course.episodes.count|price_fa }} قسمت</span><span class="mu sm" data-course-card-summary>در حال دریافت مدت</span></div>
+              <span hidden>{% for episode in course.episodes.all %}<i data-course-card-episode data-duration-seconds="{{ episode.duration|default:0|unlocalize }}" data-can-watch="{{ episode.can_watch|yesno:'true,false' }}"></i>{% endfor %}</span>
               <h3><a href="{% url 'club:course_detail' course.slug %}">{{ course.title }}</a></h3>
               <p class="mu sm">{{ course.description|truncatechars:125 }}</p>
               <div class="tp-course-card-coach">مربی: <b>{{ course.coach.display_name }}</b></div>

@@ -21,7 +21,7 @@ const ph=(h,t,cls='',slot,alt)=>{const src=slot?(IMG_DATA[slot]||(IMG_AVAIL.incl
 const im={p:(p,c='')=>ph(p.h,p.c,c,p.slot||`products/product-${pad(p.id+1)}.jpg`,`تصویر محصول ${p.n} از دسته ${p.c}`),v:(v,c='')=>ph(v.h,v.d+' دقیقه',c,`videos/video-${pad(v.id+1)}.jpg`,`تصویر شاخص ویدیوی ${v.t} با تدریس ${I[v.i].n}`),t:(t,c='')=>ph(t.h,t.s,c,`tournaments/tournament-${pad(t.id+1)}.jpg`,`تصویر مسابقات ${t.n}، وضعیت ${t.s}`),i:(x,c='')=>ph(x.h,'پرتره نمونه',c,`instructors/instructor-${pad(x.id+1)}.jpg`,`پرتره مربی ${x.n}، متخصص ${x.s}`)};
 let ME=null;// حساب واردشده (در auth.js مقدار می‌گیرد)؛ سبد مهمان در cart و سبد هر حساب در cart:<username>
 const cartKey=()=>ME?'cart:'+ME.username.toLowerCase():'cart';
-const save=()=>{S(cartKey(),cart);S('fav',fav);S('saved',saved);S('prog',prog);$('#cc').textContent=cart.length?F(cart.reduce((a,x)=>a+x.q,0)):''};
+const save=()=>{S(cartKey(),cart);S('fav',fav);S('saved',saved);S('prog',prog);const count=$('#cc');if(count)count.textContent=cart.length?F(cart.reduce((a,x)=>a+x.q,0)):''};
 // رنگ کمربندهای جودو: سطح‌ها و کمربندها با همان رنگ رتبه نمایش داده می‌شوند (همیشه همراه نام، نه فقط رنگ)
 const BELTS=[['white','سفید'],['yellow','زرد'],['orange','نارنجی'],['green','سبز'],['blue','آبی'],['brown','قهوه‌ای'],['black','مشکی']];
 const lvCls=l=>({'مبتدی':'lv1','متوسط':'lv2','پیشرفته':'lv3'})[l]||'';

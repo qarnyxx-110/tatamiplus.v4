@@ -4,9 +4,18 @@
 
 {% block auth_content %}
   <p class="tp-auth-kicker">TATAMI PLUS · حساب کاربری</p>
-
   {% if mode == "password" %}
     <h1 id="auth-page-title">ورود به حساب</h1>
+  {% else %}
+    <h1 id="auth-page-title">ورود یا ثبت‌نام</h1>
+  {% endif %}
+
+  <nav class="auth-tabs" aria-label="روش ورود">
+    <a class="auth-tab" href="{% url 'phone_auth:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"{% if mode == "password" %} aria-current="page"{% endif %}>ورود با رمز</a>
+    <a class="auth-tab" href="{% url 'phone_auth:sms_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"{% if mode != "password" %} aria-current="page"{% endif %}>ورود یا ثبت‌نام با پیامک</a>
+  </nav>
+
+  {% if mode == "password" %}
     <p class="mu">برای ورود، شمارهٔ همراه و رمز عبورت را وارد کن.</p>
     <form id="tp-password-login-form" method="post" action="{% url 'phone_auth:login' %}" novalidate data-auth-form="password-login" aria-labelledby="auth-page-title">
       {% csrf_token %}
@@ -15,20 +24,14 @@
     </form>
     <p class="tp-auth-alt">
       <a href="{% url 'phone_auth:password_reset' %}">رمز عبورم را فراموش کرده‌ام</a>
-      <span aria-hidden="true"> · </span>
-      <a href="{% url 'phone_auth:sms_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود یا ثبت‌نام با پیامک</a>
     </p>
   {% else %}
-    <h1 id="auth-page-title">ورود یا ساخت حساب با شمارهٔ همراه</h1>
     <p class="mu">اگر حساب داشته باشی وارد می‌شوی؛ در غیر این صورت پس از تأیید شماره، حساب ساخته می‌شود.</p>
     <form id="tp-sms-login-form" method="post" action="{% url 'phone_auth:sms_login' %}" novalidate data-auth-form="sms-login" aria-labelledby="auth-page-title">
       {% csrf_token %}
       {% include 'includes/form_fields.html' %}
       <button class="btn tp-auth-btn" type="submit">ارسال کد تأیید</button>
     </form>
-    <p class="tp-auth-alt">
-      <a href="{% url 'phone_auth:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود با رمز عبور</a>
-    </p>
   {% endif %}
 {% endblock %}
 

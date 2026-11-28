@@ -1,9 +1,11 @@
 // سرور آزمایشی برای تست فرانت‌اند — بک‌اند محصول نیست!
 // قرارداد docs/API_CONTRACT.md را در حافظه شبیه‌سازی می‌کند تا پنل مارکتینگ و وبلاگ عمومی قابل‌تست باشند.
 // اجرا: node tools/mock-api-server.mjs --port 8600 --static dist
-import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';
 const arg=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:d};
-const PORT=+arg('port',8600),STATIC=path.resolve(arg('static','dist'));
+const PORT=+arg('port',8600),STATIC=path.resolve(arg('static','dist')),DJANGO_STATIC=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../django/static');
+const defaultBackend=process.argv.includes('--live')?'https://tatamiplus.ir':'';
+const BACKEND=String(arg('backend',process.env.TP_DJANGO_ORIGIN||defaultBackend)).replace(/\/$/,'');
 const USERS={marketing:{password:'marketing123',display_name:'مسئول مارکتینگ',permissions:['articles.manage','articles.delete','media.upload']},editor:{password:'editor123',display_name:'ویراستار (بدون حذف)',permissions:['articles.manage','media.upload']},student:{password:'student123',display_name:'هنرجو',permissions:[]}};
 const sessions=new Map(),media=new Map();let db=null;
 const seed=()=>{const articles=JSON.parse(fs.readFileSync(path.resolve(arg('seed','src/data/blog-seed.json')),'utf8'));
@@ -18,13 +20,47 @@ const SLUG=/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u,SLUG_L=/^[a-z0-9]+(?:-[a-z0-9]+
 const page=(l,u)=>{const ps=Math.min(500,+u.searchParams.get('page_size')||10),pg=Math.max(1,+u.searchParams.get('page')||1);return{count:l.length,results:l.slice((pg-1)*ps,pg*ps)}};
 const pubArticle=a=>({id:a.id,slug:a.slug,title:a.title,excerpt:a.excerpt,body_html:clean(a.body_html),cover_image_url:a.cover_image_url||'',author_name:a.author_name,category:{name:a.category,slug:a.category},tags:(a.tags||[]).map(name=>({name})),published_at:a.published_at||a.publish_at});
 const body=req=>new Promise(r=>{const c=[];req.on('data',d=>c.push(d));req.on('end',()=>r(Buffer.concat(c)))});
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
+const isBackendPath=p=>/^\/(?:gyms|coaches|blog|store|club|tournaments|auth|accounts|account|orders|checkout|payment|static|media|rss\.xml)(?:\/|$)/.test(p);
+const isCartPostPath=p=>/^\/store\/(?!cart(?:\/|$))[a-z0-9_-]+\/$/i.test(p)||/^\/store\/cart\/items\/\d+\/(?:update|remove)\/$/.test(p);
+async function proxyDjango(req,res,u){
+ if(!BACKEND||!isBackendPath(u.pathname))return false;
+ const cartPost=req.method==='POST'&&isCartPostPath(u.pathname);
+ if(req.method!=='GET'&&req.method!=='HEAD'&&!cartPost){res.writeHead(405,{'Content-Type':'text/plain; charset=utf-8','Allow':'GET, HEAD'});res.end('Only cart forms support POST through the preview.');return true}
+ if(cartPost&&(!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(req.headers.origin||'')||req.headers.origin!=='http://'+req.headers.host)){
+  res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8'});res.end('Cart requests must come from this preview.');return true;
+ }
+ try{
+  const target=new URL(u.pathname+u.search,BACKEND),headers={Accept:req.headers.accept||'text/html','Accept-Language':req.headers['accept-language']||'fa'};
+  if(req.headers.cookie)headers.Cookie=req.headers.cookie;
+  const forwarded=cartPost?['content-type','content-length','x-csrftoken']:['if-none-match','if-modified-since'];
+  for(const name of forwarded)if(req.headers[name])headers[name]=req.headers[name];
+  // Django still verifies the submitted CSRF token against its own cookie.
+  if(cartPost)headers.Origin=target.origin;
+  const upstream=await fetch(target,{method:req.method,headers,redirect:'manual',...(cartPost?{body:req,duplex:'half'}:{})}),out={'X-TP-Backend':'django-live'};
+  ['content-type','cache-control','etag','last-modified','vary'].forEach(k=>{const value=upstream.headers.get(k);if(value)out[k]=value});
+  const cookies=upstream.headers.getSetCookie?.()||[];if(cookies.length)out['Set-Cookie']=cookies;
+  const location=upstream.headers.get('location');if(location){const redirected=new URL(location,target);out.Location=redirected.origin===new URL(BACKEND).origin?redirected.pathname+redirected.search+redirected.hash:redirected.href}
+  res.writeHead(upstream.status,out);if(req.method==='HEAD'||upstream.status===204||upstream.status===304){res.end();return true}
+  res.end(Buffer.from(await upstream.arrayBuffer()));return true;
+ }catch(error){res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end('Django backend unavailable: '+String(error.message||error));return true}
+}
 http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://x'),p=u.pathname,ck=cookies(req);
  if(p==='/__reset'){seed();sessions.clear();return send(res,200,{ok:true})}
- if(p.startsWith('/media/')){const m=media.get(p.slice(7));if(!m)return send(res,404,{detail:'not found'});res.writeHead(200,{'Content-Type':m.type});return res.end(m.buf)}
+ if(p.startsWith('/static/')){let local;try{local=path.resolve(DJANGO_STATIC,decodeURIComponent(p.slice('/static/'.length)))}catch{return send(res,400,{detail:'invalid static path'})}if(local!==DJANGO_STATIC&&!local.startsWith(DJANGO_STATIC+path.sep)){res.writeHead(403);return res.end()}if(fs.existsSync(local)&&fs.statSync(local).isFile()){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end()}res.writeHead(200,{'Content-Type':MIME[path.extname(local).toLowerCase()]||'application/octet-stream','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?'':fs.readFileSync(local))}}
+ if(p.startsWith('/media/')){const m=media.get(p.slice(7));if(!m&&await proxyDjango(req,res,u))return;if(!m)return send(res,404,{detail:'not found'});res.writeHead(200,{'Content-Type':m.type});return res.end(m.buf)}
+ if(await proxyDjango(req,res,u))return;
  if(!p.startsWith('/api/v1/')){let f=path.join(STATIC,decodeURIComponent(p));if(!f.startsWith(STATIC)){res.writeHead(403);return res.end()}
   if(fs.existsSync(f)&&fs.statSync(f).isDirectory()){if(!p.endsWith('/')){res.writeHead(301,{Location:p+'/'+u.search});return res.end()}f=path.join(f,'index.html')}
-  if(!fs.existsSync(f)){res.writeHead(404);return res.end('not found')}res.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});return res.end(fs.readFileSync(f))}
+  if(!fs.existsSync(f)){res.writeHead(404);return res.end('not found')}
+  const headers={'Content-Type':MIME[path.extname(f)]||'application/octet-stream'};
+  if(BACKEND&&f===path.join(STATIC,'preview','index.html')){
+   headers['Cache-Control']='no-store';res.writeHead(200,headers);
+   if(req.method==='HEAD')return res.end();
+   const html=fs.readFileSync(f,'utf8').replace(/<html(?=\s|>)/i,'<html data-tp-django-preview');
+   return res.end(html);
+  }
+  res.writeHead(200,headers);return res.end(fs.readFileSync(f))}
  const api=p.slice(8),m=req.method,seg=api.split('/').filter(Boolean);
  if(m==='OPTIONS'){res.writeHead(204,{...cors,'Access-Control-Allow-Methods':'GET,OPTIONS'});return res.end()}
  // ---- عمومی (بدون احراز هویت)

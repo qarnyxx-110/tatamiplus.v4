@@ -1,6 +1,6 @@
 // فهرست عمومی مربیان از snapshot صفحهٔ رسمی در زمان build تأمین می‌شود.
 let kfq='',ksp='',klv='';
-const DIRECTORY=Array.isArray(COACH_DIRECTORY)&&COACH_DIRECTORY.length?COACH_DIRECTORY:COACHES;
+const DIRECTORY=[]; // Public lists are supplied by Django; build-time profile fixtures are never presented as live records.
 const cName=c=>c.displayName||[c.firstName,c.lastName].filter(Boolean).join(' '),
  cClub=c=>c.clubName||CB[c.clubId]?.n||'نامشخص',
  cSpecs=c=>(c.specialties||[]).filter(s=>s&&s!=='نامشخص'),
@@ -12,7 +12,7 @@ const cPhoto=(c,cls)=>ph(c.hue||202,'تصویر مربی',cls,c.photo||'', 'عک
 const ccoach=c=>`<article class="card"><a href="#/coaches/${encodeURIComponent(c.slug)}" aria-label="پروفایل ${esc(cName(c))}">${cPhoto(c,'r45')}</a><div class="b"><a href="#/coaches/${encodeURIComponent(c.slug)}"><h3 style="font-size:var(--tp-font-size-lg)">${esc(cName(c))}</h3></a><div>${tg(esc(cLevel(c)),'g')}</div><div class="tp-cluster">${cSpecs(c).map(s=>tg(esc(s))).join('')}</div><p class="mu sm tp-clamp">${esc(cBio(c))}</p><a class="btn s" href="#/coaches/${encodeURIComponent(c.slug)}">مشاهده پروفایل</a></div></article>`;
 const kSync=()=>setHashParams({q:kfq,sp:ksp,lv:klv});
 const clrK=()=>{kfq='';ksp='';klv='';kSync();R('x')};
-function coachesList(){try{const hp=hashParams();kfq=hp.get('q')||'';ksp=SPECS.includes(hp.get('sp'))?hp.get('sp'):'';klv=LEVELS.includes(hp.get('lv'))?hp.get('lv'):'';const n=nz(kfq),l=DIRECTORY.filter(c=>(!ksp||cSpecs(c).includes(ksp))&&(!klv||cLevel(c)===klv)&&(!n||nz(cName(c)+' '+c.searchText+' '+cSpecs(c).join(' ')+' '+cClub(c)).includes(n))),fc=(ksp?1:0)+(klv?1:0)+(kfq?1:0);
+function coachesList(){try{if(!DIRECTORY.length){PT={t:'مربیان',d:'فهرست مربیان منتشرشده'};return '<div class="w tp-empty-module"><h1>مربیان</h1><div class="tp-state" role="status"><b>فهرست زندهٔ مربیان در این پیش‌نمایش در دسترس نیست</b><p>در نسخهٔ اصلی، فقط پروفایل‌های عمومی تأییدشده از سرور نمایش داده می‌شوند.</p></div><a class="btn o" href="#/">بازگشت به خانه</a></div>'}const hp=hashParams();kfq=hp.get('q')||'';ksp=SPECS.includes(hp.get('sp'))?hp.get('sp'):'';klv=LEVELS.includes(hp.get('lv'))?hp.get('lv'):'';const n=nz(kfq),l=DIRECTORY.filter(c=>(!ksp||cSpecs(c).includes(ksp))&&(!klv||cLevel(c)===klv)&&(!n||nz(cName(c)+' '+c.searchText+' '+cSpecs(c).join(' ')+' '+cClub(c)).includes(n))),fc=(ksp?1:0)+(klv?1:0)+(kfq?1:0);
 PT={t:'مربیان',d:'فهرست مربیان جودو تاتامی پلاس بر اساس اطلاعات عمومی منتشرشده.'};
 const grp=(lab,items,cur,v)=>`<div class="tp-field"><span class="tp-label" id="g-${v}">${lab}</span><div class="chips" role="group" aria-labelledby="g-${v}" style="margin:0">${[['','همه'],...items.map(x=>[x,x])].map(([k,t])=>chp(esc(t),cur==k,`${v}='${k}';kSync();R('x')`)).join('')}</div></div>`;
 return`<div class="w"><h1>مربیان</h1><p class="mu">مربیان جودو را پیدا کنید و پروفایل عمومی‌شان را ببینید.</p>

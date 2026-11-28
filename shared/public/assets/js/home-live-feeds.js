@@ -1,17 +1,11 @@
-/* Live Django-backed feeds for the Preview homepage.
- * Only published coach profiles and real Django store cards are rendered.
- * Reference-market items are explicitly non-purchasable and come from the
- * existing Django reference catalog; no demo products or coach records are made.
- */
+/* Live Django-backed feeds for the Preview homepage. */
 (() => {
   'use strict';
 
   // Django-backed homepage feeds belong only to the Preview shell. Standalone role PWAs do not expose Django /store or /coaches routes.
   const previewPath = window.location.pathname.replace(/index\.html$/i, '').replace(/\/+$/, '');
   const feeds = Array.from(document.querySelectorAll('[data-tp-home-feed]'));
-  if (!feeds.length) return;
 
-  const numberFa = (value) => Number(value || 0).toLocaleString('fa-IR');
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -19,18 +13,67 @@
     return node;
   };
 
-  function showMessage(feed, title, copy, isError = false) {
+  function showMessage(feed, title, copy, isError = false, onRetry = () => loadFeed(feed)) {
     const box = make('div', 'tp-home-live-feed-empty' + (isError ? ' is-error' : ''));
     if (isError) box.setAttribute('role', 'status');
     box.append(make('strong', '', title), make('p', '', copy));
     if (isError) {
-      const retry = make('button', 'btn o s', 'تلاش دوباره');
-      retry.type = 'button';
-      retry.addEventListener('click', () => loadFeed(feed));
-      box.append(retry);
+      const retryButton = make('button', 'btn o s', 'تلاش دوباره');
+      retryButton.type = 'button';
+      retryButton.addEventListener('click', onRetry);
+      box.append(retryButton);
     }
     feed.replaceChildren(box);
     feed.dataset.state = isError ? 'error' : 'empty';
+  }
+
+  async function loadRss(feed) {
+    feed.setAttribute('aria-busy', 'true');
+    try {
+      const url = new URL(feed.dataset.source || '/rss.xml', window.location.origin);
+      if (url.origin !== window.location.origin) throw new Error('Cross-origin RSS blocked');
+      const response = await fetch(url.href, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/rss+xml, application/xml, text/xml' } });
+      if (!response.ok) throw new Error('RSS returned HTTP ' + response.status);
+      const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+      if (xml.querySelector('parsererror') || xml.documentElement.localName !== 'rss') throw new Error('Invalid RSS document');
+      const items = Array.from(xml.querySelectorAll('channel > item')).slice(0, Math.max(1, Math.min(6, Number.parseInt(feed.dataset.limit || '4', 10) || 4)));
+      if (!items.length) {
+        showMessage(feed, 'هنوز خبری منتشر نشده است', 'به‌محض انتشار خبرهای واقعی جودو، آن‌ها را در همین بخش می‌بینید.');
+        return;
+      }
+      const list = make('div', 'tp-judo-news-list');
+      items.forEach((item) => {
+        const title = item.querySelector('title')?.textContent?.trim();
+        const rawLink = item.querySelector('link')?.textContent?.trim();
+        if (!title || !rawLink) return;
+        let href;
+        try { href = new URL(rawLink, response.url); } catch { return; }
+        if (!['http:', 'https:'].includes(href.protocol)) return;
+        const card = make('article', 'tp-judo-news-item');
+        const anchor = make('a', '', title);
+        anchor.href = href.href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        card.append(anchor);
+        const rawDescription = item.querySelector('description')?.textContent?.trim();
+        if (rawDescription) {
+          const plainText = new DOMParser().parseFromString(rawDescription, 'text/html').body.textContent.trim();
+          if (plainText) card.append(make('p', 'mu', plainText));
+        }
+        const date = item.querySelector('pubDate')?.textContent?.trim();
+        if (date && Number.isFinite(Date.parse(date))) card.append(make('time', 'mu sm', new Date(date).toLocaleDateString('fa-IR')));
+        list.append(card);
+      });
+      if (list.childElementCount) {
+        feed.replaceChildren(list);
+        feed.dataset.state = 'ready';
+      } else showMessage(feed, 'هنوز خبری منتشر نشده است', 'خبرهای معتبر پس از انتشار از طریق RSS نمایش داده می‌شوند.');
+    } catch (error) {
+      showMessage(feed, 'خبرها فعلاً در دسترس نیستند', feed.dataset.errorCopy || 'اتصال به فید RSS را بررسی کنید.', true, () => loadRss(feed));
+      console.error('[Tatami judo news RSS]', error);
+    } finally {
+      feed.setAttribute('aria-busy', 'false');
+    }
   }
 
   if (previewPath !== '/preview') {
@@ -47,7 +90,8 @@
   }
 
   function routeCardLinks(card, sourceUrl, layout) {
-    card.querySelectorAll('a[href]').forEach((link) => {
+    const links = card.matches('a[href]') ? [card] : card.querySelectorAll('a[href]');
+    links.forEach((link) => {
       const raw = link.getAttribute('href');
       if (!raw) return;
       try {
@@ -55,7 +99,9 @@
         if (url.origin !== window.location.origin) return;
         const isCoachProfile = layout === 'coaches' && /^\/coaches\/\d+\/?$/.test(url.pathname);
         const isStoreProduct = layout === 'products' && /^\/store\/(?!cart(?:\/|$))[^/]+\/?$/.test(url.pathname);
-        if (isCoachProfile || isStoreProduct) {
+        const isCourse = layout === 'courses' && /^\/club\/course\/[^/]+\/?$/.test(url.pathname);
+        const isBlogPost = layout === 'blog' && /^\/blog\/(?:post\/\d+|[^/]+)\/?$/.test(url.pathname);
+        if (isCoachProfile || isStoreProduct || isCourse || isBlogPost) {
           link.setAttribute('href', serverHash(url.pathname, url.search));
         }
       } catch {
@@ -68,49 +114,6 @@
     });
   }
 
-  async function renderReferenceProducts(feed, limit) {
-    const catalogUrl = feed.dataset.referenceCatalogUrl;
-    if (!catalogUrl) return false;
-
-    const url = new URL(catalogUrl, window.location.origin);
-    if (url.origin !== window.location.origin) return false;
-    const response = await fetch(url.href, {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' }
-    });
-    if (!response.ok) throw new Error('Reference catalogue unavailable');
-
-    const payload = await response.json();
-    const products = Array.isArray(payload.products) ? payload.products.slice(0, limit) : [];
-    if (!products.length) return false;
-
-    const list = make('div', 'pg tp-product-grid tp-reference-grid');
-    list.setAttribute('aria-label', 'کاتالوگ مرجع بازار');
-
-    products.forEach((product) => {
-      const card = make('article', 'card pcd tp-product-card tp-reference-product-card');
-      const media = make('div', 'ph r43 tp-reference-media-placeholder');
-      media.append(make('span', '', 'تصویر پس از تأیید مجوز منتشر می‌شود'));
-
-      const body = make('div', 'b');
-      body.append(make('div', 'mu sm', product.category || 'تجهیزات جودو'));
-      body.append(make('h3', '', product.name || 'محصول بدون نام'));
-      body.append(make('span', 'tag m', 'قیمت مرجع بازار · غیرقابل خرید'));
-      body.append(make('div', 'tp-price', numberFa(product.reference_price) + ' تومان'));
-      if (product.group) body.append(make('p', 'mu sm', product.group));
-      if (product.level) body.append(make('p', 'mu sm', 'سطح پیشنهادی ثبت‌شده: ' + product.level));
-      if (product.price_date) body.append(make('p', 'mu sm', 'تاریخ مرجع قیمت: ' + product.price_date));
-      card.append(media, body);
-      list.append(card);
-    });
-
-    feed.replaceChildren(list);
-    feed.dataset.state = 'reference';
-    return true;
-  }
-
   async function loadFeed(feed) {
     const source = feed.dataset.source;
     const selector = feed.dataset.selector;
@@ -120,7 +123,7 @@
     feed.dataset.state = 'loading';
 
     try {
-      if (!source || !selector || !['coaches', 'products'].includes(layout)) {
+      if (!source || !selector || !['coaches', 'products', 'courses', 'blog'].includes(layout)) {
         throw new Error('Invalid live feed configuration');
       }
       const url = new URL(source, window.location.origin);
@@ -135,7 +138,7 @@
       if (!response.ok) throw new Error('Django feed returned HTTP ' + response.status);
 
       const finalUrl = new URL(response.url, window.location.href);
-      const expectedPath = layout === 'coaches' ? /^\/coaches\/?$/ : /^\/store\/?$/;
+      const expectedPath = { coaches: /^\/coaches\/?$/, products: /^\/store\/?$/, courses: /^\/club\/?$/, blog: /^\/blog\/?$/ }[layout];
       if (finalUrl.origin !== window.location.origin || !expectedPath.test(finalUrl.pathname)) {
         throw new Error('Unexpected Django feed destination');
       }
@@ -143,9 +146,14 @@
       const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
       const sourceItems = Array.from(parsed.querySelectorAll(selector)).slice(0, limit);
       if (sourceItems.length) {
-        const list = make(layout === 'coaches' ? 'ul' : 'div',
-          layout === 'coaches' ? 'tp-coaches tp-coach-grid' : 'pg tp-product-grid');
-        list.setAttribute('aria-label', layout === 'coaches' ? 'مربیان تأییدشده تاتامی پلاس' : 'محصولات فروشگاه تاتامی پلاس');
+        const listConfig = {
+          coaches: ['ul', 'tp-coaches tp-coach-grid', 'مربیان تأییدشده تاتامی پلاس'],
+          products: ['div', 'pg tp-product-grid', 'محصولات فروشگاه تاتامی پلاس'],
+          courses: ['div', 'pg tp-course-grid', 'دوره‌های منتشرشده باشگاه مجازی'],
+          blog: ['div', 'tp-home-blog-list', 'مطالب منتشرشده وبلاگ تاتامی پلاس']
+        }[layout];
+        const list = make(listConfig[0], listConfig[1]);
+        list.setAttribute('aria-label', listConfig[2]);
         sourceItems.forEach((sourceItem) => {
           const item = sourceItem.cloneNode(true);
           routeCardLinks(item, finalUrl, layout);
@@ -153,8 +161,6 @@
         });
         feed.replaceChildren(list);
         feed.dataset.state = 'ready';
-      } else if (layout === 'products' && await renderReferenceProducts(feed, limit)) {
-        // Keep market-reference products visibly non-purchasable when the live shop has no active stock.
       } else {
         const empty = parsed.querySelector('.tp-state');
         const title = empty?.querySelector('h2, b, strong')?.textContent?.trim();
@@ -164,8 +170,6 @@
           copy || feed.dataset.emptyCopy || 'برای مشاهدهٔ اطلاعات بیشتر، صفحهٔ این بخش را باز کنید.');
       }
     } catch (error) {
-      // A reference catalogue is shown only after a successful live-store response
-      // with no purchasable products. It must never mask a server/network failure.
       showMessage(feed,
         feed.dataset.errorTitle || 'محتوا فعلاً در دسترس نیست',
         feed.dataset.errorCopy || 'برای دریافت اطلاعات واقعی، اتصال به سرور را بررسی کنید.',
@@ -177,22 +181,25 @@
   }
 
   function scanFeeds(root) {
-    const candidates = [];
-    if (root && root.nodeType === 1 && root.matches?.('[data-tp-home-feed]')) candidates.push(root);
-    if (root && root.querySelectorAll) candidates.push(...root.querySelectorAll('[data-tp-home-feed]'));
-    candidates.forEach((feed) => {
-      if (feed.dataset.tpFeedStarted === 'true') return;
-      feed.dataset.tpFeedStarted = 'true';
-      loadFeed(feed);
+    [['[data-tp-home-feed]', loadFeed], ['[data-tp-rss-feed]', loadRss]].forEach(([selector, loader]) => {
+      const candidates = [];
+      if (root && root.nodeType === 1 && root.matches?.(selector)) candidates.push(root);
+      if (root && root.querySelectorAll) candidates.push(...root.querySelectorAll(selector));
+      candidates.forEach((feed) => {
+        if (feed.dataset.tpFeedStarted === 'true') return;
+        feed.dataset.tpFeedStarted = 'true';
+        loader(feed);
+      });
     });
   }
 
   scanFeeds(document);
-  const appRoot = document.querySelector('#app');
-  if (appRoot && typeof MutationObserver !== 'undefined') {
+  if (typeof MutationObserver !== 'undefined') {
     const observer = new MutationObserver((records) => {
-      records.forEach((record) => record.addedNodes.forEach((node) => scanFeeds(node)));
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node.nodeType === 1 && node.closest('#app')) scanFeeds(node);
+      }));
     });
-    observer.observe(appRoot, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 })();

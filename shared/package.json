@@ -6,7 +6,8 @@
  "scripts": {
   "build": "node build.js",
   "test": "node tests/run-all.mjs",
-  "mock-api": "node tools/mock-api-server.mjs --port 8600 --static dist"
+  "mock-api": "node tools/mock-api-server.mjs --port 8600 --static dist",
+  "dev-live": "node tools/mock-api-server.mjs --static dist --live"
  },
  "devDependencies": { "playwright": "^1.56.0" },
  "engines": { "node": ">=18" }
