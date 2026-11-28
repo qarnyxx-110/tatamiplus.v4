@@ -240,6 +240,25 @@ jobs:
           ):
               assert Path("django/templates", template).is_file(), template
 
+          gym_create = Path("django/templates/gyms/create.html").read_text(encoding="utf-8")
+          gym_panel = Path("django/templates/gyms/panel.html").read_text(encoding="utf-8")
+          assert "{% url 'gyms:create' %}" in gym_create
+          assert "{% csrf_token %}" in gym_create and 'method="post"' in gym_create
+          assert all(name in gym_create for name in ("latitude", "longitude", "phone", "address"))
+          assert "field-error" in gym_create
+          assert "{% url 'account' %}" in gym_create
+          assert "{% url 'gyms:panel' %}" not in gym_create
+          assert "{% csrf_token %}" in gym_panel
+          assert "{% for coach in linked_coaches %}" in gym_panel
+          assert "{% for placeholder in placeholders %}" in gym_panel
+          assert "{% for hour in working_hours %}" in gym_panel
+          assert "student_count" in gym_panel
+          assert "هنوز مربی‌ای به حساب کاربری متصل نشده است" in gym_panel
+          assert "هنوز دانش‌آموزی ثبت نشده است" in gym_panel
+          for action in ("coach_unlink", "coach_placeholder_remove", "coach_placeholder_add", "coach_link"):
+              assert "{% url 'gyms:" + action + "'" in gym_panel
+          assert gym_panel.count("{% csrf_token %}") == 4
+          assert ".tp-gym-owner" in module_css and ".tp-gym-owner-hours" in module_css
           print("FRONTEND_PATCH_CONTRACT_OK")
           PY
 

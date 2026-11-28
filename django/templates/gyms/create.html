@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}ساخت باشگاه | تاتامی پلاس{% endblock %}
+{% block description %}ثبت اطلاعات پایهٔ باشگاه و ایجاد پنل مدیریت در تاتامی پلاس.{% endblock %}
+{% block content %}
+<main class="w tp-gym-owner tp-gym-create">
+  <nav class="tp-crumbs" aria-label="مسیر صفحه">
+    <ol>
+      <li><a href="{% url 'home' %}">خانه</a></li>
+      <li><a href="{% url 'account' %}">حساب کاربری</a></li>
+      <li aria-current="page">ساخت باشگاه</li>
+    </ol>
+  </nav>
+
+  <header class="sh tp-gym-owner-heading">
+    <div>
+      <span class="eyebrow">GYM OWNER</span>
+      <h1>ساخت باشگاه</h1>
+      <p class="mu">اطلاعات پایهٔ محل فعالیتت را ثبت کن. اضافه‌کردن مربیان و هنرجویان به این مرحله وابسته نیست.</p>
+    </div>
+    <span class="tag g">ثبت اولیه</span>
+  </header>
+
+  <section class="d-c tp-gym-owner-section" aria-labelledby="gym-create-details-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-create-details-title">اطلاعات پایهٔ باشگاه</h2>
+        <p class="mu sm">فیلدهای علامت‌دار الزامی‌اند. اطلاعات را مطابق نشانی و موقعیت واقعی باشگاه وارد کن.</p>
+      </div>
+    </div>
+
+    <form class="tp-gym-owner-form" method="post" action="{% url 'gyms:create' %}">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="tp-gym-owner-errors" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="tp-gym-owner-fields">
+        {% for field in form %}
+          <div class="tp-gym-owner-field tp-gym-owner-field--{{ field.name }}">
+            <label for="{{ field.id_for_label }}">
+              {{ field.label }}
+              {% if field.field.required %}<span class="tp-gym-required" aria-label="الزامی">*</span>{% endif %}
+            </label>
+            {{ field }}
+
+            {% if field.name == 'name' %}
+              <p class="tp-hint">نامی را وارد کن که اعضا و مراجعه‌کنندگان باشگاه با آن آشنا هستند.</p>
+            {% elif field.name == 'phone' %}
+              <p class="tp-hint">شمارهٔ تماس ثابت یا شمارهٔ پاسخ‌گویی باشگاه را وارد کن.</p>
+            {% elif field.name == 'address' %}
+              <p class="tp-hint">نشانی را به‌اندازه‌ای دقیق بنویس که مراجعه‌کننده بتواند محل را پیدا کند.</p>
+            {% elif field.name == 'latitude' %}
+              <p class="tp-hint">عرض جغرافیایی به‌صورت عدد اعشاری؛ نمونه: <bdi dir="ltr">35.721900</bdi></p>
+            {% elif field.name == 'longitude' %}
+              <p class="tp-hint">طول جغرافیایی به‌صورت عدد اعشاری؛ نمونه: <bdi dir="ltr">51.389000</bdi></p>
+            {% endif %}
+
+            {% for error in field.errors %}
+              <p class="field-error tp-error-text" role="alert">{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="tp-gym-owner-form-actions">
+        <button class="btn" type="submit">ثبت باشگاه</button>
+        <a class="btn o" href="{% url 'account' %}">بازگشت به حساب کاربری</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="tp-gym-owner-note" role="note" aria-label="اطلاعات پس از ثبت">
+    <b>بعد از ثبت چه اتفاقی می‌افتد؟</b>
+    <p>باشگاه با وضعیت «در انتظار تأیید» ثبت می‌شود و به پنل مدیریت منتقل می‌شوی. تا زمانی که وضعیت آن در سامانه به «فعال» تغییر نکند، در فهرست عمومی باشگاه‌ها نمایش داده نمی‌شود.</p>
+  </aside>
+</main>
+{% endblock %}

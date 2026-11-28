@@ -550,3 +550,293 @@
 @media (max-width: 680px) { .tp-store-page .tp-store-heading { align-items: stretch; } .tp-store-page .tp-store-heading .sha { justify-content: flex-start; } .tp-store-page .tp-store-filter > .sbar { align-items: stretch; flex-direction: column; } .tp-store-page .tp-store-filter .sbar .btn { width: 100%; } .tp-store-page .tp-store-categories { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--tp-space-xs); } .tp-store-page .tp-store-results > .tb { align-items: stretch; } .tp-store-page .tp-store-results > .tb label { width: 100%; justify-content: space-between; } .tp-store-page .tp-store-results > .tb select { flex: 0 1 12rem; } .tp-store-page .tp-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tp-space-sm); } .tp-store-page .tp-product-card .b { padding: var(--tp-space-sm); } .tp-store-page .tp-product-card h3 { min-height: 3.2em; font-size: var(--tp-font-size-sm); } .tp-store-page .tp-product-card .tp-price { font-size: var(--tp-font-size-base); } .tp-store-page .tp-product-gallery-main { min-height: 240px; } .tp-store-page .tp-product-purchase { padding: var(--tp-space-md); } }
 @media (max-width: 380px) { .tp-store-page .tp-product-grid { grid-template-columns: minmax(0, 1fr); } .tp-store-page .tp-product-card .b { padding: var(--tp-space-md); } .tp-store-page .tp-product-card h3 { min-height: 0; font-size: var(--tp-font-size-base); } .tp-store-page .tp-product-gallery-main { min-height: 200px; } }
 @media (prefers-reduced-motion: reduce) { .tp-store-page .tp-product-card, .tp-store-page .tp-product-card-media .ph img { transition: none; } }
+
+
+/* ---------------- Gym owner pages ----------------
+   Scoped to the gym templates; shared shell and unrelated module pages stay untouched. */
+.tp-gym-owner {
+  display: grid;
+  gap: var(--tp-space-lg);
+}
+.tp-gym-owner > .tp-crumbs { margin: 0; }
+.tp-gym-owner-heading {
+  align-items: flex-end;
+  gap: var(--tp-space-md);
+  margin: 0;
+}
+.tp-gym-owner-heading > div { min-width: 0; }
+.tp-gym-owner-heading h1 {
+  margin: var(--tp-space-2xs) 0;
+  overflow-wrap: anywhere;
+}
+.tp-gym-owner-heading .eyebrow {
+  display: inline-block;
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-xs);
+  font-weight: var(--tp-font-weight-bold);
+  letter-spacing: .08em;
+}
+.tp-gym-owner-heading > .tag { flex: 0 0 auto; }
+.tp-gym-owner-section {
+  min-width: 0;
+  scroll-margin-top: 6rem;
+}
+.tp-gym-owner-section > h2,
+.tp-gym-owner-section-heading h2 {
+  margin: 0;
+  font-size: var(--tp-font-size-xl);
+}
+.tp-gym-owner-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tp-space-sm);
+  margin-bottom: var(--tp-space-md);
+}
+.tp-gym-owner-section-heading > div { min-width: 0; }
+.tp-gym-owner-section-heading p { margin: var(--tp-space-2xs) 0 0; }
+.tp-gym-owner-status-note {
+  padding: var(--tp-space-sm) var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-inline-start: 3px solid var(--tp-color-accent);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.9;
+}
+.tp-gym-status {
+  border: 1px solid var(--tp-color-border);
+  background: var(--tp-color-neutral-tint);
+  color: var(--tp-color-text-secondary);
+}
+.tp-gym-status--active {
+  border-color: var(--tp-color-success);
+  background: var(--tp-color-success-soft);
+  color: var(--tp-color-success);
+}
+.tp-gym-status--pending {
+  border-color: var(--tp-color-shido);
+  background: var(--tp-color-shido-soft);
+  color: var(--tp-color-shido-text);
+}
+.tp-gym-status--inactive,
+.tp-gym-status--suspended {
+  border-color: var(--tp-color-danger);
+  background: var(--tp-color-danger-tint);
+  color: var(--tp-color-danger);
+}
+.tp-gym-owner-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--tp-space-sm);
+}
+.tp-gym-owner-stat {
+  display: grid;
+  align-content: start;
+  gap: var(--tp-space-2xs);
+  min-width: 0;
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+}
+.tp-gym-owner-stat span {
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-xs);
+}
+.tp-gym-owner-stat strong {
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-2xl);
+  font-variant-numeric: tabular-nums;
+}
+.tp-gym-owner-nav {
+  flex: initial;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2xs);
+  padding: var(--tp-space-2xs);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+}
+.tp-gym-owner-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tp-control-touch);
+  border: 1px solid transparent;
+  border-radius: var(--tp-radius-control);
+  color: var(--tp-color-text-secondary);
+}
+.tp-gym-owner-nav a:hover {
+  border-color: var(--tp-color-border);
+  background: var(--tp-color-surface-hover);
+  color: var(--tp-color-text-primary);
+}
+.tp-gym-owner-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-sm);
+  margin: 0;
+}
+.tp-gym-owner-details > div {
+  min-width: 0;
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+}
+.tp-gym-owner-details dt {
+  margin-bottom: var(--tp-space-2xs);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-xs);
+}
+.tp-gym-owner-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.tp-gym-owner-details .tp-gym-owner-detail--wide { grid-column: 1 / -1; }
+.tp-gym-owner-count {
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-xl);
+  font-variant-numeric: tabular-nums;
+}
+.tp-gym-owner-subsection {
+  min-width: 0;
+  margin-top: var(--tp-space-lg);
+}
+.tp-gym-owner-subsection > h3 {
+  margin: 0 0 var(--tp-space-xs);
+  font-size: var(--tp-font-size-base);
+}
+.tp-gym-owner-subsection > .tp-hint { margin-bottom: var(--tp-space-sm); }
+.tp-gym-owner-records {
+  display: grid;
+  gap: var(--tp-space-xs);
+}
+.tp-gym-owner-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tp-space-sm);
+  min-width: 0;
+  padding: var(--tp-space-sm) var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+}
+.tp-gym-owner-record-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tp-space-xs) var(--tp-space-sm);
+  min-width: 0;
+}
+.tp-gym-owner-record-copy strong { overflow-wrap: anywhere; }
+.tp-gym-owner-record-copy > span:not(.tag) {
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+}
+.tp-gym-owner-record form { margin: 0; }
+.tp-gym-owner-record .btn { flex: 0 0 auto; }
+.tp-gym-owner-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-md);
+  margin-top: var(--tp-space-lg);
+}
+.tp-gym-owner-form-grid .tp-gym-owner-subsection {
+  margin: 0;
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-bg);
+}
+.tp-gym-owner-form {
+  display: grid;
+  gap: var(--tp-space-sm);
+  min-width: 0;
+}
+.tp-gym-owner-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-md);
+}
+.tp-gym-owner-field {
+  display: grid;
+  align-content: start;
+  gap: var(--tp-space-2xs);
+  min-width: 0;
+}
+.tp-gym-owner-field > label {
+  font-size: var(--tp-font-size-sm);
+  font-weight: var(--tp-font-weight-bold);
+}
+.tp-gym-owner-required { color: var(--tp-color-danger); }
+.tp-gym-owner-field input,
+.tp-gym-owner-field select,
+.tp-gym-owner-field textarea { width: 100%; min-width: 0; }
+.tp-gym-owner-field--address { grid-column: 1 / -1; }
+.tp-gym-owner-field--address textarea { min-height: 7rem; resize: vertical; }
+.tp-gym-owner-field--latitude input,
+.tp-gym-owner-field--longitude input,
+.tp-gym-owner-field--phone input { direction: ltr; text-align: left; }
+.tp-gym-owner-field .tp-hint,
+.tp-gym-owner-section > .tp-hint { margin: 0; }
+.tp-gym-owner-errors {
+  padding: var(--tp-space-sm) var(--tp-space-md);
+  border: 1px solid var(--tp-color-danger);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-danger-tint);
+  color: var(--tp-color-danger);
+}
+.tp-gym-owner-errors p { margin: 0; }
+.tp-gym-owner-form-actions,
+.tp-gym-owner-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-xs);
+  align-items: center;
+  margin-top: var(--tp-space-sm);
+}
+.tp-gym-owner-form-actions .btn { min-width: 10rem; }
+.tp-gym-owner-note {
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-inline-start: 3px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+}
+.tp-gym-owner-note b { display: block; margin-bottom: var(--tp-space-2xs); }
+.tp-gym-owner-note p { margin: 0; color: var(--tp-color-text-secondary); line-height: 1.95; }
+.tp-gym-owner-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-control);
+}
+.tp-gym-owner-hours { min-width: 29rem; }
+.tp-gym-owner-hours th,
+.tp-gym-owner-hours td { padding: var(--tp-space-sm) var(--tp-space-md); }
+.tp-gym-owner-hours tbody th { color: var(--tp-color-text-primary); font-weight: var(--tp-font-weight-bold); }
+.tp-gym-owner-hours tbody tr:last-child th,
+.tp-gym-owner-hours tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 760px) {
+  .tp-gym-owner-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .tp-gym-owner { padding-inline: var(--tp-space-sm); }
+  .tp-gym-owner-heading { align-items: flex-start; flex-direction: column; }
+  .tp-gym-owner-heading > .tag { align-self: flex-start; }
+  .tp-gym-owner-details,
+  .tp-gym-owner-fields { grid-template-columns: minmax(0, 1fr); }
+  .tp-gym-owner-details .tp-gym-owner-detail--wide { grid-column: auto; }
+  .tp-gym-owner-record { align-items: flex-start; flex-direction: column; }
+  .tp-gym-owner-record form,
+  .tp-gym-owner-record .btn { width: 100%; }
+  .tp-gym-owner-form-actions { align-items: stretch; flex-direction: column; }
+  .tp-gym-owner-form-actions .btn,
+  .tp-gym-owner-footer .btn { width: 100%; }
+}

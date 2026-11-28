@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}پنل باشگاه {{ gym.name }} | تاتامی پلاس{% endblock %}
+{% block description %}اطلاعات ثبت‌شده، فهرست مربیان، آمار اعضا و ساعات کاری باشگاه {{ gym.name }}.{% endblock %}
+{% block content %}
+<main class="w tp-gym-owner tp-gym-panel">
+  <nav class="tp-crumbs" aria-label="مسیر صفحه">
+    <ol>
+      <li><a href="{% url 'home' %}">خانه</a></li>
+      <li><a href="{% url 'account' %}">حساب کاربری</a></li>
+      <li aria-current="page">پنل باشگاه</li>
+    </ol>
+  </nav>
+
+  <header class="sh tp-gym-owner-heading">
+    <div>
+      <span class="eyebrow">GYM OWNER PANEL</span>
+      <h1>{{ gym.name }}</h1>
+      <p class="mu sm">ثبت‌شده در {{ gym.created_at|jformat:'%Y/%m/%d'|persian_digits }}</p>
+    </div>
+    <span class="tag tp-gym-status tp-gym-status--{{ gym.status }}">{{ gym.get_status_display }}</span>
+  </header>
+
+  <div class="tp-gym-owner-status-note" role="status">
+    {% if gym.status == 'active' %}
+      وضعیت باشگاه فعال است و در فهرست عمومی باشگاه‌ها نمایش داده می‌شود.
+    {% elif gym.status == 'pending' %}
+      درخواست باشگاه ثبت شده و در انتظار تأیید تیم تاتامی پلاس است. تا فعال‌شدن، در فهرست عمومی نمایش داده نمی‌شود.
+    {% else %}
+      وضعیت فعلی باشگاه «{{ gym.get_status_display }}» است؛ فقط باشگاه‌های فعال در فهرست عمومی نمایش داده می‌شوند.
+    {% endif %}
+  </div>
+
+  <section class="tp-gym-owner-stats" aria-label="خلاصهٔ وضعیت باشگاه">
+    <article class="tp-gym-owner-stat">
+      <span>مربیان متصل به حساب</span>
+      <strong>{{ linked_coaches|length|persian_digits }}</strong>
+    </article>
+    <article class="tp-gym-owner-stat">
+      <span>مربیان ثبت‌شده بدون حساب</span>
+      <strong>{{ placeholders|length|persian_digits }}</strong>
+    </article>
+    <article class="tp-gym-owner-stat">
+      <span>هنرجویان ثبت‌شده</span>
+      <strong>{{ student_count|persian_digits }}</strong>
+    </article>
+    <article class="tp-gym-owner-stat">
+      <span>روزهای ثبت‌شده در برنامهٔ کاری</span>
+      <strong>{{ working_hours|length|persian_digits }}</strong>
+    </article>
+  </section>
+
+  <nav class="tp-gym-owner-nav" aria-label="بخش‌های پنل باشگاه">
+    <a href="#information">اطلاعات باشگاه</a>
+    <a href="#coaches">مربیان</a>
+    <a href="#students">هنرجویان</a>
+    <a href="#hours">ساعات کاری</a>
+    <a href="#location">موقعیت</a>
+  </nav>
+
+  <section id="information" class="d-c tp-gym-owner-section" aria-labelledby="gym-information-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-information-title">اطلاعات باشگاه</h2>
+        <p class="mu sm">اطلاعات ثبت‌شده برای این باشگاه</p>
+      </div>
+      <span class="tag m">نمایش اطلاعات</span>
+    </div>
+
+    <dl class="tp-gym-owner-details">
+      <div>
+        <dt>نام باشگاه</dt>
+        <dd>{{ gym.name }}</dd>
+      </div>
+      <div>
+        <dt>تلفن باشگاه</dt>
+        <dd dir="ltr">{{ gym.phone|persian_digits }}</dd>
+      </div>
+      <div class="tp-gym-owner-detail--wide">
+        <dt>نشانی</dt>
+        <dd>{{ gym.address|linebreaksbr }}</dd>
+      </div>
+    </dl>
+    <p class="tp-hint">ویرایش اطلاعات پایه از این صفحه پشتیبانی نمی‌شود؛ این بخش فقط اطلاعات ثبت‌شده را نمایش می‌دهد.</p>
+  </section>
+
+  <section id="coaches" class="d-c tp-gym-owner-section" aria-labelledby="gym-coaches-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-coaches-title">مربیان باشگاه</h2>
+        <p class="mu sm">می‌توانی حساب مربی ثبت‌شده را متصل کنی یا مربی‌ای را که هنوز حساب ندارد در فهرست متنی قرار بدهی.</p>
+      </div>
+    </div>
+
+    <div class="tp-gym-owner-subsection">
+      <h3>مربیان متصل به حساب کاربری</h3>
+      <div class="tp-gym-owner-records">
+        {% for coach in linked_coaches %}
+          <article class="tp-gym-owner-record">
+            <div class="tp-gym-owner-record-copy">
+              <strong>{{ coach.display_name|default:coach.user.phone }}</strong>
+              <span dir="ltr">{{ coach.user.phone|persian_digits }}</span>
+              <span class="tag m">{{ coach.get_status_display }}</span>
+            </div>
+            <form method="post" action="{% url 'gyms:coach_unlink' coach.pk %}">
+              {% csrf_token %}
+              <button class="btn o s" type="submit" aria-label="برداشتن اتصال {{ coach.display_name|default:coach.user.phone }}">برداشتن اتصال</button>
+            </form>
+          </article>
+        {% empty %}
+          <div class="tp-state" aria-live="polite">
+            <b>هنوز مربی‌ای به حساب کاربری متصل نشده است</b>
+            <p>پس از اتصال حساب یک مربی، اطلاعات او در این قسمت نمایش داده می‌شود.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="tp-gym-owner-subsection">
+      <h3>مربیان ثبت‌شده بدون حساب</h3>
+      <div class="tp-gym-owner-records">
+        {% for placeholder in placeholders %}
+          <article class="tp-gym-owner-record">
+            <div class="tp-gym-owner-record-copy">
+              <strong>{{ placeholder.name }}</strong>
+              <span>{% if placeholder.phone %}<bdi dir="ltr">{{ placeholder.phone|persian_digits }}</bdi>{% else %}بدون شمارهٔ تماس{% endif %}</span>
+            </div>
+            <form method="post" action="{% url 'gyms:coach_placeholder_remove' placeholder.pk %}">
+              {% csrf_token %}
+              <button class="btn o s" type="submit" aria-label="حذف {{ placeholder.name }} از فهرست">حذف از فهرست</button>
+            </form>
+          </article>
+        {% empty %}
+          <div class="tp-state">
+            <b>هنوز مربی‌ای در فهرست متنی ثبت نشده است</b>
+            <p>برای مربیانی که هنوز در تاتامی پلاس حساب ندارند، از فرم زیر استفاده کن.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="tp-gym-owner-form-grid">
+      <section class="tp-gym-owner-subsection" aria-labelledby="gym-placeholder-title">
+        <h3 id="gym-placeholder-title">افزودن مربی بدون حساب</h3>
+        <p class="tp-hint">نام مربی الزامی است؛ شمارهٔ تماس اختیاری است.</p>
+        <form class="tp-gym-owner-form" method="post" action="{% url 'gyms:coach_placeholder_add' %}">
+          {% csrf_token %}
+          {% if placeholder_form.non_field_errors %}
+            <div class="tp-gym-owner-errors" role="alert">
+              {% for error in placeholder_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+          {% for field in placeholder_form %}
+            <div class="tp-gym-owner-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<p class="tp-hint">{{ field.help_text }}</p>{% endif %}
+              {% for error in field.errors %}<p class="field-error tp-error-text" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn" type="submit">افزودن به فهرست</button>
+        </form>
+      </section>
+
+      <section class="tp-gym-owner-subsection" aria-labelledby="gym-link-coach-title">
+        <h3 id="gym-link-coach-title">اتصال مربیِ دارای حساب</h3>
+        <p class="tp-hint">{{ link_form.phone.help_text }}</p>
+        <form class="tp-gym-owner-form" method="post" action="{% url 'gyms:coach_link' %}">
+          {% csrf_token %}
+          {% if link_form.non_field_errors %}
+            <div class="tp-gym-owner-errors" role="alert">
+              {% for error in link_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+          {% for field in link_form %}
+            <div class="tp-gym-owner-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<p class="field-error tp-error-text" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn" type="submit">اتصال مربی به باشگاه</button>
+        </form>
+      </section>
+    </div>
+  </section>
+
+  <section id="students" class="d-c tp-gym-owner-section" aria-labelledby="gym-students-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-students-title">هنرجویان باشگاه</h2>
+        <p class="mu sm">آمار عضویت ثبت‌شده در سامانه</p>
+      </div>
+      <strong class="tp-gym-owner-count">{{ student_count|persian_digits }}</strong>
+    </div>
+    {% if student_count %}
+      <p>{{ student_count|persian_digits }} هنرجو برای این باشگاه ثبت شده است.</p>
+    {% else %}
+      <div class="tp-state">
+        <b>هنوز دانش‌آموزی ثبت نشده است</b>
+        <p>در حال حاضر فقط تعداد عضویت‌ها از بک‌اند دریافت می‌شود و ابزار مدیریت فهرست هنرجویان در این پنل وجود ندارد.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section id="hours" class="d-c tp-gym-owner-section" aria-labelledby="gym-hours-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-hours-title">ساعات کاری</h2>
+        <p class="mu sm">برنامهٔ هفتگی ثبت‌شده برای باشگاه</p>
+      </div>
+    </div>
+
+    <div class="tp-gym-owner-table-wrap">
+      <table class="hours-table tp-gym-owner-hours">
+        <thead>
+          <tr>
+            <th scope="col">روز</th>
+            <th scope="col">ساعت باز شدن</th>
+            <th scope="col">ساعت بسته شدن</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for hour in working_hours %}
+            <tr>
+              <th scope="row">{{ hour.get_day_display }}</th>
+              {% if hour.is_closed %}
+                <td colspan="2"><span class="tag m">تعطیل</span></td>
+              {% else %}
+                <td><bdi dir="ltr">{{ hour.opens|time:'H:i'|persian_digits }}</bdi></td>
+                <td><bdi dir="ltr">{{ hour.closes|time:'H:i'|persian_digits }}</bdi></td>
+              {% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">هنوز ساعت کاری ثبت نشده است.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="tp-hint">نمایش ساعات کاری در این نسخه خواندنی است و فرم ویرایش آن در قرارداد فعلی بک‌اند وجود ندارد.</p>
+  </section>
+
+  <section id="location" class="d-c tp-gym-owner-section" aria-labelledby="gym-location-title">
+    <div class="tp-gym-owner-section-heading">
+      <div>
+        <h2 id="gym-location-title">موقعیت مکانی</h2>
+        <p class="mu sm">مختصات ثبت‌شده برای شناسایی محل باشگاه</p>
+      </div>
+    </div>
+    <dl class="tp-gym-owner-details">
+      <div>
+        <dt>عرض جغرافیایی</dt>
+        <dd><bdi dir="ltr">{{ gym.latitude|persian_digits }}</bdi></dd>
+      </div>
+      <div>
+        <dt>طول جغرافیایی</dt>
+        <dd><bdi dir="ltr">{{ gym.longitude|persian_digits }}</bdi></dd>
+      </div>
+    </dl>
+    <p class="tp-hint">ویرایش موقعیت مکانی از این صفحه پشتیبانی نمی‌شود.</p>
+  </section>
+
+  <div class="tp-gym-owner-footer">
+    <a class="btn o" href="{% url 'account' %}">بازگشت به حساب کاربری</a>
+  </div>
+</main>
+{% endblock %}
