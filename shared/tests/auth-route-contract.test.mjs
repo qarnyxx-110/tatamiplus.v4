@@ -18,7 +18,7 @@ assert.ok(bridge.includes("return '/blog/' + encodeURIComponent(slug) + '/';"), 
 assert.ok(bridge.includes('account|blog|club'), 'Bridge URL allowlist must include the Django blog route');
 assert.ok(bridge.includes("case 'blog': {"), 'Safe next paths must handle blog routes explicitly');
 assert.ok(bridge.includes("route[1] === 'new' || route[1] === 'panel'"), 'Gym owner onboarding and panel must be safe post-auth destinations');
-assert.ok(bridge.includes('const gymOwnerPath =') && bridge.includes('coaches/')), 'Only exact gym owner endpoints may pass the Preview bridge');
+assert.ok(bridge.includes('const gymOwnerPath =') && bridge.includes('coaches/'), 'Only exact gym owner endpoints may pass the Preview bridge');
 assert.ok(bridge.includes("slug = decodeURIComponent(route[1])"), 'Blog return slugs must be decoded before URLSearchParams encodes the next value');
 const unicodeSlugValidator = String.raw`return /^[\p{L}\p{M}\p{N}_-]+$/u.test`;
 assert.ok(bridge.includes(unicodeSlugValidator), 'Unicode slug validator must allow letters, marks and numbers only');
