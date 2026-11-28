@@ -154,6 +154,37 @@ try {
     await route.fulfill({status:404,contentType:'text/html; charset=utf-8',body:documentHtml('پیدا نشد','۴۰۴')});
   });
 
+  await page.route('**/gyms/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/gyms/') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: documentHtml(
+          '<h1 id="gym-directory-target">فهرست باشگاه‌های فعال</h1><a id="gym-detail-link" href="/gyms/42/">مشاهده جزئیات باشگاه</a>',
+          'باشگاه‌های فعال'
+        )
+      });
+      return;
+    }
+    if (/^\/gyms\/[1-9]\d*\/$/.test(pathname)) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: documentHtml(
+          '<a id="gym-list-back" href="/gyms/">بازگشت به فهرست</a><h1 id="gym-detail-target">جزئیات باشگاه فعال</h1>',
+          'جزئیات باشگاه'
+        )
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 404,
+      contentType: 'text/html; charset=utf-8',
+      body: documentHtml('پیدا نشد', '۴۰۴')
+    });
+  });
+
   await page.route('**/blog/**', async route => {
     const url = new URL(route.request().url());
     const parts = url.pathname.split('/').filter(Boolean);
@@ -306,6 +337,26 @@ try {
   await page.locator('#course-detail-target').waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/club/course/judo-foundations-live/');
 
+  // The live Preview keeps the legacy clubs map, but exposes the official Django directory separately.
+  await page.evaluate(() => { location.hash = '#/clubs'; });
+  await page.locator('#tp-live-gyms-link').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#tp-live-gyms-link').getAttribute('href'), '#/gyms');
+  await page.locator('#tp-live-gyms-link').click();
+  await page.locator('#gym-directory-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/');
+  await page.locator('#gym-detail-link').click();
+  await page.locator('#gym-detail-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/42/');
+  await page.locator('#gym-list-back').click();
+  await page.locator('#gym-directory-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/');
+  await page.evaluate(() => { location.hash = '#/gyms/42'; });
+  await page.locator('#gym-detail-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/42/');
+  await page.evaluate(() => { location.hash = '#/gyms/not-a-number/nested'; });
+  await page.locator('#gym-directory-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/');
+
   await page.evaluate(() => { location.hash = '#/blog'; });
   await page.locator('#blog-list-target').waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/blog/');
@@ -349,6 +400,7 @@ try {
     ['#/set-password', '/auth/password/set/'],
     ['#/login?next=%23%2Fblog%2Fuchi-mata', '/auth/login/?next=%2Fblog%2Fuchi-mata%2F'],
     ['#/login?next=%23%2Fblog%2F%D8%A7%D9%88%DA%86%DB%8C-%D9%85%D8%A7%D8%AA%D8%A7', '/auth/login/?next=%2Fblog%2F%D8%A7%D9%88%DA%86%DB%8C-%D9%85%D8%A7%D8%AA%D8%A7%2F'],
+    ['#/login?next=%23%2Fgyms%2F42', '/auth/login/?next=%2Fgyms%2F42%2F'],
     ['#/login?next=%23%2Fblog%2F..%2Fauth', '/auth/login/'],
     ['#/login?next=%23%2Fblog%2Fone%2Ftwo', '/auth/login/'],
     ['#/login?next=%23%2Fblog%2Fone%25252Ftwo', '/auth/login/']
@@ -439,4 +491,4 @@ try {
 }
 
 if (failures.length) throw new Error(failures.join('\n\n'));
-console.log('Django Preview bridge browser checks: existing regression passed; blog routes, live search provenance, sample club routes and video demo notice passed; auth routes: 10/10 passed');
+console.log('Django Preview bridge browser checks: existing regression passed; blog and public gym routes, live search provenance, sample club routes and video demo notice passed; auth routes: 11/11 passed');
