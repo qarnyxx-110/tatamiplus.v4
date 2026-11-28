@@ -21,13 +21,6 @@ let browser = null;
 let postMode = 'success';
 const gymOwnerPosts = [];
 const gymOwnerResponses = [];
-page.on('response', response => {
-  const request = response.request();
-  const url = new URL(response.url());
-  if (url.pathname.startsWith('/gyms/')) {
-    gymOwnerResponses.push({method:request.method(),pathname:url.pathname,status:response.status(),from:request.redirectedFrom()?.url()||''});
-  }
-});
 
 const documentHtml = (content, title = 'Django test page') => `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -58,6 +51,13 @@ try {
     args: ['--host-resolver-rules=MAP tatamiplus.ir 127.0.0.1']
   });
   const page = await browser.newPage();
+page.on('response', response => {
+  const request = response.request();
+  const url = new URL(response.url());
+  if (url.pathname.startsWith('/gyms/')) {
+    gymOwnerResponses.push({method:request.method(),pathname:url.pathname,status:response.status(),from:request.redirectedFrom()?.url()||''});
+  }
+});
   page.on('pageerror', error => failures.push('browser error: ' + error.message));
 
   await page.route('**/store/**', async route => {
