@@ -179,6 +179,12 @@ page.on('response', response => {
       '<input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf">' +
       '<button type="submit">قطع اتصال مربی</button></form>';
 
+  // Playwright routes only the first URL in a redirect chain. Serve the redirect target
+  // from the temporary HTTP root so the XHR follows Django's 302 -> 200 sequence.
+  const gymPanelTarget = path.join(tempRoot, 'gyms', 'panel', 'index.html');
+  fs.mkdirSync(path.dirname(gymPanelTarget), { recursive: true });
+  fs.writeFileSync(gymPanelTarget, documentHtml(gymPanelMarkup(), 'پنل باشگاه'), 'utf8');
+
   await page.route('**/gyms/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
