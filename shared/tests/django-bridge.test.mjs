@@ -20,6 +20,14 @@ const failures = [];
 let browser = null;
 let postMode = 'success';
 const gymOwnerPosts = [];
+const gymOwnerResponses = [];
+page.on('response', response => {
+  const request = response.request();
+  const url = new URL(response.url());
+  if (url.pathname.startsWith('/gyms/')) {
+    gymOwnerResponses.push({method:request.method(),pathname:url.pathname,status:response.status(),from:request.redirectedFrom()?.url()||''});
+  }
+});
 
 const documentHtml = (content, title = 'Django test page') => `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -416,7 +424,12 @@ try {
   await page.locator('#gym-create-form').waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/new/');
   await page.locator('#gym-create-form button[type="submit"]').click();
-  await page.locator('#gym-panel-target').waitFor({ state: 'visible', timeout: 15000 });
+  try {
+    await page.locator('#gym-panel-target').waitFor({ state: 'visible', timeout: 15000 });
+  } catch (error) {
+    const pageState = await page.evaluate(() => ({hash:location.hash,title:document.title,appText:(document.querySelector('#app')?.innerText||'').slice(0,1200),appPath:document.querySelector('#app')?.dataset.djangoView||''}));
+    throw new Error('Gym owner create did not reach the panel: '+JSON.stringify({pageState,posts:gymOwnerPosts,responses:gymOwnerResponses})+'; '+error.message);
+  }
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/panel/');
   assert.equal(gymOwnerPosts.at(-1)?.pathname, '/gyms/new/');
   assert.equal(gymOwnerPosts.at(-1)?.csrf, 'gym-csrf');
