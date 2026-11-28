@@ -239,6 +239,9 @@
       case 'coaches': return '/coaches/';
       case 'gyms': {
         if (route.length === 1) return '/gyms/';
+        if (route.length === 2 && (route[1] === 'new' || route[1] === 'panel')) {
+          return '/gyms/' + route[1] + '/';
+        }
         if (route.length !== 2 || !/^[1-9]\d*$/.test(route[1])) return '';
         return '/gyms/' + route[1] + '/';
       }
@@ -271,7 +274,7 @@
     if (route === 'login' || route === 'register' || route === 'role') {
       const query = new URLSearchParams();
       const role = params.get('role');
-      if (role && role !== 'coach' && role !== 'student') return '';
+      if (role && role !== 'coach' && role !== 'student' && role !== 'gym') return '';
       if (role) query.set('role', role);
 
       const next = nextPathFromHash(params.get('next') || params.get('next_url'));
@@ -287,6 +290,9 @@
     if (route === 'coach-invite') return '/coaches/join/';
     if (route === 'gyms') {
       if (parts.length === 1) return '/gyms/';
+      if (parts.length === 2 && (parts[1] === 'new' || parts[1] === 'panel')) {
+        return '/gyms/' + parts[1] + '/';
+      }
       if (parts.length === 2 && /^[1-9]\d*$/.test(parts[1])) return '/gyms/' + parts[1] + '/';
       return '/gyms/';
     }
@@ -331,8 +337,9 @@
     let url;
     try { url = value instanceof URL ? value : new URL(value, location.origin); } catch { return false; }
     if (url.origin !== location.origin) return false;
-    return url.pathname === '/' ||
-      /^\/gyms\/(?:[1-9]\d*\/)?$/.test(url.pathname) ||
+    const publicGymPath = /^\/gyms\/(?:[1-9]\d*\/)?$/.test(url.pathname);
+    const gymOwnerPath = /^\/gyms\/(?:new\/|panel\/(?:|coaches\/(?:add\/|link\/|[1-9]\d*\/(?:remove|unlink)\/)))$/.test(url.pathname);
+    return url.pathname === '/' || publicGymPath || gymOwnerPath ||
       /^\/(store|checkout|payment|orders|auth|accounts|account|blog|club|coach|coaches)(\/|$)/.test(url.pathname);
   }
 

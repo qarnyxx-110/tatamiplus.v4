@@ -19,6 +19,7 @@ const gatewayUrl = gatewayServer.url + '/pay/authority-test/';
 const failures = [];
 let browser = null;
 let postMode = 'success';
+const gymOwnerPosts = [];
 
 const documentHtml = (content, title = 'Django test page') => `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -154,8 +155,61 @@ try {
     await route.fulfill({status:404,contentType:'text/html; charset=utf-8',body:documentHtml('پیدا نشد','۴۰۴')});
   });
 
+  const gymPanelMarkup = () =>
+    '<h1 id="gym-panel-target">پنل مدیریت باشگاه</h1>' +
+    '<form id="gym-placeholder-add" method="post" action="/gyms/panel/coaches/add/">' +
+      '<input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf">' +
+      '<input name="name" value="مربی مهمان"><input name="phone" value="09120000000">' +
+      '<button type="submit">افزودن مربی</button></form>' +
+    '<form id="gym-coach-link" method="post" action="/gyms/panel/coaches/link/">' +
+      '<input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf">' +
+      '<input name="phone" value="09120000001"><button type="submit">اتصال مربی</button></form>' +
+    '<form id="gym-placeholder-remove" method="post" action="/gyms/panel/coaches/42/remove/">' +
+      '<input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf">' +
+      '<button type="submit">حذف مربی متنی</button></form>' +
+    '<form id="gym-coach-unlink" method="post" action="/gyms/panel/coaches/42/unlink/">' +
+      '<input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf">' +
+      '<button type="submit">قطع اتصال مربی</button></form>';
+
   await page.route('**/gyms/**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (request.method() === 'POST') {
+      gymOwnerPosts.push({
+        pathname,
+        csrf: request.headers()['x-csrftoken'] || '',
+        body: request.postData() || ''
+      });
+      if (pathname === '/gyms/new/') {
+        await route.fulfill({status:302,headers:{location:'/gyms/panel/'}});
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: documentHtml(gymPanelMarkup(), 'پنل باشگاه')
+      });
+      return;
+    }
+    if (pathname === '/gyms/new/') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: documentHtml(
+          '<h1 id="gym-create-target">ساخت باشگاه</h1><form id="gym-create-form" method="post" action="/gyms/new/"><input type="hidden" name="csrfmiddlewaretoken" value="gym-csrf"><input name="name" value="باشگاه آزمایشی"><input name="phone" value="02112345678"><input name="address" value="نشانی آزمایشی"><input name="latitude" value="35.721900"><input name="longitude" value="51.389000"><button type="submit">ثبت باشگاه</button></form>',
+          'ساخت باشگاه'
+        )
+      });
+      return;
+    }
+    if (pathname === '/gyms/panel/') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: documentHtml(gymPanelMarkup(), 'پنل باشگاه')
+      });
+      return;
+    }
     if (pathname === '/gyms/') {
       await route.fulfill({
         status: 200,
@@ -357,6 +411,33 @@ try {
   await page.locator('#gym-directory-target').waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/');
 
+  // Exercise the existing Django OTP -> create -> owner-panel route contract.
+  await page.evaluate(() => { location.hash = '#/gyms/new'; });
+  await page.locator('#gym-create-form').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/new/');
+  await page.locator('#gym-create-form button[type="submit"]').click();
+  await page.locator('#gym-panel-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/panel/');
+  assert.equal(gymOwnerPosts.at(-1)?.pathname, '/gyms/new/');
+  assert.equal(gymOwnerPosts.at(-1)?.csrf, 'gym-csrf');
+
+  for (const [formId, expectedPath] of [
+    ['gym-placeholder-add', '/gyms/panel/coaches/add/'],
+    ['gym-coach-link', '/gyms/panel/coaches/link/'],
+    ['gym-placeholder-remove', '/gyms/panel/coaches/42/remove/'],
+    ['gym-coach-unlink', '/gyms/panel/coaches/42/unlink/']
+  ]) {
+    await page.locator('#' + formId + ' button[type="submit"]').click();
+    await page.locator('#gym-panel-target').waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(gymOwnerPosts.at(-1)?.pathname, expectedPath);
+    assert.equal(gymOwnerPosts.at(-1)?.csrf, 'gym-csrf');
+  }
+  assert.equal(gymOwnerPosts.length, 5, 'Every owner operation must use the same-origin CSRF-enabled bridge');
+
+  await page.evaluate(() => { location.hash = '#/gyms/panel'; });
+  await page.locator('#gym-panel-target').waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/gyms/panel/');
+
   await page.evaluate(() => { location.hash = '#/blog'; });
   await page.locator('#blog-list-target').waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#app').getAttribute('data-django-view'), '/blog/');
@@ -396,6 +477,7 @@ try {
     ['#/login', '/auth/login/'],
     ['#/register?role=coach&next=%23%2Fcart', '/auth/login/sms/?role=coach&next=%2Fstore%2Fcart%2F'],
     ['#/role?role=student', '/auth/login/sms/?role=student'],
+    ['#/register?role=gym&next=%23%2Fgyms%2Fnew', '/auth/login/sms/?role=gym&next=%2Fgyms%2Fnew%2F'],
     ['#/password-reset', '/auth/password/reset/'],
     ['#/set-password', '/auth/password/set/'],
     ['#/login?next=%23%2Fblog%2Fuchi-mata', '/auth/login/?next=%2Fblog%2Fuchi-mata%2F'],
@@ -491,4 +573,4 @@ try {
 }
 
 if (failures.length) throw new Error(failures.join('\n\n'));
-console.log('Django Preview bridge browser checks: existing regression passed; blog and public gym routes, live search provenance, sample club routes and video demo notice passed; auth routes: 11/11 passed');
+console.log('Django Preview bridge browser checks: existing regression passed; gym-owner create/panel/roster forms, blog and public gym routes, live search provenance, sample club routes and video demo notice passed; auth routes: 12/12 passed');

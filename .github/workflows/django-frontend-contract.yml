@@ -267,6 +267,9 @@ jobs:
           config_urls = Path("backend/config/urls.py").read_text(encoding="utf-8")
           gym_urls = Path("backend/gyms/urls.py").read_text(encoding="utf-8")
           gym_views = Path("backend/gyms/views.py").read_text(encoding="utf-8")
+          user_models = Path("backend/accounts/models.py").read_text(encoding="utf-8")
+          phone_forms = Path("backend/accounts/forms.py").read_text(encoding="utf-8")
+          account_views = Path("backend/accounts/views.py").read_text(encoding="utf-8")
           blog_urls = Path("backend/blog/urls.py").read_text(encoding="utf-8")
           blog_views = Path("backend/blog/views.py").read_text(encoding="utf-8")
           bridge = Path("shared/src/js/shared/django-route-bridge.js").read_text(encoding="utf-8")
@@ -287,6 +290,19 @@ jobs:
           assert "path('<int:gym_id>/', views.detail, name='detail')" in gym_urls
           assert "Gym.objects.filter(status=Gym.Status.ACTIVE)" in gym_views
           assert "get_object_or_404(Gym, pk=gym_id, status=Gym.Status.ACTIVE)" in gym_views
+          assert "GYM = 'gym', 'باشگاه'" in user_models
+          assert "choices=User.Role.choices" in phone_forms
+          assert "requested_role if requested_role in User.Role.values" in account_views
+          assert "path('new/', views.create, name='create')" in gym_urls
+          assert "path('panel/', views.panel, name='panel')" in gym_urls
+          assert "path('panel/coaches/add/', views.coach_placeholder_add" in gym_urls
+          assert "path('panel/coaches/link/', views.coach_link" in gym_urls
+          assert "path('panel/coaches/<int:pk>/remove/'" in gym_urls
+          assert "path('panel/coaches/<int:pk>/unlink/'" in gym_urls
+          assert "if request.user.role != User.Role.GYM:" in gym_views
+          assert "case 'gyms': {" in bridge
+          assert "role !== 'student' && role !== 'gym'" in bridge
+          assert "const gymOwnerPath =" in bridge
           assert "path('', views.post_list, name='list')" in blog_urls
           assert "path('<str:slug>/', views.post_detail, name='detail')" in blog_urls
           assert "filter(is_published=True)" in blog_views
@@ -352,11 +368,11 @@ jobs:
       - name: Compile templates and resolve required static assets
         working-directory: backend
         run: |
-          python manage.py shell -c "from django.template.loader import get_template; from django.contrib.staticfiles.finders import find; names=('base.html','layouts/auth.html','components/auth_aside.html','components/store_product_card.html','admin/base_site.html','blog/post_list.html','blog/post_detail.html','pages/home.html','pages/account.html','gyms/directory.html','gyms/detail.html','store/product_list.html','store/product_detail.html','store/cart_detail.html','coaches/directory.html','coaches/profile_detail.html','coaches/join.html','coaches/join_enter.html','coaches/coach_students.html','club/course_list.html','club/course_detail.html','club/coach/episode_form.html','gems/history.html','accounts/login.html','accounts/otp_verify.html','accounts/complete_profile.html','accounts/password_reset.html','accounts/password_reset_confirm.html','accounts/set_password.html','coaches/join_enter.html','orders/mock_gateway.html','orders/address.html','orders/review.html','orders/payment_result.html','orders/order_list.html','orders/order_detail.html','includes/form_fields.html'); [get_template(name) for name in names]; assets=('css/tatami.css','css/tatami-admin.css','css/backend-templates.css','css/module-pages.css','css/home-restored.css','css/reference-store.css','js/tatami.js','js/module-pages.js','js/home-restored.js','js/reference-store.js','data/reference-store-catalog.json'); assert all(find(name) for name in assets); print('DJANGO_TEMPLATE_AND_STATIC_CHECK_OK')"
+          python manage.py shell -c "from django.template.loader import get_template; from django.contrib.staticfiles.finders import find; names=('base.html','layouts/auth.html','components/auth_aside.html','components/store_product_card.html','admin/base_site.html','blog/post_list.html','blog/post_detail.html','pages/home.html','pages/account.html','gyms/directory.html','gyms/detail.html','gyms/create.html','gyms/panel.html','store/product_list.html','store/product_detail.html','store/cart_detail.html','coaches/directory.html','coaches/profile_detail.html','coaches/join.html','coaches/join_enter.html','coaches/coach_students.html','club/course_list.html','club/course_detail.html','club/coach/episode_form.html','gems/history.html','accounts/login.html','accounts/otp_verify.html','accounts/complete_profile.html','accounts/password_reset.html','accounts/password_reset_confirm.html','accounts/set_password.html','coaches/join_enter.html','orders/mock_gateway.html','orders/address.html','orders/review.html','orders/payment_result.html','orders/order_list.html','orders/order_detail.html','includes/form_fields.html'); [get_template(name) for name in names]; assets=('css/tatami.css','css/tatami-admin.css','css/backend-templates.css','css/module-pages.css','css/home-restored.css','css/reference-store.css','js/tatami.js','js/module-pages.js','js/home-restored.js','js/reference-store.js','data/reference-store-catalog.json'); assert all(find(name) for name in assets); print('DJANGO_TEMPLATE_AND_STATIC_CHECK_OK')"
 
       - name: Run backend tests with proposed frontend
         working-directory: backend
-        run: python manage.py test accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests.GymPublicPagesTests gems.tests.GemPageTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
+        run: python manage.py test accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests.GymCreationTests gyms.tests.GymPanelTests gyms.tests.CoachRosterTests gyms.tests.GymPublicPagesTests gyms.tests.AccountHubTests gems.tests.GemPageTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
 
       - name: Build separate templates and static cPanel packages
         run: |
