@@ -1,5 +1,7 @@
 Object.assign(views,{
-'':()=>`<section class="hero"><div class="w"><h1>نسل جدید تجربه جودو</h1><h2 class="gold" style="font-size:var(--tp-font-size-2xl)">جودو را یاد بگیر، هوشمندانه تمرین کن، حرفه‌ای‌تر پیشرفت کن.</h2><p class="mu">آموزش تخصصی، پخش زنده، تجهیزات جودو و تحلیل هوشمند حرکت؛ همه در یک پلتفرم.</p><a class="btn" href="#/courses">ورود به باشگاه مجازی</a> <a class="btn o" href="#/dashboard">مشاهده امکانات</a> ${(!APP.fixed||APP.role==='student')?'<a class="btn o" href="#/online-coach">مربی آنلاین</a>':''}</div></section>${homeIntro()}
+'':()=>`<section class="tp-home-hero"><img class="tp-home-hero-photo" src="assets/images/judo/judo-home-hero.jpg" alt="" fetchpriority="high" decoding="async"><div class="tp-home-hero-copy"><h1>نسل جدید<br>تجربه <span>جودو</span></h1><h2>جودو را یاد بگیر، هوشمندانه تمرین کن، حرفه‌ای‌تر پیشرفت کن.</h2><p>آموزش تخصصی، پخش زنده، تجهیزات جودو و تحلیل هوشمند حرکت؛ همه در یک پلتفرم.</p><div class="tp-cluster"><a class="btn" href="#/gyms">پیدا کردن باشگاه</a><button class="btn o" type="button" onclick="document.getElementById('tp-home-features')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})">مشاهده امکانات</button></div></div></section>
+<section id="tp-home-features" class="w tp-home-paths tp-home-programs"><div class="dh"><div><p class="mu sm">مسیرت را انتخاب کن</p><h2>جودو را از کجا <span>شروع</span> می‌کنی؟</h2></div></div><div class="tp-program-grid">${[['باشگاه‌ها','#/gyms','باشگاه‌های جودو نزدیک تو','home-programs/clubs.jpg'],['مربیان','#/coaches','مربی مناسب مسیرت را پیدا کن','home-programs/coaches.jpg'],['فروشگاه','#/store','تجهیزات تمرین را ببین','home-programs/store.jpg']].map(f=>`<a class="tp-program-card" href="${f[1]}"><div class="tp-program-media"><img src="assets/images/${f[3]}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('tp-program-media--fallback')"><span class="tp-program-shade"></span><div class="tp-program-copy"><b>${f[0]}</b><span>${f[2]}</span><span class="tp-program-link">مشاهده <span aria-hidden="true">←</span></span></div></div></a>`).join('')}</div></section>
+${homeMore()}
 <section class="tp-techniques" aria-labelledby="tp-techniques-title">
   <div class="tp-techniques-head">
     <div class="tp-techniques-heading-copy">
@@ -12,7 +14,7 @@ Object.assign(views,{
   <div class="tp-technique-grid">
     <article class="tp-technique-card">
       <div class="tp-technique-visual">
-        <img src="assets/images/judo/uchi-mata.svg" alt="نمودار آموزشی فن اوچی‌ماتا؛ جودوکار سفید با پای داخلی، حریف آبی را از تعادل خارج می‌کند" width="640" height="360" fetchpriority="high" decoding="async">
+        <img src="assets/images/judo/uchi-mata.svg" alt="نمودار آموزشی فن اوچی‌ماتا؛ جودوکار سفید با پای داخلی، حریف آبی را از تعادل خارج می‌کند" width="640" height="360" loading="lazy" decoding="async">
         <span class="tp-technique-visual-label">نمای شماتیک حرکت</span>
       </div>
       <div class="tp-technique-copy">
@@ -45,62 +47,11 @@ Object.assign(views,{
     </article>
   </div>
   <p class="tp-techniques-note">این نمودارها برای معرفی مفاهیم پایه‌اند؛ اجرای فنون را با رعایت ایمنی و زیر نظر مربی واجد صلاحیت تمرین کنید.</p>
-</section>
-<div class="w"><h2>امکانات پلتفرم</h2><div class="grid">${[['فروشگاه','#/store','تجهیزات جودو'],['خدمات تخصصی','#/specialist-services','مربیان تغذیه، کلینیک‌های ورزشی و روان‌شناسی ورزشی'],...((!APP.fixed||APP.role==='student')?[['مربی آنلاین','#/online-coach','تمرین آنلاین و ابزارهای تحلیل حرکت']]:[]),['باشگاه مجازی','#/courses','دوره‌های آموزشی و ویدیوهای ضبط‌شده'],['تورنمنت‌ها','#/tournaments','برنامه و نتایج مسابقات'],['مربیان','#/coaches','فهرست مربیان و پروفایل‌های آموزشی'],['باشگاه‌ها','#/clubs','باشگاه‌های جودو'],['وبلاگ','#/blog','مقاله‌ها و دانشنامه جودو']].filter(f=>allowed(f[1].slice(2))).map(f=>`<a class="card b" href="${f[1]}"><b class="gold">${f[0]}</b><div class="mu">${f[2]}</div></a>`).join('')}</div></div>`+homeMore(),
-dashboard:()=>{const r=RN[role]?role:'student';return`<div class="d-l"><aside class="d-sb"><a class="d-lg" href="#/">تاتامی پلاس</a><nav class="d-n" aria-label="بخش‌های داشبورد ${RN[r]}">${SB[r].map((x,i)=>`<button type="button" data-t="${x[0]}" aria-current="${i==0}" onclick="go('${x[0]}')">${x[1]}</button>`).join('')}</nav></aside><div class="d-m"><header class="d-h"><div><h1>${HD[r][0]}</h1><p class="mu" style="margin:var(--tp-space-2xs) 0 0">${HD[r][1]}</p></div><div class="d-acc"><span class="d-av" aria-hidden="true">${RN[r][0]}</span><div><b>حساب ${RN[r]}</b><div class="mu sm">اطلاعات حساب کاربری</div></div></div></header><p class="tp-note" role="note">داشبوردها هنوز در بک‌اند پیاده نشده‌اند؛ اعداد، کلاس‌ها و فهرست‌های این صفحه نمونه‌اند و پس از اتصال بک‌اند واقعی می‌شوند.</p>${BODY[r]()}</div></div>`},
+</section>`,
+dashboard:()=>{const r=RN[role]?role:'student';const shortcuts=[['پیدا کردن باشگاه','#/gyms'],['مشاهده مربیان','#/coaches'],['باشگاه مجازی','#/courses'],['فروشگاه','#/store'],['اخبار دنیای جودو','#/blog'],['حساب کاربری','#/profile']];return`<div class="w tp-dashboard-shortcuts"><header><p class="tp-eyebrow">حساب ${RN[r]}</p><h1>${HD[r][0]}</h1><p class="mu">${HD[r][1]}</p></header><div class="grid">${shortcuts.filter(([,href])=>allowed(href.slice(2))).map(([label,href])=>`<a class="card b" href="${href}"><b>${label}</b><span class="mu sm">رفتن به بخش</span></a>`).join('')}</div><p class="mu sm">دادهٔ پیشرفت و فعالیت حساب هنوز از بک‌اند ارائه نمی‌شود.</p></div>`},
 search:()=>searchView(),
 });
-// جستجوی سراسری: فروشگاه، مربیان، مقاله‌ها، تاتامی‌پدیا، ویدیوها و باشگاه‌ها (فقط بخش‌های مجاز همین اپ)
-let SQ='',searchExpanded='';
-function searchSet(v){searchExpanded='';setHashParams({q:v});R('sq')}
-function searchAll(k){
- if(k==='store'){location.hash='#/store?query='+encodeURIComponent(SQ);return}
- if(k==='blog'||k==='virtual-club'){searchExpanded=searchExpanded===k?'':k;R()}
-}
-function searchExpandButton(key,total){
- return `<button type="button" class="btn o s" data-search-expand="${key}" aria-expanded="${searchExpanded===key}" onclick="searchAll('${key}')">${searchExpanded===key?'نمایش پنج نتیجه نخست':'نمایش همه '+F(total)+' نتیجه'}</button>`;
-}
-function searchView(){const raw=(hashParams().get('q')||'').slice(0,80),n=nz(raw);SQ=raw;PT={t:'جستجو',d:'جستجو در فروشگاه، مربیان، وبلاگ، باشگاه مجازی و باشگاه‌ها'};
- const has=t=>nz(t).includes(n),eq=encodeURIComponent(raw),G=[],liveSearchTargets=[];
- const isLiveDjangoPreview=['tatamiplus.ir','www.tatamiplus.ir'].includes(location.hostname.toLowerCase())&&(location.pathname==='/preview/'||location.pathname==='/preview');
- if(n){
-  if(allowed('store')){
-   if(isLiveDjangoPreview)liveSearchTargets.push([`#/store?query=${eq}`,'جست‌وجو در فروشگاه واقعی','فقط محصولات فعال، قیمت فروش و موجودی ثبت‌شده در Django']);
-   else G.push(['محصولات',P.filter(p=>has(p.n+' '+p.c)).map(p=>[`#/product/${p.id}`,p.n,p.c]),`<button type="button" class="btn o s" onclick="searchAll('store')">همه در فروشگاه</button>`]);
-  }
-  if(allowed('coaches')){
-   if(isLiveDjangoPreview)liveSearchTargets.push(['#/coaches','فهرست مربیان تأییدشده','فقط پروفایل‌های عمومی و منتشرشده در Django؛ داده نمونه محلی نمایش داده نمی‌شود']);
-   else G.push(['مربیان',COACHES.filter(c=>has([c.firstName,c.lastName,c.level,c.academySpecialty,...(c.specialties||[])].join(' '))).map(c=>[`#/coaches/${encodeURIComponent(c.slug)}`,c.firstName+' '+c.lastName,(c.specialties||[]).join('، ')]),`<a class="btn o s" href="#/coaches?q=${eq}">همه در مربیان</a>`]);
-  }
-  if(allowed('blog')){
-   const articleHits=isLiveDjangoPreview?[]:BL.filter(b=>has([b.t,b.x,b.c].join(' '))).map(b=>[bLink(b),b.t,b.c||'مقاله']);
-   const blogHits=[
-    ...articleHits,
-    ...TPD.terms.filter(t=>t.status!=='draft'&&has([t.nameFa,t.nameJa,t.romaji,t.meaning].join(' '))).map(t=>[`#/tatamipedia/${encodeURIComponent(t.slug)}`,t.nameFa,isLiveDjangoPreview?'دانشنامه محلی · تاتامی‌پدیا':[t.romaji,t.meaning].filter(Boolean).join(' · ')])
-   ];
-   G.push(['وبلاگ',blogHits,searchExpandButton('blog',blogHits.length),'blog']);
-   if(isLiveDjangoPreview)liveSearchTargets.push(['#/blog','مطالب منتشرشدهٔ وبلاگ','جست‌وجوی سمت سرور وبلاگ هنوز قرارداد ندارد؛ این پیوند فهرست واقعی Django را باز می‌کند']);
-  }
-  if(allowed('videos')){
-   const courses=typeof TP_DEMO_COURSES!=='undefined'&&Array.isArray(TP_DEMO_COURSES)?TP_DEMO_COURSES:[];
-   const courseHits=courses.filter(c=>has([c.title,c.level,c.description,...(c.lessons||[]).flatMap(x=>[x.title,x.summary])].join(' '))).map(c=>[`#/courses/${encodeURIComponent(c.slug)}`,c.title,c.level+' · دوره نمونه']);
-   const videoHits=V.filter(v=>has(v.t+' '+v.c)).map(v=>[`#/video/${v.id}`,v.t,'ویدیوی نمونه · '+v.c+' · '+v.l]);
-   const clubHits=[...courseHits,...videoHits];
-   G.push(['باشگاه مجازی',clubHits,searchExpandButton('virtual-club',clubHits.length),'virtual-club']);
-  }
-  if(allowed('clubs')){
-   const clubHits=CB.filter(c=>has([c.n,c.city,c.s,c.ds].join(' '))).map(c=>[`#/club/${c.id}`,c.n,(isLiveDjangoPreview?'داده نمونه · ':'')+c.city]);
-   G.push(['باشگاه‌ها',clubHits,'']);
-  }
- }
- const hit=G.filter(g=>g[1].length),total=hit.reduce((a,g)=>a+g[1].length,0);
- const suggestions=isLiveDjangoPreview?['اوچی‌ماتا','کیمونو','کمربند','ایپون','تهران']:['اوچی‌ماتا','کیمونو','کمربند','ایپون','سارا احمدی','تهران'];
- const sug=suggestions.map(t=>`<button type="button" class="chip" onclick="searchSet('${t}')">${t}</button>`).join('');
- const row=r=>`<a class="rec" href="${r[0]}"><b>${esc(r[1])}</b>${r[2]?`<span>${esc(r[2])}</span>`:''}</a>`;
- const resultLabel=total?F(total)+' نتیجه برای «'+esc(raw)+'»':liveSearchTargets.length?'در داده‌های محلی نتیجه‌ای پیدا نشد؛ بخش‌های متصل به سامانه را بررسی کنید.':'نتیجه‌ای برای «'+esc(raw)+'» پیدا نشد';
- return`<div class="w"><h1>جستجو</h1><p class="mu">در فروشگاه، مربیان، وبلاگ، باشگاه مجازی${allowed('clubs')?' و باشگاه‌ها':''}.</p>${['tatamiplus.ir','www.tatamiplus.ir'].includes(location.hostname.toLowerCase())&&(location.pathname==='/preview/'||location.pathname==='/preview')?'<p class="mu sm">مقاله‌های منتشرشدهٔ وبلاگ مستقیماً از Django دریافت می‌شوند؛ این جستجو فقط دانشنامهٔ محلی را بررسی می‌کند.</p>':''}
- <div class="sbar" role="search"><label class="sr" for="sq">جستجو در کل سایت</label><input id="sq" type="search" placeholder="نام فن، محصول، مربی یا مقاله..." value="${esc(raw)}" oninput="searchSet(this.value)" autocomplete="off"></div>
- ${!n?`<p class="mu sm">پیشنهاد جستجو:</p><div class="chips">${sug}</div>`:`<p><b aria-live="polite">${resultLabel}</b></p>`}
- ${n&&!total&&!liveSearchTargets.length?`<div class="tp-state"><b>نتیجه‌ای پیدا نشد</b><p>املای کلمه را بررسی کنید یا عبارت کوتاه‌تری بنویسید. نام فن‌ها را می‌توانید فارسی، ژاپنی یا لاتین جستجو کنید.</p><div class="chips" style="justify-content:center">${sug}</div></div>`:''}
- ${hit.map(g=>`<section class="d-s" aria-label="${g[0]}"><h2>${g[0]} <span class="mu sm">(${F(g[1].length)})</span></h2>${g[1].slice(0,g[3]&&searchExpanded===g[3]?g[1].length:5).map(row).join('')}${g[1].length>5&&g[2]?`<div class="tp-cluster" style="margin-top:var(--tp-space-sm)">${g[2]}</div>`:''}</section>`).join('')}
- ${liveSearchTargets.length?`<section class="d-s" aria-label="دسترسی به داده‌های واقعی"><h2>بخش‌های متصل به سامانه</h2>${liveSearchTargets.map(row).join('')}</section>`:''}</div>`}
+// جستجوی دانشنامه از همان مدخل‌های منتشرشده برای پیشنهاد و نتیجه استفاده می‌کند.
+let SQ='';
+function searchSet(v){setHashParams({q:v});R('sq')}
+function searchView(){const raw=(hashParams().get('q')||'').slice(0,80),query=nz(raw);SQ=raw;PT={t:'جستجو در دانشنامه جودو',d:'جستجو در اصطلاحات منتشرشدهٔ دانشنامه جودو'};const terms=(TPD?.terms||[]).filter(t=>t.status!=='draft'),hits=query?terms.filter(t=>nz([t.nameFa,t.nameJa,t.romaji,t.meaning,t.description].join(' ')).includes(query)):[],suggestions=terms.slice(0,5),row=t=>'<a class="rec" href="#/tatamipedia/'+encodeURIComponent(t.slug)+'"><b>'+esc(t.nameFa)+'</b><span>'+esc([t.romaji,t.meaning].filter(Boolean).join(' · '))+'</span></a>';return '<div class="w tp-search"><h1>جستجو در دانشنامه جودو</h1><p class="mu">نام فن، اصطلاح ژاپنی یا مفهوم جودو را جستجو کنید.</p><div class="sbar" role="search"><label class="sr" for="sq">جستجو در دانشنامه جودو</label><input id="sq" type="search" placeholder="مثلاً اوچی‌ماتا یا اوکمی" value="'+esc(raw)+'" oninput="searchSet(this.value)" autocomplete="off"></div>'+(query?(hits.length?'<section class="d-s" aria-live="polite"><h2>'+F(hits.length)+' نتیجه</h2>'+hits.map(row).join('')+'</section>':'<div class="tp-state" role="status"><b>نتیجه‌ای پیدا نشد</b><p>املای عبارت را بررسی کنید یا کلمهٔ کوتاه‌تری بنویسید.</p></div>'):'<section class="d-s"><h2>پیشنهادها</h2>'+(suggestions.map(row).join('')||'<p class="mu">مدخل منتشرشده‌ای برای پیشنهاد وجود ندارد.</p>')+'</section>')+'<a class="btn o" href="#/tatamipedia">رفتن به دانشنامه</a></div>'}

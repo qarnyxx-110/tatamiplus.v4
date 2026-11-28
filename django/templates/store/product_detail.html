@@ -5,6 +5,7 @@
 
 {% block title %}{{ product.name }} | فروشگاه تاتامی پلاس{% endblock %}
 {% block description %}جزئیات، تصاویر، سایز و رنگ‌های قابل انتخاب {{ product.name }} در فروشگاه تاتامی پلاس.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reference-store.css' %}">{% endblock %}
 {% block content %}
 <main class="w tp-store-page tp-product-detail-page">
   <nav class="tp-crumbs" aria-label="مسیر صفحه">

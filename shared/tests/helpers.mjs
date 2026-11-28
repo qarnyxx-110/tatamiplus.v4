@@ -8,7 +8,7 @@ export function serve(rootRef,port=0){const root=typeof rootRef==='function'?roo
   if(fs.existsSync(f)&&fs.statSync(f).isDirectory()){if(!u.pathname.endsWith('/')){r.writeHead(301,{Location:u.pathname+'/'+u.search});return r.end()}f=path.join(f,'index.html')}
   if(!fs.existsSync(f)){r.writeHead(404);return r.end('not found')}r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});r.end(fs.readFileSync(f))});
  return new Promise(ok=>s.listen(port,'127.0.0.1',()=>ok({url:'http://127.0.0.1:'+s.address().port,close:()=>new Promise(c=>s.close(c))})))}
-export function build(out,env={}){const r=spawnSync('node',['build.js'],{cwd:process.cwd(),env:{...process.env,OUT:out,...env},encoding:'utf8'});if(r.status!==0)throw new Error('build failed: '+r.stderr);return r.stdout}
+export function build(out,env={}){const r=spawnSync('node',['build.js'],{cwd:process.cwd(),env:{TP_SHOW_PAUSED_SECTIONS:'1',...process.env,OUT:out,...env},encoding:'utf8'});if(r.status!==0)throw new Error('build failed: '+r.stderr);return r.stdout}
 export class Suite{constructor(name){this.name=name;this.results=[]}
  ok(name,cond,detail=''){this.results.push({name,pass:!!cond,detail:cond?'':String(detail)});if(!cond)console.log('  ✗',this.name,'|',name,detail?'→ '+detail:'')}
  get failed(){return this.results.filter(r=>!r.pass)}

@@ -2,14 +2,10 @@
 <nav{% if nav_id %} id="{{ nav_id }}"{% endif %}{% if nav_class %} class="{{ nav_class }}"{% endif %} aria-label="{{ nav_label|default:'منوی اصلی' }}">
   <a href="/preview/#/"{% if route == 'home' %} class="on" aria-current="page"{% endif %}>خانه</a>
   <a href="/preview/#/store"{% if app == 'store' and route != 'cart' %} class="on" aria-current="page"{% endif %}>فروشگاه</a>
-  <a href="/preview/#/specialist-services">خدمات تخصصی</a>
-  <a href="/preview/#/online-coach">مربی آنلاین</a>
-  <a href="/preview/#/courses"{% if app == 'club' %} class="on" aria-current="page"{% endif %}>باشگاه مجازی</a>
-  <a href="/preview/#/tournaments">تورنمنت‌ها</a>
   <a href="/preview/#/coaches"{% if app == 'coaches' %} class="on" aria-current="page"{% endif %}>مربیان</a>
-  <a href="/preview/#/clubs">باشگاه‌ها</a>
+  <a href="/preview/#/gyms">باشگاه‌ها</a>
   <a href="/preview/#/blog"{% if app == 'blog' %} class="on" aria-current="page"{% endif %}>وبلاگ</a>
   <a href="/preview/#/sponsors">حامیان تاتامی پلاس</a>
-  <a href="{% url 'gems:history' %}"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}>جم</a>
   <a href="/preview/#/search">جستجو</a>
+  <a href="{% url 'gems:history' %}"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}>جم</a>
 </nav>

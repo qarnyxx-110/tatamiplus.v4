@@ -19,6 +19,7 @@
 
   <form id="tp-otp-resend-form" class="tp-auth-alt" method="post" action="{% url 'phone_auth:send_otp' %}" data-tp-otp-resend data-resend-in="{{ resend_in|default:0 }}">
     {% csrf_token %}
+
     <button class="btn o s" type="submit">ارسال دوبارهٔ کد</button>
   </form>
 

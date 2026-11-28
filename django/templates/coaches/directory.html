@@ -19,7 +19,6 @@
   <section aria-labelledby="tp-coach-directory-title-v2">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem;">
       <h2 id="tp-coach-directory-title-v2" style="margin:0;font-size:clamp(1.25rem,2.5vw,1.65rem);">فهرست مربیان</h2>
-      <a class="text-link" href="{% url 'club:course_list' %}">مشاهده دوره‌های آموزشی</a>
     </div>
 
     {% if profiles %}
@@ -60,7 +59,6 @@
                   {% if profile.coaching_level %}<span class="tag">{{ profile.coaching_level }}</span>{% endif %}
                 </div>
                 <a href="{% url 'coaches:profile_detail' profile.pk %}" style="display:block;color:var(--tp-color-text-primary);text-decoration:none;margin-bottom:.55rem;"><h3 style="margin:0;font-size:1.2rem;line-height:1.55;overflow-wrap:anywhere;">{{ profile.display_name }}</h3></a>
-                {% if profile.headline %}<p style="margin:0 0 .6rem;color:var(--tp-color-text-secondary);font-size:.9rem;line-height:1.8;">{{ profile.headline }}</p>{% endif %}
                 {% if profile.specializations %}
                   <div style="margin:.1rem 0 .65rem;padding:.65rem .75rem;border-radius:var(--tp-radius-control);background:var(--tp-color-bg);">
                     <b style="display:block;margin-bottom:.25rem;font-size:.8rem;color:var(--tp-color-brand-text);">تخصص‌ها</b>
@@ -72,8 +70,6 @@
                     <b style="font-size:1.15rem;color:var(--tp-color-brand-text);">{{ profile.years_experience }}</b><span style="font-size:.82rem;color:var(--tp-color-text-secondary);">سال سابقه مربیگری</span>
                   </div>
                 {% endif %}
-                {% if profile.club %}<p style="display:flex;align-items:center;gap:.4rem;margin:0 0 .65rem;font-size:.85rem;color:var(--tp-color-text-secondary);"><b style="color:var(--tp-color-text-primary);">باشگاه:</b>{{ profile.club }}</p>{% endif %}
-                {% if profile.biography %}<p style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 .85rem;color:var(--tp-color-text-secondary);font-size:.86rem;line-height:1.8;">{{ profile.biography|truncatechars:170 }}</p>{% endif %}
                 <a class="btn s" href="{% url 'coaches:profile_detail' profile.pk %}" style="display:flex;align-items:center;justify-content:center;width:100%;margin-top:auto;min-height:2.7rem;">مشاهده پروفایل مربی</a>
               </div>
             </article>
@@ -94,16 +90,12 @@
         </div>
         <div id="tp-coach-credentials-track-v2" role="region" aria-label="اسلایدر افقی مدارک و افتخارات مربیان" tabindex="0" style="display:flex;gap:.75rem;direction:ltr;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:0 0 .65rem;">
           {% for profile in profiles %}
-            <article style="display:flex;flex:0 0 min(19rem,82vw);flex-direction:column;gap:.55rem;min-width:0;min-height:9rem;padding:1rem;direction:rtl;text-align:right;border:1px solid var(--tp-color-border);border-radius:var(--tp-radius-control);background:var(--tp-color-bg);scroll-snap-align:start;">
-              <span class="tag" style="align-self:flex-start;">{% if profile.certificate_details %}مدرک و سابقه عمومی{% else %}وضعیت مدارک عمومی{% endif %}</span>
+            {% if profile.certificate_details %}<article style="display:flex;flex:0 0 min(19rem,82vw);flex-direction:column;gap:.55rem;min-width:0;min-height:9rem;padding:1rem;direction:rtl;text-align:right;border:1px solid var(--tp-color-border);border-radius:var(--tp-radius-control);background:var(--tp-color-bg);scroll-snap-align:start;">
+              <span class="tag" style="align-self:flex-start;">مدرک و سابقهٔ عمومی</span>
               <h3 style="margin:0;font-size:1rem;">{{ profile.display_name }}</h3>
-              {% if profile.certificate_details %}
-                <div style="font-size:.88rem;line-height:1.8;overflow-wrap:anywhere;">{{ profile.certificate_details|linebreaksbr }}</div>
-              {% else %}
-                <p class="mu sm" style="margin:0;">توضیحات عمومی مدرک یا افتخار برای این مربی منتشر نشده است.</p>
-              {% endif %}
+              <div style="font-size:.88rem;line-height:1.8;overflow-wrap:anywhere;">{{ profile.certificate_details|linebreaksbr }}</div>
               <a class="text-link" href="{% url 'coaches:profile_detail' profile.pk %}" style="margin-top:auto;">مشاهده پروفایل مربی ←</a>
-            </article>
+            </article>{% endif %}
           {% endfor %}
         </div>
         <p class="mu sm" style="margin:.65rem 0 0;">این قسمت فقط توضیحات عمومی منتشرشده را نمایش می‌دهد؛ فایل‌های خصوصی مدارک نمایش داده نمی‌شوند.</p>

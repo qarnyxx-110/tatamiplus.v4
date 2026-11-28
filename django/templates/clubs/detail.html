@@ -29,9 +29,10 @@
       <p class="mu">{{ club.city }}{% if club.address %} · {{ club.address }}{% endif %}</p>
       {% if club.description %}<p>{{ club.description }}</p>{% endif %}
       <dl class="tp-club-details">
+        {% if club.phone %}<div><dt>شماره تماس</dt><dd><a href="tel:{{ club.phone }}" dir="ltr">{{ club.phone }}</a></dd></div>{% endif %}
         {% if club.gender_label %}<div><dt>مناسب برای</dt><dd>{{ club.gender_label }}</dd></div>{% endif %}
-        {% if club.phone %}<div><dt>شماره تماس</dt><dd><a href="tel:{{ club.phone }}">{{ club.phone }}</a></dd></div>{% endif %}
         {% if club.address %}<div><dt>نشانی</dt><dd>{{ club.address }}</dd></div>{% endif %}
+        {% if club.hours %}<div><dt>ساعات فعالیت</dt><dd>{{ club.hours|linebreaksbr }}</dd></div>{% elif club.opening_hours %}<div><dt>ساعات فعالیت</dt><dd>{{ club.opening_hours|linebreaksbr }}</dd></div>{% endif %}
       </dl>
       {% if club.neshan_directions_url %}
         <a class="btn" href="{{ club.neshan_directions_url }}" target="_blank" rel="noopener noreferrer">مسیریابی با نشان</a>
