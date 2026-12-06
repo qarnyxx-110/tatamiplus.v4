@@ -79,12 +79,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install Django
           python - <<'PY'
-          from django.template import Engine
+          from django.template import Engine, Context
           from pathlib import Path
 
           engine = Engine(dirs=["django/templates"])
           names = ("400.html", "403.html", "404.html", "500.html")
-          rendered = {name: engine.get_template(name).render({}) for name in names}
+          rendered = {name: engine.get_template(name).render(Context({})) for name in names}
           expected = {"400.html": "۴۰۰", "403.html": "۴۰۳", "404.html": "۴۰۴", "500.html": "۵۰۰"}
           for name, code in expected.items():
               assert code in rendered[name], f"Missing error code in {name}"
