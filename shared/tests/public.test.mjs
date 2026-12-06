@@ -761,6 +761,20 @@ export async function runPreview(base,browser){
    !await pg.evaluate(()=>[...document.scripts].map(s=>s.textContent).join('\n').includes('راهنمای زنده توکن‌ها')));
  await go('#/role');
  S.ok('مسیر مستقیم انتخاب نوع حساب به ۴۰۴ می‌رسد',/۴۰۴/.test(await T()));
+
+ await go('#/error-page-preview');
+ const previewError=await pg.evaluate(()=>({
+  visible:!!document.querySelector('#app .tp-error-page[data-error-code="404"]'),
+  svg:!!document.querySelector('#app .tp-error-page svg'),
+  css:getComputedStyle(document.querySelector('#app .tp-error-page')).display,
+  home:!!document.querySelector('#app .tp-error-page a[href="#/"]')
+ }));
+ S.ok('Preview: صفحه ۴۰۴ اختصاصی با تصویرسازی، CSS و مسیر بازگشت فعال است',previewError.visible&&previewError.svg&&previewError.css==='grid'&&previewError.home,JSON.stringify(previewError));
+ await pg.setViewportSize({width:390,height:820});
+ await go('#/error-page-preview');
+ const previewErrorMobile=await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&!!document.querySelector('#app .tp-error-frame'));
+ S.ok('Preview: صفحه ۴۰۴ در موبایل بدون اسکرول افقی است',previewErrorMobile);
+ await pg.setViewportSize({width:1280,height:900});
  S.ok('کد صفحه انتخاب نوع حساب از خروجی Preview حذف شده است',
    !await pg.evaluate(()=>[...document.scripts].map(s=>s.textContent).join('\n').includes('نوع حساب خود را انتخاب کنید')));
  await go('#/dashboard');
