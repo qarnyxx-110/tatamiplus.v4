@@ -84,6 +84,7 @@ jobs:
           node --check django/static/js/home-restored.js
           node --check django/static/js/reference-store.js
           node --check django/static/js/tatami-admin-navigation.js
+          node --check shared/src/js/shared/components.js
           node --check shared/src/js/shared/django-route-bridge.js
           node --check shared/src/js/shared/views-specialist-services.js
           node --check shared/src/js/shared/views-online-coach.js
