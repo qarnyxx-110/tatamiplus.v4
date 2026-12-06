@@ -174,14 +174,20 @@ def load_patch_assets() -> tuple[str, str]:
 
 
 def patch_preview_html(source: str, component: str, css: str) -> str:
-    if source.count("const nfp=") != 1 or source.count("let tpScrollRevealObserver") != 1:
-        raise InstallError("مرز تابع ۴۰۴ در فایل Preview یکتا نیست.")
+    if source.count("const nfp=") != 1:
+        raise InstallError("مرز تابع ۴۰۴ در فایل PWA یکتا نیست.")
     if source.count("<style>") != 1 or source.count("</style>") != 1:
         raise InstallError("ساختار استایل داخلی صفحه مطابق baseline نیست.")
     if "const tpErrorEscape=" in source or 'data-error-code="404"' in source:
         raise InstallError("صفحه قبلاً وصله شده یا وضعیت آن با baseline سازگار نیست.")
     start = source.index("const nfp=")
-    end = source.index("let tpScrollRevealObserver", start)
+    candidates = [
+        position for marker in ("let tpScrollRevealObserver", "const crumb=")
+        if (position := source.find(marker, start + len("const nfp=")) >= 0
+    ]
+    if not candidates:
+        raise InstallError("مرز بعد از تابع ۴۰۴ پیدا نشد.")
+    end = min(candidates)
     patched = source[:start] + component.rstrip() + "\n" + source[end:]
     close_style = patched.find("</style>")
     if close_style < 0:
@@ -454,13 +460,16 @@ def self_test() -> None:
     assert patched.count("const tpErrorEscape=") == 1
     assert patched.count("const nfp=") == 1
     assert ".tp-error-page" in patched and 'data-error-code="404"' in patched
+    student_fixture = fixture.replace("let tpScrollRevealObserver=null;", "const crumb=()=>'<nav></nav>';")
+    patched_student = patch_preview_html(student_fixture, component, css)
+    assert "const crumb=()=>'<nav></nav>';" in patched_student
     try:
         patch_preview_html(fixture.replace("let tpScrollRevealObserver=null;", ""), component, css)
     except InstallError:
         pass
     else:
         raise InstallError("self-test: مرز ناقص باید رد شود.")
-    print("SELF-TEST PASSED: payload hashes, exact patch anchors, CSS injection and failure guard.")
+    print("SELF-TEST PASSED: payload hashes, Preview and PWA patch anchors, CSS injection and failure guard.")
 
 
 def main() -> int:
