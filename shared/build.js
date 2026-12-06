@@ -29,7 +29,7 @@ const AVAIL=walk(J('public/assets/images')).filter(f=>/\.(jpe?g|png|webp|avif)$/
 const FONTS=walk(J('public/fonts')).filter(f=>/\.woff2$/i.test(f)); // فونت محلی: فقط اگر فایل واقعاً وجود داشته باشد (مجوز OFL را رعایت کنید)
 const min=(c,l)=>es?es.transformSync(c,{loader:l,minify:true,charset:'utf8',target:'es2019'}).code:(l==='css'?c.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s+/g,' ').replace(/\s*([{};,>])\s*/g,'$1').replace(/;}/g,'}').trim():c);
 const fontCss=()=>FONTS.length?`@font-face{font-family:Vazirmatn;src:url(fonts/${FONTS[0]}) format("woff2");font-weight:100 900;font-display:swap}`:'';
-const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),extra].join('\n'),'css');
+const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),R('css/error-pages.css'),extra].join('\n'),'css');
 const dropGoogle=h=>FONTS.length?h.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/,'<link rel="preload" href="fonts/'+FONTS[0]+'" as="font" type="font/woff2" crossorigin>'):h;
 function page(name,pwa){const a=APPS[name],cfg={...a};delete cfg.name;delete cfg.short;delete cfg.desc;delete cfg.start;
  cfg.hiddenRoutes=hiddenRoutes;
@@ -47,7 +47,7 @@ function marketing(){const js=`const TP_CMS=${JSON.stringify({apiBase:API,mode:A
 const OUT=process.env.OUT?path.resolve(process.env.OUT):J('dist');
 // فایل تنظیمات نشان به‌صورت عمومی در هر PWA لازم است؛ سایر فایل‌های assets همچنان فقط بر اساس allowlist کپی می‌شوند.
 const NESHAN_CONFIG_SRC=J('public/assets/neshan-config.js');
-const REQUIRED_ASSETS=new Set(['css/home-live-feeds.css','js/home-live-feeds.js','images/judo/uchi-mata.svg','images/judo/seoi-nage.svg','images/judo/osoto-gari.svg']);
+const REQUIRED_ASSETS=new Set(['css/home-live-feeds.css','css/error-pages.css','js/home-live-feeds.js','images/judo/uchi-mata.svg','images/judo/seoi-nage.svg','images/judo/osoto-gari.svg']);
 const keep=s=>!/[\\/]assets[\\/]/.test(s)||fs.statSync(s).isDirectory()||/\.(jpe?g|png|webp|avif)$/i.test(s)||path.resolve(s)===NESHAN_CONFIG_SRC||REQUIRED_ASSETS.has(path.relative(J('public/assets'),s).replace(/\\/g,'/'));
 const prune=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true}))if(e.isDirectory()){prune(path.join(d,e.name));if(!fs.readdirSync(path.join(d,e.name)).length)fs.rmdirSync(path.join(d,e.name))}};
 const meta=(title,desc,url,img)=>`<title>${title} | تاتامی پلاس</title><meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website">${SITE&&url?`<link rel="canonical" href="${SITE}/${url}"><meta property="og:url" content="${SITE}/${url}">`:''}${SITE&&img?`<meta property="og:image" content="${SITE}/${img}">`:''}`;
@@ -82,5 +82,5 @@ for(const n of ['student','coach','club']){const a=APPS[n],o=path.join(OUT,n);fs
 const previewOut=path.join(OUT,'preview');fs.mkdirSync(previewOut,{recursive:true});fs.cpSync(J('public/assets'),path.join(previewOut,'assets'),{recursive:true,force:true});fs.writeFileSync(path.join(previewOut,'index.html'),page('preview',false));fs.writeFileSync(J('build-artifact.html'),page('preview',false));
 console.log('minified:',!!es,'· image slots with files:',AVAIL.length,'· local fonts:',FONTS.length,'· SITE_URL:',SITE||'(unset)','· TP_API_BASE:',API||'(unset)');
 // خروجی CSS برای تمپلیت‌های Django (پوشه ../django): همان توکن‌ها و استایل‌ها + قواعد مخصوص تمپلیت‌ها؛ دستی ویرایش نشود
-{const dj=J('../django/static/css');if(fs.existsSync(J('../django'))){fs.mkdirSync(dj,{recursive:true});fs.writeFileSync(path.join(dj,'tatami.css'),'/* ساخته‌شده از shared/build.js — دستی ویرایش نکنید */\n'+baseCss(R('css/django.css')));fs.copyFileSync(J('public/assets/css/home-live-feeds.css'),path.join(dj,'home-live-feeds.css'));console.log('django css',fs.statSync(path.join(dj,'tatami.css')).size,'bytes')}}
+{const dj=J('../django/static/css');if(fs.existsSync(J('../django'))){fs.mkdirSync(dj,{recursive:true});fs.writeFileSync(path.join(dj,'tatami.css'),'/* ساخته‌شده از shared/build.js — دستی ویرایش نکنید */\n'+baseCss(R('css/django.css')));fs.copyFileSync(J('public/assets/css/home-live-feeds.css'),path.join(dj,'home-live-feeds.css'));fs.copyFileSync(J('css/error-pages.css'),path.join(dj,'error-pages.css'));console.log('django css',fs.statSync(path.join(dj,'tatami.css')).size,'bytes')}}
 {for(const asset of ['judo/judo-home-hero.jpg','judo/uchi-mata.svg','judo/seoi-nage.svg','judo/osoto-gari.svg','home-programs/clubs.jpg','home-programs/coaches.jpg','home-programs/store.jpg']){const source=J('public/assets/images/'+asset),target=J('../django/static/images/'+asset);if(fs.existsSync(source)&&fs.existsSync(J('../django'))){fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);console.log('django image',asset,fs.statSync(target).size,'bytes')}}}
