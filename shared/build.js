@@ -29,7 +29,7 @@ const AVAIL=walk(J('public/assets/images')).filter(f=>/\.(jpe?g|png|webp|avif)$/
 const FONTS=walk(J('public/fonts')).filter(f=>/\.woff2$/i.test(f)); // فونت محلی: فقط اگر فایل واقعاً وجود داشته باشد (مجوز OFL را رعایت کنید)
 const min=(c,l)=>es?es.transformSync(c,{loader:l,minify:true,charset:'utf8',target:'es2019'}).code:(l==='css'?c.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s+/g,' ').replace(/\s*([{};,>])\s*/g,'$1').replace(/;}/g,'}').trim():c);
 const fontCss=()=>FONTS.length?`@font-face{font-family:Vazirmatn;src:url(fonts/${FONTS[0]}) format("woff2");font-weight:100 900;font-display:swap}`:'';
-const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),R('css/error-pages.css'),extra].join('\n'),'css');
+const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),extra,R('css/error-pages.css')].join('\n'),'css');
 const dropGoogle=h=>FONTS.length?h.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/,'<link rel="preload" href="fonts/'+FONTS[0]+'" as="font" type="font/woff2" crossorigin>'):h;
 function page(name,pwa){const a=APPS[name],cfg={...a};delete cfg.name;delete cfg.short;delete cfg.desc;delete cfg.start;
  cfg.hiddenRoutes=hiddenRoutes;
