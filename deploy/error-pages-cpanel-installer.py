@@ -183,7 +183,7 @@ def patch_preview_html(source: str, component: str, css: str) -> str:
     start = source.index("const nfp=")
     candidates = [
         position for marker in ("let tpScrollRevealObserver", "const crumb=")
-        if (position := source.find(marker, start + len("const nfp=")) >= 0
+        if (position := source.find(marker, start + len("const nfp="))) >= 0
     ]
     if not candidates:
         raise InstallError("مرز بعد از تابع ۴۰۴ پیدا نشد.")
