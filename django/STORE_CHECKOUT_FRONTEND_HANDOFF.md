@@ -17,6 +17,12 @@
 | مخزن فرانت‌اند | مقصد در مخزن Django |
 | --- | --- |
 | `django/templates/base.html` | `templates/base.html` |
+| `django/templates/errors/base.html` | `templates/errors/base.html` |
+| `django/templates/400.html` | `templates/400.html` |
+| `django/templates/403.html` | `templates/403.html` |
+| `django/templates/404.html` | `templates/404.html` |
+| `django/templates/500.html` | `templates/500.html` |
+| `shared/src/css/error-pages.css` | `static/css/error-pages.css` |
 | `django/static/css/tatami.css` | `static/css/tatami.css` |
 | `django/static/css/backend-templates.css` | `static/css/backend-templates.css` |
 | `django/static/css/module-pages.css` | `static/css/module-pages.css` |
