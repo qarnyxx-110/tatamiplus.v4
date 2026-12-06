@@ -73,6 +73,32 @@ export async function runPublic(app,base,browser,opts={}){const S=new Suite('PWA
  S.ok('404: لینک ثانویه فقط مسیر داخلی معتبر می‌پذیرد',await pg.locator('#app .tp-error-page a[href^="http"],#app .tp-error-page a[href^="javascript:"]').count()===0);
  const errorMobile=await pg.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth,frame:!!document.querySelector('#app .tp-error-frame')}));
  S.ok('404: چیدمان موبایل بدون اسکرول افقی',errorMobile.frame&&errorMobile.scroll<=errorMobile.inner+1,JSON.stringify(errorMobile));
+
+ const nfpSafety=await pg.evaluate(()=>{
+  const host=document.createElement('div');
+  host.innerHTML=nfp('<img src=x onerror=alert(1)>','#/store','<b onclick=alert(1)>فروشگاه</b>');
+  return {
+   title:host.querySelector('h1')?.textContent,
+   imgCount:host.querySelectorAll('img').length,
+   boldCount:host.querySelectorAll('b').length,
+   secondaryHref:host.querySelector('.tp-error-action--secondary')?.getAttribute('href'),
+   eventAttrs:[...host.querySelectorAll('*')].some(node=>[...node.attributes].some(attr=>/^on/i.test(attr.name)))
+  };
+ });
+ S.ok('404: عنوان و پیوند جایگزین در برابر HTML تزریقی escape می‌شوند',nfpSafety.title==='<img src=x onerror=alert(1)>'&&nfpSafety.imgCount===0&&nfpSafety.boldCount===0&&nfpSafety.secondaryHref==='#/store'&&!nfpSafety.eventAttrs,JSON.stringify(nfpSafety));
+ const unsafeNfp=await pg.evaluate(()=>{
+  const host=document.createElement('div');
+  host.innerHTML=nfp('عنوان','javascript:alert(1)','اجرای نامعتبر');
+  return {javascriptLinks:host.querySelectorAll('a[href^="javascript:"]').length,actions:host.querySelectorAll('.tp-error-actions a').length};
+ });
+ S.ok('404: مسیر جایگزین خارجی یا javascript پذیرفته نمی‌شود',unsafeNfp.javascriptLinks===0&&unsafeNfp.actions===1,JSON.stringify(unsafeNfp));
+ const responsiveWidths=[];
+ for(const width of [320,360,390,768,1280]){
+  await pg.setViewportSize({width,height:820});
+  responsiveWidths.push(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&!!document.querySelector('#app .tp-error-frame')));
+ }
+ S.ok('404: چیدمان در ۳۲۰، ۳۶۰، ۳۹۰، ۷۶۸ و ۱۲۸۰ پیکسل بدون overflow است',responsiveWidths.every(Boolean),responsiveWidths.join(','));
+ await pg.setViewportSize({width:390,height:800});
  // --- نقش‌ها
  const dwrong=[];for(const r of denied){await go(r);if(!await nf())dwrong.push(r)}S.ok('مسیرهای ممنوع این نقش 404 می‌دهند',!dwrong.length,dwrong.join(' '));
  if(app!=='club'){
