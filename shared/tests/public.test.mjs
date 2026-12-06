@@ -69,6 +69,10 @@ export async function runPublic(app,base,browser,opts={}){const S=new Suite('PWA
  const invalid=['#/gems/extra','#/courses/unknown','#/episode/unknown-lesson-1','#/store/x/y','#/product/abc','#/product/1/2','#/product/999','#/product','#/product/','#/video/','#/video/99','#/video?id=','#/tournament/abc','#/tournament/99','#/tournament/','#/instructor/99','#/instructor/','#/blog/not-a-real-slug','#/blog/a/b','#/coaches/nobody','#/coaches/','#/coaches/a/b','#/tatamipedia/nobody','#/tatamipedia/','#/tatamipedia/a/b','#/nonexistent','#/a/b/c/d/e','#/'+'x'.repeat(420),'#store','#/club/99'];
  const wrong=[];for(const r of invalid){await go(r);if(!await nf())wrong.push(r.slice(0,40))}S.ok('مسیرهای نامعتبر همه 404 دارند ('+invalid.length+' مسیر)',!wrong.length,wrong.join(' '));
  await go('#/zzz');S.ok('404: دکمه «بازگشت به صفحه اصلی»',await pg.evaluate(()=>!!document.querySelector('#app a[href="#/"]')&&/بازگشت به صفحه اصلی/.test(document.getElementById('app').innerText)));
+ S.ok('404: طرح اختصاصی تاتامی و کد خطا قابل مشاهده است',await pg.locator('#app .tp-error-page[data-error-code="404"]').count()===1&&await pg.locator('#app .tp-error-page svg').count()===1&&await pg.locator('#app .tp-error-page h1').isVisible());
+ S.ok('404: لینک ثانویه فقط مسیر داخلی معتبر می‌پذیرد',await pg.locator('#app .tp-error-page a[href^="http"],#app .tp-error-page a[href^="javascript:"]').count()===0);
+ const errorMobile=await pg.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth,frame:!!document.querySelector('#app .tp-error-frame')}));
+ S.ok('404: چیدمان موبایل بدون اسکرول افقی',errorMobile.frame&&errorMobile.scroll<=errorMobile.inner+1,JSON.stringify(errorMobile));
  // --- نقش‌ها
  const dwrong=[];for(const r of denied){await go(r);if(!await nf())dwrong.push(r)}S.ok('مسیرهای ممنوع این نقش 404 می‌دهند',!dwrong.length,dwrong.join(' '));
  if(app!=='club'){
