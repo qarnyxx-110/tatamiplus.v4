@@ -29,7 +29,8 @@ const AVAIL=walk(J('public/assets/images')).filter(f=>/\.(jpe?g|png|webp|avif)$/
 const FONTS=walk(J('public/fonts')).filter(f=>/\.woff2$/i.test(f)); // فونت محلی: فقط اگر فایل واقعاً وجود داشته باشد (مجوز OFL را رعایت کنید)
 const min=(c,l)=>es?es.transformSync(c,{loader:l,minify:true,charset:'utf8',target:'es2019'}).code:(l==='css'?c.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s+/g,' ').replace(/\s*([{};,>])\s*/g,'$1').replace(/;}/g,'}').trim():c);
 const fontCss=()=>FONTS.length?`@font-face{font-family:Vazirmatn;src:url(fonts/${FONTS[0]}) format("woff2");font-weight:100 900;font-display:swap}`:'';
-const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),extra,R('css/error-pages.css')].join('\n'),'css');
+const baseCss=(extra='')=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),extra].join('\n'),'css');
+const appCss=()=>min([fontCss(),tokensCss(),R('css/base.css'),R('css/components.css'),R('css/ui.css'),R('css/error-pages.css')].join('\n'),'css');
 const dropGoogle=h=>FONTS.length?h.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/,'<link rel="preload" href="fonts/'+FONTS[0]+'" as="font" type="font/woff2" crossorigin>'):h;
 function page(name,pwa){const a=APPS[name],cfg={...a};delete cfg.name;delete cfg.short;delete cfg.desc;delete cfg.start;
  cfg.hiddenRoutes=hiddenRoutes;
@@ -41,7 +42,7 @@ function page(name,pwa){const a=APPS[name],cfg={...a};delete cfg.name;delete cfg
  const tags=pwa?`<meta name="theme-color" content="#0A0A0B"><meta name="description" content="${a.desc}"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">`:'';
  const files=PUBLIC_JS;
  const js=(pwa?'':'window.__ARTIFACT__=true;\n')+`const APP=${JSON.stringify(cfg)},IMG_AVAIL=${JSON.stringify(AVAIL)},TP_API_BASE=${JSON.stringify(API)},COACHES=${JSON.stringify(DATA.coaches)},COACH_DIRECTORY=${JSON.stringify(DATA.coachDirectory).replace(/</g,'\\u003c')},STORE_CATALOG=${JSON.stringify(STORE)},SPONSORS=${JSON.stringify(DATA.sponsors)},TPD=${JSON.stringify(DATA.tpd)};\n`+files.map(R).join('\n')+(name==='preview'?'\n'+R('js/shared/django-route-bridge.js'):'');
- return h.replace('<!--PWA-->',()=>tags).replace('/*CSS*/',()=>baseCss()).replace('/*JS*/',()=>min(js,'js'))}
+ return h.replace('<!--PWA-->',()=>tags).replace('/*CSS*/',()=>appCss()).replace('/*JS*/',()=>min(js,'js'))}
 function marketing(){const js=`const TP_CMS=${JSON.stringify({apiBase:API,mode:API?'api':'demo'})},BL_SEED=${JSON.stringify(R('data/blog-seed.json')?JSON.parse(R('data/blog-seed.json')):[])},TPD_SEED=${JSON.stringify(DATA.tpd)},TP_DEMO_AUTHOR='تیم مارکتینگ';\n`+MKT_JS.map(R).join('\n');
  return dropGoogle(R('marketing.html')).replace('/*CSS*/',()=>baseCss(R('css/marketing.css'))).replace('/*JS*/',()=>min(js,'js'))}
 const OUT=process.env.OUT?path.resolve(process.env.OUT):J('dist');
