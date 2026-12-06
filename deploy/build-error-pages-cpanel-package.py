@@ -63,6 +63,7 @@ def main() -> None:
         "templates/errors/base.html": (SOURCE_TEMPLATES / "errors/base.html").read_bytes(),
         "templates/400.html": (SOURCE_TEMPLATES / "400.html").read_bytes(),
         "templates/403.html": (SOURCE_TEMPLATES / "403.html").read_bytes(),
+        "templates/403_csrf.html": (SOURCE_TEMPLATES / "403_csrf.html").read_bytes(),
         "templates/404.html": (SOURCE_TEMPLATES / "404.html").read_bytes(),
         "templates/500.html": (SOURCE_TEMPLATES / "500.html").read_bytes(),
         "static/app/css/error-pages.css": css,
@@ -79,8 +80,9 @@ def main() -> None:
 
 ## محتویات و محدوده
 
-- قالب مستقل Django برای ۴۰۰، ۴۰۳، ۴۰۴ و ۵۰۰
+- قالب مستقل Django برای ۴۰۰، ۴۰۳، ۴۰۳_csrf، ۴۰۴ و ۵۰۰؛ از جمله خطاهای CSRF
 - CSS اختصاصی صفحات خطا در static برنامه و آینه عمومی
+- قالب 403_csrf.html برای صفحهٔ رد درخواست‌های CSRF در Django
 - وصله محدود تابع ۴۰۴ و CSS داخلی در چهار فایل preview/index.html، student/index.html، coach/index.html و club/index.html
 - نصب‌کننده با کنترل SHA-256، پیش‌بررسی، پشتیبان، Verify و Rollback
 
@@ -123,7 +125,7 @@ ZIP را در مسیر زیر آپلود و همان‌جا استخراج کن�
 
     "$PY" install.py --verify --backup /home/pvchubir/tatami_backups/error_pages_v1_0_0_YYYYMMDD_HHMMSS
 
-Verify هش تمام مقصدها، یکسان‌بودن دو نسخه CSS، رندر پنج قالب Django و manage.py check را کنترل می‌کند.
+Verify هش تمام مقصدها، یکسان‌بودن دو نسخه CSS، رندر شش قالب Django (شامل 403_csrf.html) و manage.py check را کنترل می‌کند.
 
 پس از موفقیت Verify، برنامه را Reload کنید:
 
