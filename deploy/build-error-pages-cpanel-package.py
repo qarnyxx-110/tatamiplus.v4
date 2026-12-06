@@ -194,14 +194,14 @@ Rollback ابتدا هش همه مقصدها را کنترل می‌کند. اگ
     with zipfile.ZipFile(ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted(OUT.rglob("*")):
             if path.is_file():
-                bundle.write(path, path.relative_to(OUT).as_posix())
+                bundle.write(path, (Path(PACKAGE_NAME) / path.relative_to(OUT)).as_posix())
 
     with zipfile.ZipFile(ARCHIVE) as bundle:
         bad = bundle.testzip()
         if bad:
             raise SystemExit(f"ZIP integrity failed: {bad}")
         names = set(bundle.namelist())
-        expected = set(checksum_files) | {"SHA256SUMS.txt"}
+        expected = {f"{PACKAGE_NAME}/{relative}" for relative in checksum_files} | {f"{PACKAGE_NAME}/SHA256SUMS.txt"}
         if names != expected:
             raise SystemExit(f"Archive file list mismatch. Missing={expected - names}, extra={names - expected}")
 
