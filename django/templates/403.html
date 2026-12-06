@@ -1,12 +1,8 @@
-{% extends 'base.html' %}
-
-{% block title %}دسترسی ممکن نیست | تاتامی پلاس{% endblock %}
-{% block content %}
-<div class="w">
-  <div class="tp-state tp-state--error" role="alert">
-    <b>شما به این صفحه دسترسی ندارید</b>
-    <p>{% if user.is_authenticated and user.role == 'student' %}این بخش فقط برای حساب‌های مربی است. حساب شما «{{ user.get_role_display }}» است.{% else %}برای دیدن این صفحه مجوز لازم را ندارید.{% endif %}</p>
-    <a class="btn o s" href="{% url 'account' %}">بازگشت به حساب کاربری</a>
-  </div>
-</div>
-{% endblock %}
+{% extends "errors/base.html" %}
+{% block title %}دسترسی مجاز نیست | تاتامی پلاس{% endblock %}
+{% block kicker %}ACCESS DENIED{% endblock %}
+{% block code %}۴۰۳{% endblock %}
+{% block heading %}این بخش فعلاً برای شما در دسترس نیست{% endblock %}
+{% block description %}مجوز لازم برای دیدن این بخش وجود ندارد. برای ادامه، با حساب مجاز وارد شوید یا به صفحهٔ اصلی برگردید.{% endblock %}
+{% block extra_action %}<a class="tp-error-action tp-error-action--secondary" href="/auth/login/">ورود به حساب</a>{% endblock %}
+{% block footnote %}دسترسی‌ها برای محافظت از حساب و اطلاعات شما هستند.{% endblock %}
