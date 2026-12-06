@@ -37,6 +37,7 @@ NEW_FILES = (
     ("templates/errors/base.html", TEMPLATE_ROOT / "errors/base.html"),
     ("templates/400.html", TEMPLATE_ROOT / "400.html"),
     ("templates/403.html", TEMPLATE_ROOT / "403.html"),
+    ("templates/403_csrf.html", TEMPLATE_ROOT / "403_csrf.html"),
     ("templates/404.html", TEMPLATE_ROOT / "404.html"),
     ("templates/500.html", TEMPLATE_ROOT / "500.html"),
     ("static/app/css/error-pages.css", APP_STATIC_ROOT / "css/error-pages.css"),
@@ -46,7 +47,7 @@ PWA_NAMES = tuple(PWA_BASELINES)
 PACKAGE_PAYLOAD_FILES = {
     "preview/error-component.js", "preview/error-pages.css",
     "templates/errors/base.html", "templates/400.html", "templates/403.html",
-    "templates/404.html", "templates/500.html",
+    "templates/403_csrf.html", "templates/404.html", "templates/500.html",
     "static/app/css/error-pages.css", "static/public/css/error-pages.css",
 }
 
@@ -254,7 +255,7 @@ def compile_payload_templates() -> None:
     code = (
         "from django.template import Engine; "
         f"e=Engine(dirs={[str(PAYLOAD_ROOT / 'templates')]!r}); "
-        "[e.get_template(n) for n in ('400.html','403.html','404.html','500.html')]; "
+        "[e.get_template(n) for n in ('400.html','403.html','403_csrf.html','404.html','500.html')]; "
         "print('ERROR_TEMPLATES_COMPILE_OK')"
     )
     result = subprocess.run(
@@ -273,7 +274,7 @@ def preflight() -> None:
     check_new_destinations_absent()
     compile_payload_templates()
     run_django_check()
-    print("PREFLIGHT PASSED: four PWA baselines, seven new destinations, isolated template compilation and Django checks. No live file modified.")
+    print("PREFLIGHT PASSED: four PWA baselines, eight new destinations, isolated template compilation and Django checks. No live file modified.")
 
 
 def atomic_write(path: Path, data: bytes, mode: int = 0o644) -> None:
@@ -387,10 +388,11 @@ def verify_installed(backup: Path, state: dict[str, Any] | None = None) -> None:
         raise InstallError("دو نسخهٔ CSS عمومی و برنامه یکسان نیستند.")
     code = (
         "from django.template.loader import get_template; "
-        "names=('errors/base.html','400.html','403.html','404.html','500.html'); "
+        "names=('errors/base.html','400.html','403.html','403_csrf.html','404.html','500.html'); "
         "rendered={n:get_template(n).render({}) for n in names}; "
         "assert '۴۰۰' in rendered['400.html'] and '۴۰۳' in rendered['403.html'] "
-        "and '۴۰۴' in rendered['404.html'] and '۵۰۰' in rendered['500.html']; "
+        "and '۴۰۳' in rendered['403_csrf.html'] and '۴۰۴' in rendered['404.html'] "
+        "and '۵۰۰' in rendered['500.html']; "
         "assert 'Traceback' not in rendered['500.html']; "
         "print('ERROR_TEMPLATES_RENDER_OK')"
     )
@@ -402,7 +404,7 @@ def verify_installed(backup: Path, state: dict[str, Any] | None = None) -> None:
     if result.returncode:
         raise InstallError("رندر قالب‌های نصب‌شده در Django ناموفق بود.")
     run_django_check()
-    print("VERIFY PASSED: installed hashes, matching CSS mirrors, five rendered Django error templates and manage.py check.")
+    print("VERIFY PASSED: installed hashes, matching CSS mirrors, six rendered Django error templates and manage.py check.")
 
 
 def rollback(backup: Path) -> None:
