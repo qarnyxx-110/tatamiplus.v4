@@ -7,6 +7,7 @@ name: Tatami Plus error pages contract
     paths:
       - "django/templates/400.html"
       - "django/templates/403.html"
+      - "django/templates/403_csrf.html"
       - "django/templates/404.html"
       - "django/templates/500.html"
       - "django/templates/errors/**"
@@ -83,9 +84,9 @@ jobs:
           from pathlib import Path
 
           engine = Engine(dirs=["django/templates"])
-          names = ("400.html", "403.html", "404.html", "500.html")
+          names = ("400.html", "403.html", "403_csrf.html", "404.html", "500.html")
           rendered = {name: engine.get_template(name).render(Context({})) for name in names}
-          expected = {"400.html": "۴۰۰", "403.html": "۴۰۳", "404.html": "۴۰۴", "500.html": "۵۰۰"}
+          expected = {"400.html": "۴۰۰", "403.html": "۴۰۳", "403_csrf.html": "۴۰۳", "404.html": "۴۰۴", "500.html": "۵۰۰"}
           for name, code in expected.items():
               assert code in rendered[name], f"Missing error code in {name}"
               assert "TATAMI PLUS" in rendered[name]
