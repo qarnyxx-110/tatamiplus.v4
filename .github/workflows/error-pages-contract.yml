@@ -1,0 +1,122 @@
+name: Tatami Plus error pages contract
+
+'on':
+  push:
+    branches:
+      - error-pages-redesign
+    paths:
+      - "django/templates/400.html"
+      - "django/templates/403.html"
+      - "django/templates/404.html"
+      - "django/templates/500.html"
+      - "django/templates/errors/**"
+      - "django/static/css/error-pages.css"
+      - "shared/src/css/error-pages.css"
+      - "shared/src/js/shared/components.js"
+      - "shared/build.js"
+      - "deploy/error-pages-cpanel-installer.py"
+      - "deploy/build-error-pages-cpanel-package.py"
+      - ".github/workflows/error-pages-contract.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "django/templates/400.html"
+      - "django/templates/403.html"
+      - "django/templates/404.html"
+      - "django/templates/500.html"
+      - "django/templates/errors/**"
+      - "django/static/css/error-pages.css"
+      - "shared/src/css/error-pages.css"
+      - "shared/src/js/shared/components.js"
+      - "shared/build.js"
+      - "deploy/error-pages-cpanel-installer.py"
+      - "deploy/build-error-pages-cpanel-package.py"
+      - ".github/workflows/error-pages-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated error-pages branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check shared/src/js/shared/components.js
+
+      - name: Build all public apps and Django static output
+        run: |
+          set -euo pipefail
+          node shared/build.js
+          git diff --exit-code -- django/static/css/tatami.css
+          test -s django/static/css/error-pages.css
+          for app in preview student coach club; do
+            test -s "shared/dist/$app/index.html"
+            grep -q 'tp-error-page' "shared/dist/$app/index.html"
+            grep -q 'data-error-code="404"' "shared/dist/$app/index.html"
+          done
+          echo "ERROR_PAGES_PUBLIC_BUILDS_OK"
+
+      - name: Compile and render independent Django error templates
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install Django
+          python - <<'PY'
+          from django.template import Engine
+          from pathlib import Path
+
+          engine = Engine(dirs=["django/templates"])
+          names = ("400.html", "403.html", "404.html", "500.html")
+          rendered = {name: engine.get_template(name).render({}) for name in names}
+          expected = {"400.html": "۴۰۰", "403.html": "۴۰۳", "404.html": "۴۰۴", "500.html": "۵۰۰"}
+          for name, code in expected.items():
+              assert code in rendered[name], f"Missing error code in {name}"
+              assert "TATAMI PLUS" in rendered[name]
+              assert "tp-error-page" in rendered[name]
+          base = Path("django/templates/errors/base.html").read_text(encoding="utf-8")
+          error_500 = rendered["500.html"]
+          assert "templates/base.html" not in base
+          assert "data-django-header" not in base
+          assert "/static/css/error-pages.css" in base
+          assert "Traceback" not in error_500
+          css = Path("django/static/css/error-pages.css").read_text(encoding="utf-8")
+          assert ".tp-error-page" in css
+          assert "prefers-reduced-motion:reduce" in css
+          assert css.count("{") == css.count("}")
+          print("DJANGO_ERROR_TEMPLATES_RENDER_OK")
+          PY
+
+      - name: Build cPanel installer and run package self-tests
+        run: |
+          set -euo pipefail
+          python deploy/build-error-pages-cpanel-package.py
+          cd TatamiPlus-Error-Pages-cPanel-v1.0.0
+          python install.py --check
+          python install.py --self-test
+
+      - name: Upload error-pages cPanel installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-error-pages-cpanel
+          path: |
+            TatamiPlus-Error-Pages-cPanel-v1.0.0.zip
+            TatamiPlus-Error-Pages-cPanel-v1.0.0.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
