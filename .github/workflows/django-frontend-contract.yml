@@ -5,15 +5,11 @@ name: Django frontend checks and cPanel handoff
     branches:
       - main
       - "feat/**"
-      - "error-pages-redesign"
     paths:
       - "django/templates/**"
       - "django/static/**"
       - "django/backend-patches/**"
       - "shared/build.js"
-      - "shared/src/js/shared/components.js"
-      - "deploy/error-pages-cpanel-installer.py"
-      - "deploy/build-error-pages-cpanel-package.py"
       - "shared/src/css/**"
       - "shared/src/js/shared/django-route-bridge.js"
       - "shared/src/js/shared/auth.js"
@@ -42,9 +38,6 @@ name: Django frontend checks and cPanel handoff
       - "django/static/**"
       - "django/backend-patches/**"
       - "shared/build.js"
-      - "shared/src/js/shared/components.js"
-      - "deploy/error-pages-cpanel-installer.py"
-      - "deploy/build-error-pages-cpanel-package.py"
       - "shared/src/css/**"
       - "shared/src/js/shared/django-route-bridge.js"
       - "shared/src/js/shared/auth.js"
@@ -91,7 +84,6 @@ jobs:
           node --check django/static/js/home-restored.js
           node --check django/static/js/reference-store.js
           node --check django/static/js/tatami-admin-navigation.js
-          node --check shared/src/js/shared/components.js
           node --check shared/src/js/shared/django-route-bridge.js
           node --check shared/src/js/shared/views-specialist-services.js
           node --check shared/src/js/shared/views-online-coach.js
@@ -386,19 +378,6 @@ jobs:
           service_view = Path("shared/src/js/shared/views-specialist-services.js").read_text(encoding="utf-8")
           assert "shared/views-specialist-services" in service_build
           assert all(label in service_view for label in ("مربیان تغذیه", "کلینیک‌های ورزشی", "روان‌شناسی ورزشی"))
-          error_base = Path("django/templates/errors/base.html").read_text(encoding="utf-8")
-          error_400 = Path("django/templates/400.html").read_text(encoding="utf-8")
-          error_403 = Path("django/templates/403.html").read_text(encoding="utf-8")
-          error_404 = Path("django/templates/404.html").read_text(encoding="utf-8")
-          error_500 = Path("django/templates/500.html").read_text(encoding="utf-8")
-          error_css = Path("shared/src/css/error-pages.css").read_text(encoding="utf-8")
-          assert "templates/base.html" not in error_base and "data-django-header" not in error_base
-          assert "/static/css/error-pages.css" in error_base
-          assert all(code in template for code, template in (("۴۰۰", error_400), ("۴۰۳", error_403), ("۴۰۴", error_404), ("۵۰۰", error_500)))
-          assert "Traceback" not in error_500 and "DEBUG" not in error_500
-          assert ".tp-error-page" in error_css and "prefers-reduced-motion:reduce" in error_css
-          assert "const tpErrorEscape=" in Path("shared/src/js/shared/components.js").read_text(encoding="utf-8")
-          assert "function nfp" not in error_base
           print("DJANGO_FRONTEND_ROUTE_CONTRACT_OK")
           PY
 
@@ -432,7 +411,7 @@ jobs:
       - name: Compile templates and resolve required static assets
         working-directory: backend
         run: |
-          python manage.py shell -c "from django.template.loader import get_template; from django.contrib.staticfiles.finders import find; names=('base.html','errors/base.html','400.html','403.html','404.html','500.html','layouts/auth.html','components/auth_aside.html','components/store_product_card.html','admin/base_site.html','admin/index.html','gyms/directory.html','gyms/detail.html','gyms/panel.html','gyms/create.html','blog/post_list.html','blog/post_detail.html','pages/home.html','pages/account.html','store/product_list.html','store/product_detail.html','store/cart_detail.html','coaches/directory.html','coaches/profile_detail.html','coaches/join.html','coaches/join_enter.html','coaches/coach_students.html','club/course_list.html','club/course_detail.html','club/coach/episode_form.html','gems/history.html','accounts/login.html','accounts/otp_verify.html','accounts/complete_profile.html','accounts/password_reset.html','accounts/password_reset_confirm.html','accounts/set_password.html','coaches/join_enter.html','orders/mock_gateway.html','orders/address.html','orders/review.html','orders/payment_result.html','orders/order_list.html','orders/order_detail.html','includes/form_fields.html'); [get_template(name) for name in names]; assets=('css/tatami.css','css/error-pages.css','css/tatami-admin.css','css/backend-templates.css','css/module-pages.css','css/home-restored.css','css/reference-store.css','js/tatami.js','js/module-pages.js','js/home-restored.js','js/reference-store.js','css/tatami-admin-ux.css','css/tatami-admin-polish.css','css/tatami-admin-navigation.css','css/tatami-admin-workspace.css','css/tatami-admin-navigation-text.css','js/tatami-admin-navigation.js','data/reference-store-catalog.json'); assert all(find(name) for name in assets); print('DJANGO_TEMPLATE_AND_STATIC_CHECK_OK')"
+          python manage.py shell -c "from django.template.loader import get_template; from django.contrib.staticfiles.finders import find; names=('base.html','layouts/auth.html','components/auth_aside.html','components/store_product_card.html','admin/base_site.html','admin/index.html','gyms/directory.html','gyms/detail.html','gyms/panel.html','gyms/create.html','blog/post_list.html','blog/post_detail.html','pages/home.html','pages/account.html','store/product_list.html','store/product_detail.html','store/cart_detail.html','coaches/directory.html','coaches/profile_detail.html','coaches/join.html','coaches/join_enter.html','coaches/coach_students.html','club/course_list.html','club/course_detail.html','club/coach/episode_form.html','gems/history.html','accounts/login.html','accounts/otp_verify.html','accounts/complete_profile.html','accounts/password_reset.html','accounts/password_reset_confirm.html','accounts/set_password.html','coaches/join_enter.html','orders/mock_gateway.html','orders/address.html','orders/review.html','orders/payment_result.html','orders/order_list.html','orders/order_detail.html','includes/form_fields.html'); [get_template(name) for name in names]; assets=('css/tatami.css','css/tatami-admin.css','css/backend-templates.css','css/module-pages.css','css/home-restored.css','css/reference-store.css','js/tatami.js','js/module-pages.js','js/home-restored.js','js/reference-store.js','css/tatami-admin-ux.css','css/tatami-admin-polish.css','css/tatami-admin-navigation.css','css/tatami-admin-workspace.css','css/tatami-admin-navigation-text.css','js/tatami-admin-navigation.js','data/reference-store-catalog.json'); assert all(find(name) for name in assets); print('DJANGO_TEMPLATE_AND_STATIC_CHECK_OK')"
 
       - name: Run backend tests with proposed frontend
         working-directory: backend
@@ -650,19 +629,6 @@ jobs:
               f"files={len(names)} | bytes={archive.stat().st_size}"
           )
           PY
-
-      - name: Build error-pages cPanel installer
-        run: python deploy/build-error-pages-cpanel-package.py
-
-      - name: Upload error-pages cPanel installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: tatami-error-pages-cpanel
-          path: |
-            TatamiPlus-Error-Pages-cPanel-v1.0.0.zip
-            TatamiPlus-Error-Pages-cPanel-v1.0.0.zip.sha256
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Upload backend product-catalog handoff
         uses: actions/upload-artifact@v4
