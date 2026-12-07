@@ -1165,7 +1165,18 @@
         return;
       }
       const finalUrl = new URL(request.responseURL || action.href, action.href);
-      if (finalUrl.origin !== location.origin || !isAllowedDjangoUrl(finalUrl)) {
+      if (finalUrl.origin !== location.origin) {
+        showInlineFailure('سرور درخواست را به نشانی پشتیبانی‌نشده هدایت کرد. صفحه را تازه کنید.');
+        return;
+      }
+      // A successful POST (notably logout) may redirect to the public Preview shell.
+      // It is not an embedded Django page: reload the shell to refresh its session state.
+      if (finalUrl.pathname === '/' || /^\/preview\/?$/.test(finalUrl.pathname)) {
+        releaseControls(true);
+        window.location.assign(finalUrl.href);
+        return;
+      }
+      if (!isAllowedDjangoUrl(finalUrl)) {
         showInlineFailure('سرور درخواست را به نشانی پشتیبانی‌نشده هدایت کرد. صفحه را تازه کنید.');
         return;
       }
