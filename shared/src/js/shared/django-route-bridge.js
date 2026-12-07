@@ -1169,9 +1169,12 @@
         showInlineFailure('سرور درخواست را به نشانی پشتیبانی‌نشده هدایت کرد. صفحه را تازه کنید.');
         return;
       }
-      // A successful POST (notably logout) may redirect to the public Preview shell.
-      // It is not an embedded Django page: reload the shell to refresh its session state.
-      if (finalUrl.pathname === '/' || /^\/preview\/?$/.test(finalUrl.pathname)) {
+      // Logout is shared by student, coach and gym accounts. Only its successful
+      // same-origin redirect to the public Preview shell should trigger a full reload.
+      const isLogoutAction = action.pathname.replace(/\/+$/, '') === '/accounts/logout';
+      const isSuccessfulResponse = request.status >= 200 && request.status < 400;
+      const isPreviewShell = finalUrl.pathname === '/' || /^\/preview\/?$/.test(finalUrl.pathname);
+      if (isLogoutAction && isSuccessfulResponse && isPreviewShell) {
         releaseControls(true);
         window.location.assign(finalUrl.href);
         return;
