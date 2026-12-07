@@ -98,3 +98,7 @@
 .tp-technique-card:hover .tp-technique-visual img { transform:scale(1.035); filter:saturate(1.12); }
 .tp-technique-visual-label { z-index:1; border-color:rgba(126,165,255,.4); background:rgba(10,10,11,.68); color:#f5f7fa; }
 @media(prefers-reduced-motion:reduce) { .tp-home-live-feed.is-blog .tp-home-blog-list>a,.tp-technique-visual img { transition:none; } .tp-home-live-feed.is-blog .tp-home-blog-list>a:hover,.tp-technique-card:hover .tp-technique-visual img { transform:none; } }
+
+/* Keep image-source and license links legible inside the technique photo credit. */
+.tp-technique-visual-label a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.tp-technique-visual-label a:hover { color: var(--tp-color-brand-light); }
