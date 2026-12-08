@@ -14,7 +14,7 @@ const STORE=JSON.parse(R('data/store-products.json'));
 const DATA={coaches:JSON.parse(R('data/coaches.json')),coachDirectory:JSON.parse(R('data/coach-directory.json')),sponsors:JSON.parse(R('data/sponsors.json')),tpd:JSON.parse(R('data/tatamipedia.json'))};delete DATA.tpd._note;
 const TOK=JSON.parse(R('design/tokens.json'));delete TOK._comment;
 const tokensCss=()=>':root{'+Object.entries(TOK).flatMap(([g,o])=>Object.entries(o).map(([k,v])=>`--tp-${g}-${k}:${String(v).replace(/\{([a-z]+)\.([^}]+)\}/g,(m,a,c)=>`var(--tp-${a}-${c})`)}`)).join(';')+'}';
-const hiddenRoutes=process.env.TP_SHOW_PAUSED_SECTIONS==='1'?[]:['courses','videos','video','episode','tournaments','tournament'];
+const hiddenRoutes=process.env.TP_SHOW_PAUSED_SECTIONS==='1'?[]:['videos','video','episode','tournaments','tournament'];
 const APPS={
  preview:{fixed:false,deny:['design-system','role'],nav:[['','خانه'],['store','فروشگاه'],['courses','باشگاه مجازی'],['tournaments','تورنمنت‌ها'],['coaches','مربیان'],['gyms','باشگاه‌ها'],['blog','وبلاگ'],['sponsors','حامیان تاتامی پلاس'],['search','جستجو'],['gems','جم']]},
  student:{fixed:true,role:'student',home:'',deny:['role','my-profile','design-system','checkout'],name:'Tatami Plus Student',short:'Tatami Student',desc:'تاتامی پلاس برای هنرجویان جودو',start:'./',
