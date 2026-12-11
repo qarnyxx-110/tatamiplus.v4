@@ -1165,7 +1165,21 @@
         return;
       }
       const finalUrl = new URL(request.responseURL || action.href, action.href);
-      if (finalUrl.origin !== location.origin || !isAllowedDjangoUrl(finalUrl)) {
+      if (finalUrl.origin !== location.origin) {
+        showInlineFailure('سرور درخواست را به نشانی پشتیبانی‌نشده هدایت کرد. صفحه را تازه کنید.');
+        return;
+      }
+      // Logout is shared by student, coach and gym accounts. Only its successful
+      // same-origin redirect to the public Preview shell should trigger a full reload.
+      const isLogoutAction = action.pathname.replace(/\/+$/, '') === '/accounts/logout';
+      const isSuccessfulResponse = request.status >= 200 && request.status < 400;
+      const isPreviewShell = finalUrl.pathname === '/' || /^\/preview\/?$/.test(finalUrl.pathname);
+      if (isLogoutAction && isSuccessfulResponse && isPreviewShell) {
+        releaseControls(true);
+        window.location.assign(finalUrl.href);
+        return;
+      }
+      if (!isAllowedDjangoUrl(finalUrl)) {
         showInlineFailure('سرور درخواست را به نشانی پشتیبانی‌نشده هدایت کرد. صفحه را تازه کنید.');
         return;
       }
