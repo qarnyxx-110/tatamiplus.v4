@@ -15,6 +15,8 @@
   {% url 'store:product_list' as home_store_url %}
   {% include "pages/home/partials/live_feed.html" with eyebrow="EQUIPMENT STORE" heading_id="home-store-title" heading="فروشگاه تجهیزات جودو" copy="محصولات فعال فروشگاه را همراه با قیمت و موجودی ثبت‌شده ببینید." source_url=home_store_url selector=".tp-product-grid > .tp-product-card" layout="products" empty_title="محصول فعال و دارای موجودی برای نمایش وجود ندارد" empty_copy="کالاها پس از ثبت و فعال‌شدن در فروشگاه نمایش داده می‌شوند." action_label="ورود به فروشگاه" %}
   {% include "pages/home/partials/techniques.html" %}
+  {% url 'club:course_list' as home_courses_url %}
+  {% include "pages/home/partials/live_feed.html" with eyebrow="LEARN & PRACTICE" heading_id="home-courses-title" heading="باشگاه مجازی" copy="آخرین دوره‌های منتشرشده را از باشگاه مجازی ببینید و وارد صفحهٔ هر دوره شوید." source_url=home_courses_url selector=".tp-course-grid > .tp-course-card" layout="courses" empty_title="هنوز دورهٔ منتشرشده‌ای وجود ندارد" empty_copy="پس از ثبت و انتشار دوره توسط مربی، دورهٔ واقعی در این بخش نمایش داده می‌شود." action_label="مشاهده دوره‌های منتشرشده" %}
   {% include "pages/home/partials/cta.html" %}
 </main>
 {% endblock %}
