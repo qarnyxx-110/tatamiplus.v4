@@ -1,0 +1,159 @@
+{% extends 'admin/base_site.html' %}
+{% load i18n %}
+{% load store_format %}
+{% load jformat %}
+{% load persian %}
+
+{% block content %}
+<div id="content-main" class="tp-admin-transfer-review">
+  <h1>بررسی رسید سفارش {{ submission.transfer.order.number }}</h1>
+  <div class="module">
+    <h2>خلاصهٔ پرداخت</h2>
+    <table><tbody>
+      <tr><th>مبلغ سفارش</th><td><strong>{{ submission.transfer.payment.amount|price_fa }} تومان</strong></td></tr>
+      <tr><th>وضعیت سفارش</th><td>{{ submission.transfer.order.get_status_display }}</td></tr>
+      <tr><th>وضعیت پرداخت</th><td>{{ submission.transfer.payment.get_status_display }}</td></tr>
+      <tr><th>حساب مقصد</th><td>{{ submission.transfer.bank_name }}، {{ submission.transfer.account_holder }}</td></tr>
+      <tr><th>شماره کارت مقصد</th><td><bdi dir="ltr">{{ submission.transfer.card_number }}</bdi></td></tr>
+      <tr><th>شماره شبا</th><td><bdi dir="ltr">{{ submission.transfer.iban }}</bdi></td></tr>
+      <tr><th>نام واریزکننده</th><td>{{ submission.payer_name|default:'—' }}</td></tr>
+      <tr><th>کد پیگیری بانکی</th><td><bdi dir="ltr">{{ submission.tracking_code|default:'—' }}</bdi></td></tr>
+      <tr><th>مشتری</th><td>{{ submission.transfer.order.user }}</td></tr>
+      <tr><th>زمان ثبت سفارش</th><td>{{ submission.transfer.order.created_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</td></tr>
+      <tr><th>زمان ارسال رسید</th><td>{{ submission.submitted_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</td></tr>
+      <tr><th>مهلت پرداخت</th><td>{{ submission.transfer.expires_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</td></tr>
+      <tr><th>وضعیت رسید</th><td>{{ submission.get_status_display }}</td></tr>
+      <tr><th>نوع ارسال</th><td>{% if submission.is_late %}دیرهنگام؛ نیازمند تطبیق دستی گردش حساب{% else %}در مهلت مجاز{% endif %}</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="module">
+    <h2>اقلام سفارش</h2>
+    <table>
+      <thead><tr><th>محصول</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead>
+      <tbody>{% for item in submission.transfer.order.items.all %}
+        <tr><td>{{ item.product_name }}{% if item.size %}، {{ item.size }}{% endif %}{% if item.color %}، {{ item.color }}{% endif %}</td><td>{{ item.quantity|price_fa }}</td><td>{{ item.unit_price|price_fa }} تومان</td><td>{{ item.subtotal|price_fa }} تومان</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+
+  <div class="module">
+    <h2>تصویر رسید ارسالی</h2>
+    <p><a href="{{ receipt_url }}" target="_blank" rel="noopener noreferrer">باز کردن تصویر خصوصی در پنجرهٔ جدید</a></p>
+    <img src="{{ receipt_url }}" alt="تصویر رسید پرداخت سفارش {{ submission.transfer.order.number }}" loading="lazy" decoding="async" style="display:block;max-width:100%;height:auto;max-height:70vh;object-fit:contain">
+  </div>
+
+  {% if submission.status == 'pending' or submission.status == 'late_submitted' %}
+    <div class="module">
+      <p><strong>{% if submission.is_late %}این رسید دیرهنگام است و فقط پس از تطبیق مستقیم گردش حساب قابل تأیید خواهد بود.{% else %}پیش از هر تصمیم، واریز واقعی را در گردش حساب مقصد بررسی کنید.{% endif %}</strong></p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+          <label for="id_approve_note">یادداشت تأیید</label>
+          <textarea id="id_approve_note" name="review_note" rows="3" maxlength="500" style="width:100%" {% if submission.is_late %}required minlength="5"{% endif %}></textarea>
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="confirm_bank_check" value="yes" required> تأیید می‌کنم مبلغ و مشخصات واریز را مستقیماً در گردش حساب مقصد بررسی کرده‌ام.</label>
+        </div>
+        <div class="submit-row"><button type="submit" name="action" value="approve" class="default" data-confirm="آیا واریز واقعی را در گردش حساب مقصد بررسی کرده‌اید؟">تأیید دریافت وجه</button></div>
+      </form>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+          <label for="id_reject_note">دلیل رد رسید</label>
+          <textarea id="id_reject_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea>
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="confirm_bank_check" value="yes" required> تأیید می‌کنم گردش حساب مقصد را بررسی کرده‌ام و واریز متناظر دریافت نشده است.</label>
+        </div>
+        <div class="submit-row"><button type="submit" name="action" value="{% if submission.is_late %}reject_late{% else %}reject{% endif %}" data-confirm="آیا از رد رسید پس از بررسی گردش حساب مطمئن هستید؟">رد رسید</button></div>
+      </form>
+      <p class="help">تصویر رسید به‌تنهایی اثبات دریافت وجه نیست. تأیید این صفحه فقط پس از تطبیق واقعی با گردش حساب مجاز است.</p>
+    </div>
+  {% elif submission.status == 'rejected' and submission.transfer.status == 'expired' %}
+    <div class="module">
+      <p><strong>رسید رد شده و مهلت پرداخت پایان یافته است.</strong></p>
+      <p>بستن سفارش فقط زمانی مجاز است که گردش حساب مقصد بررسی شده و هیچ واریز متناظری دریافت نشده باشد. در صورت تردید، پرونده را به رسیدگی دستی ارجاع دهید.</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row"><label for="id_close_unpaid_note">دلیل بستن سفارش</label><textarea id="id_close_unpaid_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+        <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> تأیید می‌کنم گردش حساب مقصد را بررسی کرده‌ام و هیچ وجهی دریافت نشده است.</label></div>
+        <div class="submit-row"><button type="submit" name="action" value="close_unpaid" data-confirm="سفارش بسته و اقلام آن به سبد مشتری بازمی‌گردد. آیا نبود واریز را در گردش حساب تأیید کرده‌اید؟">بستن سفارش به‌عنوان پرداخت‌نشده</button></div>
+      </form>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row"><label for="id_escalation_note">توضیح ارجاع</label><textarea id="id_escalation_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+        <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> تأیید می‌کنم گردش حساب بررسی شده اما وضعیت واریز نیازمند رسیدگی بیشتر است.</label></div>
+        <div class="submit-row"><button type="submit" name="action" value="escalate_expired">ارجاع به رسیدگی دستی</button></div>
+      </form>
+    </div>
+  {% elif submission.status == 'needs_resolution' %}
+    <div class="module">
+      <p><strong>این پرونده نیازمند رسیدگی دستی است.</strong> سفارش هنوز پرداخت‌شده نیست و موجودی در این مرحله کسر نشده است.</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row"><label for="id_restock_note">یادداشت تلاش مجدد</label><textarea id="id_restock_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+        <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> دریافت وجه را در گردش حساب بررسی کرده‌ام و موجودی کافی برای تکمیل سفارش وجود دارد.</label></div>
+        <div class="submit-row"><button type="submit" name="action" value="retry_restock" class="default" data-confirm="آیا دریافت وجه و موجودی کافی را بررسی کرده‌اید؟">تکمیل سفارش پس از کنترل موجودی</button></div>
+      </form>
+      {% if submission.is_late %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-row"><label for="id_late_reject_note">دلیل رد مدرک دیرهنگام</label><textarea id="id_late_reject_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+          <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> گردش حساب مقصد را بررسی کرده‌ام و واریز متناظر دریافت نشده است.</label></div>
+          <div class="submit-row"><button type="submit" name="action" value="reject_late" data-confirm="آیا از رد مدرک دیرهنگام پس از بررسی گردش حساب مطمئن هستید؟">رد مدرک دیرهنگام</button></div>
+        </form>
+      {% endif %}
+      {% if can_close_unpaid_after_escalation %}
+        <hr>
+        <p><strong>بستن پس از رسیدگی دستی:</strong> فقط وقتی ادامه دهید که گردش حساب مقصد دوباره بررسی شده و هیچ واریز متناظری دریافت نشده باشد.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-row"><label for="id_close_escalated_note">دلیل بستن پرونده</label><textarea id="id_close_escalated_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+          <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> پس از رسیدگی دستی، نبود واریز متناظر را دوباره در گردش حساب مقصد تأیید می‌کنم.</label></div>
+          <div class="submit-row"><button type="submit" name="action" value="close_unpaid" data-confirm="سفارش بسته و اقلام به سبد مشتری بازمی‌گردد. آیا نبود واریز را دوباره بررسی کرده‌اید؟">بستن سفارش به‌عنوان پرداخت‌نشده</button></div>
+        </form>
+      {% endif %}
+      {% if can_refund_manual_transfer %}
+        <hr>
+        <p><strong>ثبت بازپرداخت:</strong> فقط پس از انجام واقعی بازپرداخت خارج از سایت، عملیات زیر را اجرا کنید. این سامانه انتقال وجه بانکی انجام نمی‌دهد.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-row"><label for="id_refund_note">شماره پیگیری یا شرح بازپرداخت انجام‌شده</label><textarea id="id_refund_note" name="review_note" rows="3" maxlength="500" minlength="5" required style="width:100%"></textarea></div>
+          <div class="form-row"><label><input type="checkbox" name="confirm_bank_check" value="yes" required> تأیید می‌کنم اصل وجه واریزی را در گردش حساب مقصد دریافت کرده‌ام و با مبلغ سفارش تطبیق داده‌ام.</label></div>
+          <div class="form-row"><label><input type="checkbox" name="confirm_refund" value="yes" required> تأیید می‌کنم وجه واقعاً به پرداخت‌کننده بازگردانده شده است.</label></div>
+          <div class="submit-row"><button type="submit" name="action" value="record_refund" data-confirm="این عملیات فقط بازپرداخت انجام‌شده را ثبت می‌کند و وجهی منتقل نمی‌کند. تأیید می‌کنید؟">ثبت بازپرداخت انجام‌شده</button></div>
+        </form>
+      {% endif %}
+    </div>
+  {% elif submission.status == 'closed_unpaid' %}
+    <div class="module"><p><strong>این سفارش پس از بررسی گردش حساب به‌عنوان پرداخت‌نشده بسته شده است.</strong></p></div>
+  {% else %}
+    <div class="module">
+      <p>این رسید قبلاً بررسی شده و امکان تغییر مستقیم آن وجود ندارد.</p>
+      {% if submission.review_note %}<p><strong>یادداشت:</strong> {{ submission.review_note }}</p>{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="module">
+    <h2>تاریخچهٔ عملیات</h2>
+    {% if audit_events %}
+      <table><thead><tr><th>زمان</th><th>عملیات</th><th>عامل</th><th>توضیح</th></tr></thead><tbody>
+        {% for event in audit_events %}
+          <tr><td>{{ event.created_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</td><td>{{ event.get_action_display }}</td><td>{{ event.actor|default:'—' }}</td><td>{{ event.note|default:'—' }}</td></tr>
+        {% endfor %}
+      </tbody></table>
+    {% else %}<p>هنوز رویدادی ثبت نشده است.</p>{% endif %}
+  </div>
+  <p><a href="{% url 'admin:orders_transferreceiptsubmission_changelist' %}">بازگشت به فهرست رسیدها</a></p>
+</div>
+<script>
+(() => {
+  document.querySelectorAll('[data-confirm]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      if (!window.confirm(button.dataset.confirm || 'آیا از انجام این عملیات مطمئن هستید؟')) event.preventDefault();
+    });
+  });
+})();
+</script>
+{% endblock %}

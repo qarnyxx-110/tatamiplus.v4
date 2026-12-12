@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}آزمون: {{ quiz.title }} | تاتامی پلاس{% endblock %}
+{% block description %}در حال پاسخ‌گویی به آزمون {{ quiz.title }} در تاتامی پلاس.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/quiz-frontend.css?v=20261202-quiz-ui-v1-1">{% endblock %}
+{% block content %}
+<main class="page-main tp-quiz-page tp-quiz-take" data-quiz-take>
+  <nav class="tpq-breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'quiz:list' %}">آزمون‌ها</a><span aria-hidden="true">/</span><span aria-current="page">در حال آزمون</span></nav>
+
+  <header class="tpq-take-header">
+    <div><p class="tpq-eyebrow"><span class="tpq-live-dot" aria-hidden="true"></span> جلسهٔ آزمون فعال</p><h1>{{ quiz.title }}</h1><p class="tpq-take-subtitle">{{ questions|length|persian_digits }} سؤال <span aria-hidden="true">·</span> حدنصاب قبولی {{ attempt.pass_score_snapshot|persian_digits }}٪</p></div>
+    <div class="tpq-take-status"><span>وضعیت تلاش</span><strong>در حال انجام</strong></div>
+  </header>
+
+  <div class="tpq-take-progress" aria-label="پیشرفت پاسخ‌گویی">
+    <div class="tpq-progress-copy"><span>پیشرفت پاسخ‌ها</span><strong><span data-quiz-answered>۰</span> از {{ questions|length|persian_digits }} پاسخ</strong></div>
+    <progress class="tpq-progress-bar" data-quiz-progress max="{{ questions|length }}" value="0">0%</progress>
+  </div>
+
+  <form class="tpq-take-layout" id="tpq-attempt-form" method="post" action="{% url 'quiz:submit' quiz.slug %}" data-quiz-form>
+    {% csrf_token %}
+    <div class="tpq-question-column">
+      <div class="tpq-form-intro"><span class="tpq-form-intro-icon" aria-hidden="true">✦</span><p>گزینهٔ مناسب هر سؤال را انتخاب کنید. پاسخ‌های ثبت‌نشده نادرست محاسبه می‌شوند.</p></div>
+
+      {% for question in questions %}
+        <fieldset class="tpq-question" id="tpq-question-{{ question.pk }}" data-quiz-question>
+          <legend><span class="tpq-question-number">سؤال {{ forloop.counter|persian_digits }} <i aria-hidden="true"></i></span><span class="tpq-question-text">{{ question.text|linebreaksbr }}</span></legend>
+          <div class="tpq-choices">
+            {% for choice in question.choices.all %}
+              <label class="tpq-choice" for="tpq-answer-{{ question.pk }}-{{ choice.pk }}">
+                <input id="tpq-answer-{{ question.pk }}-{{ choice.pk }}" type="radio" name="answer_{{ question.pk }}" value="{{ choice.pk }}">
+                <span class="tpq-choice-indicator" aria-hidden="true"></span>
+                <span class="tpq-choice-text">{{ choice.text|linebreaksbr }}</span>
+                <span class="tpq-choice-check" aria-hidden="true">✓</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+
+      <section class="tpq-submit-panel" aria-labelledby="tpq-submit-title">
+        <div><p class="tpq-section-kicker">آخرین مرحله</p><h2 id="tpq-submit-title">پاسخ‌ها آمادهٔ ثبت هستند؟</h2><p>بعد از ثبت نهایی، امکان تغییر پاسخ‌های این تلاش وجود ندارد.</p><span class="tpq-submit-note" data-quiz-submit-note>پیش از ارسال، پاسخ‌های خود را یک بار مرور کنید.</span></div>
+        <button class="tpq-button tpq-button-primary" type="submit">ثبت نهایی و مشاهدهٔ نتیجه <span aria-hidden="true">←</span></button>
+      </section>
+    </div>
+
+    <aside class="tpq-take-sidebar" aria-label="اطلاعات و راهنمای آزمون">
+      <section class="tpq-side-card tpq-timer-card">
+        <div class="tpq-side-card-head"><span>زمان باقی‌مانده</span><span class="tpq-timer-symbol" aria-hidden="true">◷</span></div>
+        {% if deadline %}
+          <output class="tpq-timer" data-quiz-timer data-deadline="{{ deadline|date:'c' }}">--:--</output>
+          <p class="tpq-timer-caption" data-quiz-time-note>شمارش تقریبی تا مهلت ثبت‌شده؛ اعتبار نهایی با سرور بررسی می‌شود.</p>
+          <noscript><p class="tpq-timer-caption">مهلت ثبت پاسخ تا {{ deadline|jformat:'%Y/%m/%d - %H:%M'|persian_digits }} است؛ اعتبار نهایی در سرور بررسی می‌شود.</p></noscript>
+        {% else %}
+          <strong class="tpq-timer tpq-timer-unlimited">بدون محدودیت</strong>
+          <p class="tpq-timer-caption">برای پاسخ‌گویی محدودیت زمانی تعیین نشده است.</p>
+        {% endif %}
+      </section>
+
+      <section class="tpq-side-card tpq-answer-card">
+        <div class="tpq-side-card-head"><span>وضعیت پاسخ‌ها</span><span class="tpq-answer-count" data-quiz-answered-badge>۰ / {{ questions|length|persian_digits }}</span></div>
+        <div class="tpq-question-map" aria-label="رفتن به سؤال">
+          {% for question in questions %}<a href="#tpq-question-{{ question.pk }}" data-quiz-question-link aria-label="رفتن به سؤال {{ forloop.counter|persian_digits }}">{{ forloop.counter|persian_digits }}</a>{% endfor %}
+        </div>
+        <p class="tpq-map-caption">با انتخاب هر گزینه، وضعیت آن سؤال در این بخش مشخص می‌شود.</p>
+      </section>
+
+      <section class="tpq-side-card tpq-rules-card">
+        <strong>یادآوری</strong>
+        <ul><li>هر سؤال یک پاسخ انتخابی دارد.</li><li>پاسخ‌های انتخاب‌نشده نادرست محاسبه می‌شوند.</li><li>ثبت نهایی، این تلاش را به پایان می‌رساند.</li></ul>
+      </section>
+    </aside>
+  </form>
+
+  <dialog class="tpq-confirm-dialog" data-quiz-confirm-dialog aria-labelledby="tpq-confirm-title" aria-describedby="tpq-confirm-message">
+    <div class="tpq-confirm-card">
+      <span class="tpq-confirm-mark" aria-hidden="true">!</span>
+      <p class="tpq-section-kicker">پیش از پایان تلاش</p>
+      <h2 id="tpq-confirm-title">ثبت نهایی پاسخ‌ها</h2>
+      <p id="tpq-confirm-message" data-quiz-confirm-message>پس از ثبت نهایی، امکان تغییر پاسخ‌های این تلاش وجود ندارد.</p>
+      <div class="tpq-confirm-actions">
+        <button class="tpq-button tpq-button-secondary" type="button" data-quiz-confirm-cancel>بازگشت به آزمون</button>
+        <button class="tpq-button tpq-button-primary" type="button" data-quiz-confirm-submit>ثبت نهایی</button>
+      </div>
+    </div>
+  </dialog>
+
+  <p class="tpq-privacy-note">پاسخ صحیح پیش از پایان آزمون نمایش داده نمی‌شود. زمان و اعتبار ارسال در سمت سرور بررسی می‌شود.</p>
+</main>
+{% endblock %}
+{% block extra_scripts %}<script src="/static/js/quiz-frontend.js?v=20261203-quiz-submit-fix-v2" defer></script>{% endblock %}

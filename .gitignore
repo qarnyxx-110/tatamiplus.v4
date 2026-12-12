@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+staticfiles/
+private_uploads/
+media/
+AGENTS.md
+opencode.json
+.env.cpanel.local
+*.log
+tmp/*
+!tmp/.gitkeep
+!tmp/restart.txt
+logs/*
+!logs/.gitkeep

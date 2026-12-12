@@ -1,0 +1,7 @@
+<nav class="tp-dashboard__nav tp-dashboard__nav--coach" aria-label="ناوبری مرکز مربیگری">
+  <a href="{% url 'account' %}" {% if active == 'overview' %}aria-current="page"{% endif %}>نمای کلی</a>
+  <a href="{% url 'coach_panel:course_list' %}" {% if active == 'courses' %}aria-current="page"{% endif %}>دوره‌های من</a>
+  <a href="{% url 'coach_students:list' %}" {% if active == 'students' %}aria-current="page"{% endif %}>هنرجویان و دعوت‌ها</a>
+  <a href="{% url 'coaches:portfolio' %}" {% if active == 'portfolio' %}aria-current="page"{% endif %}>پروفایل مربی</a>
+  <a href="{% url 'coaches:application_status' %}" {% if active == 'status' %}aria-current="page"{% endif %}>وضعیت پرونده</a>
+</nav>

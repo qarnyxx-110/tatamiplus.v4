@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+
+{% block title %}باشگاه‌های فیزیکی | تاتامی پلاس{% endblock %}
+{% block description %}فهرست باشگاه‌های فیزیکی فعال تاتامی پلاس، اطلاعات تماس، نشانی و موقعیت مکانی.{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="{% static 'css/gyms.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="w tp-gyms-page tp-gym-directory" data-gym-directory>
+  <header class="tp-gyms-heading">
+    <div>
+      <p class="tp-gyms-eyebrow">TATAMI PLUS · PHYSICAL CLUBS</p>
+      <h1>باشگاه‌های فیزیکی</h1>
+      <p class="tp-gyms-lead">در این فهرست فقط باشگاه‌هایی نمایش داده می‌شوند که وضعیت آن‌ها در سامانه فعال شده است. برای اطلاعات تماس، ساعات کاری و موقعیت هر باشگاه وارد صفحهٔ جزئیات شوید.</p>
+    </div>
+    <div class="tp-gyms-heading-actions">
+      {% if user.is_authenticated and user.role == 'gym' %}
+        <a class="btn" href="{% url 'gyms:panel' %}">پنل باشگاه من</a>
+      {% elif not user.is_authenticated %}
+        <a class="btn o" href="{% url 'phone_auth:sms_login' %}?role=gym">ورود یا ساخت حساب باشگاه</a>
+        <small class="tp-gym-muted">ثبت‌نام جدید با نقش باشگاه آغاز می‌شود. برای حساب موجود با پروفایل ناقص، نقش طبق فرم تکمیل پروفایل تعیین می‌شود. ارسال کد به فعال بودن درگاه پیامک سرور وابسته است.</small>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="tp-gym-filter-panel" aria-labelledby="tp-gym-filter-title">
+    <div class="tp-gym-filter-title-row">
+      <div><h2 id="tp-gym-filter-title">جستجو در باشگاه‌های فعال</h2><p class="tp-gym-muted">جستجو روی فهرست فعلی انجام می‌شود و نیازی به ارسال موقعیت شما به سرور تاتامی ندارد.</p></div>
+    </div>
+    <div class="tp-gym-filters tp-gym-filters-backend">
+      <label class="tp-gym-filter-field tp-gym-filter-query"><span>نام، نشانی یا شمارهٔ تماس</span><input type="search" data-gym-query placeholder="مثلاً نام باشگاه یا نشانی" autocomplete="off"></label>
+      <div class="tp-gym-filter-submit"><button class="btn o" type="button" data-gym-clear-all>پاک‌کردن جستجو</button></div>
+    </div>
+    <div class="tp-gym-location-tools">
+      <div class="tp-gym-location-actions"><button class="btn s" type="button" data-gym-locate>جستجو بر اساس موقعیت من</button><button class="btn o s" type="button" data-gym-clear-location hidden>حذف موقعیت من</button></div>
+      <label class="tp-gym-radius-field"><span>شعاع جستجو</span><select data-gym-radius disabled><option value="5">۵ کیلومتر</option><option value="10" selected>۱۰ کیلومتر</option><option value="25">۲۵ کیلومتر</option><option value="50">۵۰ کیلومتر</option><option value="100">۱۰۰ کیلومتر</option></select></label>
+      <p class="tp-gym-location-status" data-gym-location-status role="status" aria-live="polite">برای جستجوی نزدیک من، دکمه را بزنید و اجازهٔ موقعیت مکانی مرورگر را بدهید.</p>
+    </div>
+  </section>
+
+  <section class="tp-gym-map-section" aria-labelledby="tp-gym-map-title">
+    <div class="tp-gym-section-title-row"><div><h2 id="tp-gym-map-title">موقعیت باشگاه‌ها</h2><p class="tp-gym-muted">نشانگرها از مختصات ثبت‌شدهٔ هر باشگاه ساخته می‌شوند.</p></div></div>
+    <div class="tp-gym-map-wrap"><div class="tp-gym-map" data-gym-map role="region" aria-label="نقشه باشگاه‌های فعال" hidden></div><p class="tp-gym-map-empty" data-gym-map-empty>نقشه پس از بارگذاری کتابخانه و بررسی مختصات نمایش داده می‌شود.</p></div>
+    <p class="tp-gym-map-legal">نقشه از OpenStreetMap استفاده می‌کند. درخواست کاشی‌های نقشه محدودهٔ تقریبی نمایش‌داده‌شده را برای سرویس‌دهندهٔ نقشه آشکار می‌کند. سیاست استفاده از کاشی‌ها باید رعایت شود.</p>
+  </section>
+
+  <section class="tp-gym-results" aria-labelledby="tp-gym-results-title">
+    <div class="tp-gym-section-title-row"><div><h2 id="tp-gym-results-title">فهرست باشگاه‌ها</h2><p class="tp-gym-results-count" data-gym-count aria-live="polite">{{ gyms|length|persian_digits }} باشگاه فعال</p></div></div>
+    {% if gyms %}
+      <div class="tp-gym-grid" data-gym-grid>
+        {% for gym in gyms %}
+          <article class="tp-gym-card" data-gym-card data-name="{{ gym.name }}" data-address="{{ gym.address }}" data-phone="{{ gym.phone }}" data-latitude="{{ gym.latitude }}" data-longitude="{{ gym.longitude }}" data-detail-url="{% url 'gyms:detail' gym.pk %}">
+            <div class="tp-gym-card-image" aria-hidden="true"><span class="tp-gym-image-placeholder"><svg viewBox="0 0 64 64" fill="none"><path d="M8 54h48M14 54V26l18-13 18 13v28M24 54V38h16v16M8 26 32 8l24 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>باشگاه فیزیکی</span></span></div>
+            <div class="tp-gym-card-body">
+              <div class="tp-gym-card-meta"><span class="tp-gym-chip">باشگاه فعال</span><span class="tp-gym-distance" data-gym-distance hidden></span></div>
+              <h3><a href="{% url 'gyms:detail' gym.pk %}">{{ gym.name }}</a></h3>
+              <p class="tp-gym-address"><span aria-hidden="true">⌖</span><span>{{ gym.address }}</span></p>
+              <p class="tp-gym-card-phone"><span aria-hidden="true">☎</span><a href="tel:{{ gym.phone }}" dir="ltr">{{ gym.phone|persian_digits }}</a></p>
+              <a class="btn o tp-gym-card-action" href="{% url 'gyms:detail' gym.pk %}">مشاهده جزئیات باشگاه</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="tp-gym-no-results" data-gym-no-results hidden><b>باشگاهی با این عبارت پیدا نشد.</b><p>عبارت جستجو را کوتاه‌تر کنید یا آن را پاک کنید.</p></div>
+      <p class="tp-gym-geo-excluded" data-gym-geo-excluded hidden></p>
+    {% else %}
+      <div class="tp-gym-empty"><span class="tp-gym-empty-icon" aria-hidden="true">⌂</span><b>هنوز باشگاه فعالی ثبت نشده است.</b><p>باشگاه‌هایی پس از ثبت و تأیید وضعیت فعال در این فهرست نمایش داده می‌شوند.</p></div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="{% static 'js/gyms.js' %}" defer></script>
+{% endblock %}

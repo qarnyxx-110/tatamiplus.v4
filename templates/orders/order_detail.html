@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load store_format %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}سفارش {{ order.number }} | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="w tp-store-page tp-order-detail-page">
+  <header class="sh">
+    <div>
+      <span class="eyebrow">ORDER TRACKING</span>
+      <h1>جزئیات و پیگیری سفارش</h1>
+      <p class="mu">شماره سفارش: <bdi dir="ltr">{{ order.number }}</bdi></p>
+    </div>
+    <a class="btn o" href="{% url 'orders:list' %}">فهرست سفارش‌ها</a>
+  </header>
+
+  <section class="tp-order-overview" aria-labelledby="order-overview-title">
+    <div>
+      <h2 id="order-overview-title">وضعیت فعلی</h2>
+      <p class="tp-order-status-value">
+        {% if manual_transfer %}
+          {{ manual_transfer.get_status_display }}
+        {% elif order.payment %}
+          {{ order.payment.get_status_display }}
+        {% else %}
+          {{ order.get_status_display }}
+        {% endif %}
+      </p>
+    </div>
+    <div class="tp-order-created">
+      <span class="mu sm">زمان ثبت</span>
+      <strong>{{ order.created_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</strong>
+    </div>
+  </section>
+
+  <section class="tp-order-tracking" aria-labelledby="tp-order-tracking-title">
+    <div class="tp-order-tracking__heading">
+      <div>
+        <span class="tp-section-kicker">ORDER PROGRESS</span>
+        <h2 id="tp-order-tracking-title">مسیر سفارش شما</h2>
+        <p>در این بخش، ثبت سفارش و وضعیت واقعی پرداخت را می‌بینید.</p>
+      </div>
+      {% if manual_transfer %}
+        {% if manual_transfer.status == 'refunded' %}
+          <span class="tp-order-state is-neutral">بازپرداخت ثبت شده</span>
+        {% elif manual_transfer.status == 'approved' %}
+          <span class="tp-order-state is-success">پرداخت تأیید شده</span>
+        {% elif manual_transfer.status == 'receipt_submitted' %}
+          <span class="tp-order-state is-waiting">در انتظار بررسی رسید</span>
+        {% elif manual_transfer.status == 'awaiting_receipt' or manual_transfer.status == 'expired' or manual_transfer.status == 'needs_resolution' %}
+          <span class="tp-order-state is-attention">نیازمند پیگیری</span>
+        {% elif manual_transfer.status == 'cancelled' %}
+          <span class="tp-order-state is-neutral">لغو شده</span>
+        {% else %}
+          <span class="tp-order-state is-waiting">در انتظار تعیین وضعیت</span>
+        {% endif %}
+      {% elif order.payment %}
+        {% if order.payment.status == 'refunded' %}
+          <span class="tp-order-state is-neutral">بازپرداخت ثبت شده</span>
+        {% elif order.payment.status == 'succeeded' %}
+          <span class="tp-order-state is-success">پرداخت تأیید شده</span>
+        {% elif order.payment.status == 'failed' %}
+          <span class="tp-order-state is-danger">پرداخت ناموفق</span>
+        {% elif order.payment.status == 'cancelled' %}
+          <span class="tp-order-state is-neutral">لغو شده</span>
+        {% else %}
+          <span class="tp-order-state is-waiting">در انتظار پرداخت</span>
+        {% endif %}
+      {% elif order.status == 'paid' %}
+        <span class="tp-order-state is-success">پرداخت تأیید شده</span>
+      {% elif order.status == 'failed' %}
+        <span class="tp-order-state is-danger">پرداخت ناموفق</span>
+      {% elif order.status == 'cancelled' %}
+        <span class="tp-order-state is-neutral">لغو شده</span>
+      {% else %}
+        <span class="tp-order-state is-waiting">در انتظار پرداخت</span>
+      {% endif %}
+    </div>
+
+    <ol class="tp-order-tracking__steps">
+      <li class="tp-order-tracking__step is-complete">
+        <span class="tp-order-tracking__marker" aria-hidden="true">۱</span>
+        <div>
+          <h3>سفارش ثبت شد</h3>
+          <p>سفارش شما با شمارهٔ <bdi dir="ltr">{{ order.number }}</bdi> در سامانه ثبت شده است.</p>
+        </div>
+      </li>
+
+      <li class="tp-order-tracking__step
+        {% if manual_transfer %}
+          {% if manual_transfer.status == 'refunded' %}is-refunded
+          {% elif manual_transfer.status == 'approved' %}is-complete
+          {% elif manual_transfer.status == 'receipt_submitted' %}is-current
+          {% elif manual_transfer.status == 'awaiting_receipt' or manual_transfer.status == 'expired' or manual_transfer.status == 'needs_resolution' %}is-attention
+          {% elif manual_transfer.status == 'cancelled' %}is-closed
+          {% else %}is-current{% endif %}
+        {% elif order.payment %}
+          {% if order.payment.status == 'refunded' %}is-refunded
+          {% elif order.payment.status == 'succeeded' %}is-complete
+          {% elif order.payment.status == 'failed' or order.payment.status == 'cancelled' %}is-closed
+          {% else %}is-current{% endif %}
+        {% elif order.status == 'paid' %}is-complete
+        {% elif order.status == 'failed' or order.status == 'cancelled' %}is-closed
+        {% else %}is-current{% endif %}">
+        <span class="tp-order-tracking__marker" aria-hidden="true">۲</span>
+        <div>
+          {% if manual_transfer %}
+            {% with latest_submission=manual_transfer.receipt_submissions.first %}
+              {% if manual_transfer.status == 'approved' %}
+                <h3>پرداخت تأیید شد</h3>
+                <p>رسید و واریز بررسی شده و پرداخت این سفارش تأیید شده است.</p>
+              {% elif manual_transfer.status == 'receipt_submitted' %}
+                <h3>رسید دریافت شد؛ در انتظار بررسی</h3>
+                <p>رسید با موفقیت ثبت شده است. تا اعلام نتیجه، نیازی به ارسال دوبارهٔ آن یا انجام پرداخت دیگر نیست.</p>
+              {% elif manual_transfer.status == 'awaiting_receipt' %}
+                {% if latest_submission and latest_submission.status == 'rejected' %}
+                  <h3>رسید قبلی تأیید نشد</h3>
+                  <p>دلیل ثبت‌شده: {{ latest_submission.review_note|default:'رسید قبلی قابل تأیید نبود.' }}</p>
+                  <p>برای مشاهدهٔ وضعیت و امکان اصلاح، جزئیات پرداخت را باز کنید.</p>
+                {% else %}
+                  <h3>در انتظار ارسال رسید</h3>
+                  <p>برای ادامهٔ پرداخت، صفحهٔ پرداخت را باز کنید. اگر واریز را انجام داده‌اید، رسید را همان‌جا ثبت کنید.</p>
+                {% endif %}
+              {% elif manual_transfer.status == 'expired' %}
+                <h3>مهلت پرداخت پایان یافته است</h3>
+                {% if latest_submission and latest_submission.status == 'rejected' %}
+                  <p>رسید قبلی تأیید نشد. برای دیدن دلیل و بررسی امکان ثبت مدرک، جزئیات پرداخت را باز کنید.</p>
+                  {% if latest_submission.review_note %}<p class="tp-order-tracking__review-note">دلیل رد رسید: {{ latest_submission.review_note }}</p>{% endif %}
+                {% else %}
+                  <p>اگر پیش از پایان مهلت واریز کرده‌اید، پرداخت را تکرار نکنید؛ ابتدا صفحهٔ جزئیات پرداخت را بررسی کنید.</p>
+                {% endif %}
+              {% elif manual_transfer.status == 'needs_resolution' %}
+                <h3>در انتظار بررسی دستی</h3>
+                {% if latest_submission and latest_submission.is_late %}
+                  <p>رسید دیرهنگام دریافت شده و برای بررسی دستی ثبت شده است. نیازی به ارسال دوبارهٔ رسید یا انجام پرداخت دیگری نیست.</p>
+                {% else %}
+                  <p>این پرداخت به بررسی مدیریت نیاز دارد. تا اعلام نتیجه، مبلغ دیگری واریز یا رسید دیگری ارسال نکنید.</p>
+                {% endif %}
+                {% if latest_submission and latest_submission.review_note %}<p class="tp-order-tracking__review-note">توضیح بررسی: {{ latest_submission.review_note }}</p>{% endif %}
+              {% elif manual_transfer.status == 'cancelled' %}
+                <h3>پرداخت لغو شده است</h3>
+                <p>این پرداخت لغو شده و اقلام سفارش به سبد خرید بازگردانده شده‌اند.</p>
+                {% if latest_submission and latest_submission.status == 'closed_unpaid' and latest_submission.review_note %}<p class="tp-order-tracking__review-note">توضیح بررسی: {{ latest_submission.review_note }}</p>{% endif %}
+                <a class="text-link" href="{% url 'store:cart' %}">رفتن به سبد خرید</a>
+              {% elif manual_transfer.status == 'refunded' %}
+                <h3>بازپرداخت ثبت شده است</h3>
+                <p>وضعیت بازپرداخت در سامانه ثبت شده است. جزئیات را در صفحهٔ پرداخت ببینید.</p>
+              {% else %}
+                <h3>وضعیت پرداخت</h3>
+                <p>{{ manual_transfer.get_status_display }}</p>
+              {% endif %}
+            {% endwith %}
+            <a class="btn o" href="{% url 'orders:manual_transfer' order.number %}">مشاهدهٔ جزئیات پرداخت</a>
+          {% elif order.payment and order.payment.status == 'refunded' %}
+            <h3>بازپرداخت ثبت شده است</h3>
+            <p>وضعیت بازپرداخت در سامانه ثبت شده است.</p>
+          {% elif order.payment and order.payment.status == 'succeeded' or not order.payment and order.status == 'paid' %}
+            <h3>پرداخت تأیید شد</h3>
+            <p>پرداخت این سفارش با موفقیت ثبت شده است.</p>
+          {% elif order.payment and order.payment.status == 'failed' or order.status == 'failed' %}
+            <h3>پرداخت ناموفق بود</h3>
+            <p>پرداخت این سفارش موفق نبوده است. وضعیت فعلی سفارش را از همین صفحه بررسی کنید.</p>
+          {% elif order.payment and order.payment.status == 'cancelled' or order.status == 'cancelled' %}
+            <h3>پرداخت یا سفارش لغو شده است</h3>
+            <p>این سفارش در وضعیت لغوشده قرار دارد.</p>
+          {% else %}
+            <h3>در انتظار پرداخت</h3>
+            <p>هنوز نتیجهٔ نهایی پرداخت برای این سفارش ثبت نشده است.</p>
+          {% endif %}
+        </div>
+      </li>
+    </ol>
+
+    <p class="tp-order-tracking__note">تأیید پرداخت به‌معنای ارسال یا تحویل کالا نیست. وضعیت آماده‌سازی و ارسال در سامانهٔ فعلی در این صفحه ثبت نمی‌شود.</p>
+  </section>
+
+  <section class="tp-order-section" aria-labelledby="order-items-title">
+    <h2 id="order-items-title">اقلام سفارش</h2>
+    <div class="tp-order-item-list">
+      {% for item in order.items.all %}
+        <article class="tp-order-item">
+          <div>
+            <h3>{{ item.product_name }}</h3>
+            {% if item.size or item.color %}<p class="mu sm">{% if item.size %}سایز {{ item.size }}{% endif %}{% if item.size and item.color %} · {% endif %}{% if item.color %}رنگ {{ item.color }}{% endif %}</p>{% endif %}
+            <p class="mu sm">{{ item.unit_price|price_fa }} تومان × {{ item.quantity|price_fa }}</p>
+          </div>
+          <strong>{{ item.subtotal|price_fa }} تومان</strong>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="tp-order-section tp-order-total" aria-labelledby="order-total-title">
+    <h2 id="order-total-title">خلاصهٔ مبلغ</h2>
+    <div class="tp-checkout-total-row"><span class="mu">جمع اقلام</span><strong>{{ order.subtotal|price_fa }} تومان</strong></div>
+    <div class="tp-checkout-total-row"><span class="mu">هزینهٔ ارسال</span><strong>{{ order.shipping_cost|price_fa }} تومان</strong></div>
+    <div class="tp-checkout-total-row tp-checkout-total-final"><strong>مبلغ کل</strong><strong>{{ order.total|price_fa }} تومان</strong></div>
+    {% if order.payment and order.payment.ref_id %}<p class="tp-order-reference">کد پیگیری: <bdi dir="ltr">{{ order.payment.ref_id }}</bdi></p>{% endif %}
+  </section>
+
+  <section class="tp-order-section" aria-labelledby="order-address-title">
+    <h2 id="order-address-title">نشانی ارسال</h2>
+    <p>{{ order.province }}، {{ order.city }}</p>
+    <p>{{ order.full_address }}</p>
+    <p class="mu sm">کد پستی: <bdi dir="ltr">{{ order.postal_code }}</bdi>{% if order.receiver_name %} · گیرنده: {{ order.receiver_name }}{% endif %}{% if order.receiver_phone %} · همراه: <bdi dir="ltr">{{ order.receiver_phone }}</bdi>{% endif %}</p>
+  </section>
+</main>
+{% endblock %}

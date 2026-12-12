@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | مدیریت تاتامی پلاس{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+  <a href="{% url 'admin:index' %}">تاتامی پلاس</a>
+  <span class="tp-admin-brand-caption">مدیریت سامانه</span>
+</h1>
+{% endblock %}
+
+{% block nav-global %}
+{% if new_coach_leads_count %}
+  <a class="tp-admin-lead-notice" href="{% url 'admin:accounts_signuplead_changelist' %}" aria-label="سرنخ‌های جدید مربی: {{ new_coach_leads_count }}">
+    <span>درخواست‌های مربیگری جدید</span>
+    <strong class="tp-admin-lead-count">{{ new_coach_leads_count }}</strong>
+  </a>
+{% endif %}
+{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/tatami-admin.css' %}">
+{% endblock %}

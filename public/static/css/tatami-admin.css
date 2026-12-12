@@ -1,0 +1,11 @@
+/* Lightweight RTL-safe visual layer for Django Admin. */
+:root { --tp-admin-brand: #3976ef; --tp-admin-bg: #f3f5f8; --tp-admin-text: #202938; }
+body, input, textarea, select, button { font-family: Tahoma, Arial, sans-serif; }
+body { background: var(--tp-admin-bg); color: var(--tp-admin-text); }
+#header { background: #151d29; }
+#branding h1, #branding h1 a { color: #fff; font-weight: 800; }
+#content h1 { font-weight: 800; }
+.button, input[type=submit], input[type=button], .submit-row input { border-radius: 8px; }
+.button.default, input[type=submit].default, .submit-row input.default { background: var(--tp-admin-brand); }
+:focus-visible { outline: 2px solid var(--tp-admin-brand); outline-offset: 2px; }
+@media (max-width: 767px) { #content { padding: 16px; } #changelist { overflow-x: auto; } #changelist table { min-width: 620px; } }

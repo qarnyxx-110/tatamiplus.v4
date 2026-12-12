@@ -1,0 +1,13 @@
+{% load static %}
+<section class="tp-home-hero" aria-labelledby="home-title">
+  <img class="tp-home-hero-photo" src="{% static 'images/judo/judo-home-hero.jpg' %}" alt="" fetchpriority="high" decoding="async">
+  <div class="tp-home-hero-copy">
+    <h1 id="home-title">نسل جدید<br>تجربه <span>جودو</span></h1>
+    <h2>جودو را یاد بگیر، هوشمندانه تمرین کن، حرفه‌ای‌تر پیشرفت کن.</h2>
+    <p>آموزش تخصصی، پخش زنده، تجهیزات جودو و تحلیل هوشمند حرکت؛ همه در یک پلتفرم.</p>
+    <div class="tp-cluster">
+      <a class="btn" href="{% url 'gyms:directory' %}">پیدا کردن باشگاه</a>
+      <a class="btn o" href="#tp-home-features">مشاهده امکانات</a>
+    </div>
+  </div>
+</section>

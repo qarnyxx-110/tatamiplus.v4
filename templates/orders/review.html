@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load store_format %}
+
+{% block title %}بازبینی سفارش | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="w tp-store-page tp-checkout-page tp-checkout-review-page">
+  <nav class="tp-checkout-steps" aria-label="مراحل تسویه‌حساب">
+    <span>۱. نشانی</span>
+    <span aria-current="step">۲. بازبینی سفارش</span>
+    <span>۳. پرداخت</span>
+  </nav>
+
+  <header class="sh">
+    <div>
+      <span class="eyebrow">CHECKOUT</span>
+      <h1>بازبینی سفارش</h1>
+      <p class="mu">اقلام، نشانی و مبالغ محاسبه‌شده را پیش از ثبت سفارش بررسی کنید.</p>
+    </div>
+    <a class="btn o" href="{% url 'orders:address' %}">تغییر نشانی</a>
+  </header>
+
+  <p class="tp-note" role="note">مبلغ نهایی شامل جمع اقلام و هزینهٔ ارسال است. پرداخت فقط از طریق گزینه‌ای انجام می‌شود که در همین صفحه فعال نمایش داده شده باشد.</p>
+
+  <section class="tp-checkout-review-card" aria-labelledby="checkout-items-title">
+    <h2 id="checkout-items-title">اقلام سفارش</h2>
+    <div class="tp-checkout-item-list">
+      {% for item in items %}
+        <article class="tp-checkout-item">
+          <div class="tp-checkout-item-main">
+            <h3>{{ item.variant.product.name }}</h3>
+            {% if item.variant.size or item.variant.color %}
+              <p class="mu sm">{% if item.variant.size %}سایز {{ item.variant.size }}{% endif %}{% if item.variant.size and item.variant.color %} · {% endif %}{% if item.variant.color %}رنگ {{ item.variant.color }}{% endif %}</p>
+            {% endif %}
+            <p class="mu sm">{{ item.variant.price|price_fa }} تومان × {{ item.quantity|price_fa }}</p>
+          </div>
+          <strong class="tp-checkout-item-subtotal">{{ item.subtotal|price_fa }} تومان</strong>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="tp-checkout-review-card" aria-labelledby="checkout-address-title">
+    <div class="tp-checkout-card-heading">
+      <h2 id="checkout-address-title">نشانی ارسال</h2>
+      <a class="text-link" href="{% url 'orders:address' %}">ویرایش نشانی</a>
+    </div>
+    <p class="tp-checkout-address-line">{{ address.province }}، {{ address.city }}</p>
+    <p class="tp-checkout-address-line">{{ address.full_address }}</p>
+    <p class="mu sm">کد پستی: <bdi dir="ltr">{{ address.postal_code }}</bdi>{% if address.receiver_name %} · گیرنده: {{ address.receiver_name }}{% endif %}{% if address.receiver_phone %} · همراه: <bdi dir="ltr">{{ address.receiver_phone }}</bdi>{% endif %}</p>
+  </section>
+
+  <section class="tp-checkout-review-card tp-checkout-total-card" aria-labelledby="checkout-total-title">
+    <h2 id="checkout-total-title">خلاصهٔ مبالغ</h2>
+    <div class="tp-checkout-total-row"><span class="mu">جمع اقلام</span><strong>{{ subtotal|price_fa }} تومان</strong></div>
+    <div class="tp-checkout-total-row"><span class="mu">هزینهٔ ارسال</span><strong>{{ shipping|price_fa }} تومان</strong></div>
+    <div class="tp-checkout-total-row tp-checkout-total-final"><strong>مبلغ قابل پرداخت</strong><strong>{{ total|price_fa }} تومان</strong></div>
+  </section>
+
+  {% if problems %}
+    <section class="tp-state tp-state--error" role="alert" aria-labelledby="checkout-problems-title">
+      <h2 id="checkout-problems-title">پیش از پرداخت، این موارد را اصلاح کنید</h2>
+      {% for item, reason in problems %}
+        <p>{{ item.variant.product.name }}: {{ reason }}</p>
+      {% endfor %}
+      <a class="btn o" href="{% url 'store:cart' %}">بازگشت به سبد خرید</a>
+    </section>
+  {% elif manual_transfer_available %}
+    <section class="tp-checkout-methods" aria-labelledby="checkout-method-title">
+      <h2 id="checkout-method-title">روش پرداخت</h2>
+      <p class="mu">برای ادامه، روش کارت‌به‌کارت را انتخاب کنید. مبلغ سفارش در سرور محاسبه و ثبت می‌شود و از اطلاعات واردشده در مرورگر گرفته نمی‌شود.</p>
+      <form method="post" action="{% url 'orders:manual_transfer_start' %}" class="tp-checkout-method-card" data-checkout-submit-once>
+        {% csrf_token %}
+        <input type="hidden" name="checkout_token" value="{{ manual_transfer_checkout_token }}">
+        <div class="tp-checkout-method-card-copy">
+          <span class="tp-checkout-method-kicker">روش پرداخت فعال</span>
+          <h3>کارت‌به‌کارت</h3>
+          <p>اطلاعات حساب مقصد نمایش داده می‌شود؛ سپس می‌توانید تصویر رسید را برای بررسی مدیریت ارسال کنید.</p>
+          <p class="tp-checkout-method-note">توجه: موجودی کالا تا زمان تأیید پرداخت توسط مدیریت رزرو قطعی نمی‌شود.</p>
+        </div>
+        <button class="btn" type="submit">ثبت سفارش و مشاهدهٔ اطلاعات واریز</button>
+      </form>
+    </section>
+  {% else %}
+    <section class="tp-checkout-blocked" role="status" aria-labelledby="checkout-payment-unavailable-title">
+      <div class="tp-checkout-blocked-copy">
+        <span class="eyebrow">PAYMENT STATUS</span>
+        <h2 id="checkout-payment-unavailable-title">در حال حاضر روش پرداخت فعالی وجود ندارد</h2>
+        <p>اطلاعات سفارش و نشانی شما برای بازبینی نمایش داده شده‌اند، اما هنوز امکان ثبت و پرداخت این سفارش فراهم نیست.</p>
+        <p class="mu sm">هیچ مبلغی از شما دریافت نشده است. می‌توانید نشانی را ویرایش کنید یا به سبد خرید بازگردید.</p>
+      </div>
+      <div class="tp-checkout-blocked-actions">
+        <a class="btn o" href="{% url 'orders:address' %}">ویرایش نشانی</a>
+        <a class="btn" href="{% url 'store:cart' %}">بازگشت به سبد خرید</a>
+      </div>
+    </section>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(() => {
+  document.querySelectorAll('[data-checkout-submit-once]').forEach((form) => {
+    form.addEventListener('submit', () => {
+      const button = form.querySelector('button[type="submit"]');
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.dataset.originalLabel = button.textContent.trim();
+      button.textContent = 'در حال ثبت سفارش…';
+    }, { once: true });
+  });
+})();
+</script>
+{% endblock %}

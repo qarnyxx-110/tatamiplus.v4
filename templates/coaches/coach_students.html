@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}هنرجویان من | مرکز مربیگری تاتامی پلاس{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">{% endblock %}
+{% block content %}
+<main class="page-main shop-main tp-dashboard tp-dashboard--coach tp-dashboard--coach-students">
+  <header class="tp-dashboard__heading"><meta charset="utf-8">
+    <div class="tp-dashboard__heading-copy">
+      <p class="tp-dashboard__eyebrow">COACH WORKSPACE · STUDENT RELATIONSHIPS</p>
+      <h1>هنرجوهای من و کدهای دعوت</h1>
+      <p class="tp-dashboard__lead">کد دعوت بسازید و لینک آن را با هنرجویان به اشتراک بگذارید. عضویت‌های ثبت‌شده در فهرست پایین نمایش داده می‌شوند.</p>
+    </div>
+  </header>
+  {% include 'includes/dashboard/coach_nav.html' with active='students' %}
+  {% if training_url %}<div class="tp-dashboard__form-actions"><a class="button button-dark" href="{{ training_url }}">تاتامی تمرین</a></div>{% endif %}
+
+  <section class="tp-dashboard__panel" aria-labelledby="tp-coach-invite-create-title">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">INVITATION MANAGEMENT</p><h2 id="tp-coach-invite-create-title">ساخت کد دعوت</h2></div></div>
+    <p class="tp-dashboard__muted">کد شخصی شما برای دعوت بدون محدودیت استفاده در نظر گرفته شده است. می‌توانید کدهای دیگر را برای یک کلاس یا گروه مشخص بسازید.</p>
+    <form class="auth-form tp-dashboard__form" method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<p class="form-errors" role="alert">{{ form.non_field_errors }}</p>{% endif %}
+      {% for field in form %}
+        <div class="form-field tp-dashboard__field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="tp-dashboard__form-actions"><button class="button button-dark" type="submit">ساخت کد دعوت</button></div>
+    </form>
+  </section>
+
+  <section class="tp-dashboard__section" aria-labelledby="tp-coach-invites-title">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">YOUR INVITES</p><h2 id="tp-coach-invites-title">کدهای دعوت شما</h2></div><span class="tp-dashboard__count">{{ invites|length|persian_digits }} کد</span></div>
+    {% if invites %}
+      <div class="tp-dashboard__invite-grid">
+        {% for invite in invites %}
+          <article class="tp-dashboard__invite-card">
+            <div class="tp-dashboard__invite-head">
+              <strong class="tp-dashboard__invite-code">{{ invite.code }}</strong>
+              {% if invite.is_expired %}<span class="tp-dashboard__status is-danger">منقضی</span>
+              {% elif invite.is_exhausted %}<span class="tp-dashboard__status is-danger">ظرفیت تکمیل</span>
+              {% elif not invite.is_active %}<span class="tp-dashboard__status is-neutral">غیرفعال</span>
+              {% else %}<span class="tp-dashboard__status is-success">قابل استفاده</span>{% endif %}
+            </div>
+            {% if invite.label %}<p class="tp-dashboard__muted">{{ invite.label }}</p>{% endif %}
+            <p class="tp-dashboard__invite-usage">
+              {% if invite.max_uses %}
+                {{ invite.uses|persian_digits }} استفاده از {{ invite.max_uses|persian_digits }} · {{ invite.remaining_uses|persian_digits }} باقی‌مانده
+              {% else %}
+                {{ invite.uses|persian_digits }} استفاده · بدون محدودیت تعداد
+              {% endif %}
+            </p>
+            {% if invite.is_usable %}
+              <label class="tp-dashboard__field-label" for="invite-link-{{ invite.pk }}">لینک عضویت</label>
+              <div class="tp-dashboard__copy-row">
+                <input class="invite-link" id="invite-link-{{ invite.pk }}" type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'coaches:join_coach' invite.code %}">
+                <button class="button button-outline copy-link" type="button" data-target="invite-link-{{ invite.pk }}">کپی لینک</button>
+              </div>
+            {% elif invite.is_expired or invite.is_exhausted %}
+              <p class="tp-dashboard__muted">این کد دیگر قابل استفاده نیست؛ برای دعوت تازه کد جدید بسازید.</p>
+            {% else %}
+              <p class="tp-dashboard__muted">این کد غیرفعال است؛ پس از فعال‌سازی، لینک عضویت و امکان کپی آن نمایش داده می‌شود.</p>
+            {% endif %}
+            {% if invite.is_expired or invite.is_exhausted %}
+              <span class="tp-dashboard__muted">برای این کد اقدامی در دسترس نیست.</span>
+            {% elif invite.is_active %}
+              <form method="post" action="{% url 'coach_students:toggle_invite' invite.pk %}">
+                {% csrf_token %}
+                <button class="tp-dashboard__text-button" type="submit">غیرفعال کردن کد</button>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'coach_students:toggle_invite' invite.pk %}">
+                {% csrf_token %}
+                <button class="tp-dashboard__text-button" type="submit">فعال کردن کد</button>
+              </form>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tp-dashboard__empty-state"><h3>هنوز کدی نساخته‌اید</h3><p>با فرم بالا یک کد بسازید و آن را برای عضویت با هنرجویان به اشتراک بگذارید.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="tp-dashboard__section" aria-labelledby="tp-coach-students-title">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">CONNECTED STUDENTS</p><h2 id="tp-coach-students-title">فهرست هنرجویان</h2></div><span class="tp-dashboard__count">{{ students|length|persian_digits }} هنرجو</span></div>
+    {% if students %}
+      <div class="tp-dashboard__managed-list">
+        {% for link in students %}
+          <article class="tp-dashboard__managed-card">
+            <div class="tp-dashboard__managed-copy">
+              <h3>{{ link.student.first_name|default:'هنرجو' }}</h3>
+              <p class="tp-dashboard__muted">{% if link.student.phone %}{{ link.student.phone|slice:':4'|persian_digits }}***{{ link.student.phone|slice:'-2:'|persian_digits }}{% else %}شماره‌ای ثبت نشده است{% endif %}</p>
+            </div>
+            <div class="tp-dashboard__managed-meta">
+              <span>عضویت: {{ link.created_at|jformat:'%Y/%m/%d'|persian_digits }}</span>
+              <span>{% if link.invite_id %}عضویت با کد دعوت{% else %}ارتباط ثبت‌شده{% endif %}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tp-dashboard__empty-state"><h3>هنوز هنرجویی به فهرست شما اضافه نشده است</h3><p>پس از استفادهٔ هنرجو از یکی از کدهای دعوت، ارتباط او در این قسمت نمایش داده می‌شود.</p></div>
+    {% endif %}
+  </section>
+</main>
+<script>
+  (function () {
+    'use strict';
+    var buttons = document.querySelectorAll('.tp-dashboard--coach-students .copy-link');
+
+    function fallbackCopy(field) {
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+      try {
+        return Boolean(document.execCommand('copy'));
+      } catch (error) {
+        return false;
+      }
+    }
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var field = document.getElementById(button.dataset.target);
+        if (!field || button.disabled) { return; }
+
+        var originalLabel = button.dataset.originalLabel || button.textContent;
+        button.dataset.originalLabel = originalLabel;
+        button.disabled = true;
+
+        function finish(message) {
+          button.textContent = message;
+          button.disabled = false;
+          window.setTimeout(function () { button.textContent = originalLabel; }, 1800);
+        }
+
+        function copyFallback() {
+          finish(fallbackCopy(field) ? 'کپی شد' : 'کپی نشد؛ دستی کپی کنید');
+          if (field && field.value) {
+            field.focus();
+            field.select();
+          }
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(field.value).then(function () {
+            finish('کپی شد');
+          }).catch(copyFallback);
+        } else {
+          copyFallback();
+        }
+      });
+    });
+  }());
+</script>
+{% endblock %}

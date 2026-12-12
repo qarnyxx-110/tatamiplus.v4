@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load store_format %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}پیگیری سفارش‌ها | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="w tp-store-page tp-order-list-page">
+  <header class="sh tp-order-list-heading">
+    <div>
+      <span class="eyebrow">ORDER TRACKING</span>
+      <h1>پیگیری سفارش‌ها</h1>
+      <p class="mu">وضعیت سفارش و پرداخت هر خرید را از همین‌جا دنبال کنید.</p>
+    </div>
+  </header>
+
+  {% if page.object_list %}
+    <section class="tp-order-list" aria-label="فهرست سفارش‌های شما">
+      {% for order in page.object_list %}
+        {% with transfer=order.manual_transfer %}
+          <a class="tp-order-list-card" href="{% url 'orders:detail' order.number %}" aria-label="پیگیری سفارش {{ order.number }}">
+            <div class="tp-order-list-card__identity">
+              <span class="tp-order-list-card__label">شماره سفارش</span>
+              <strong><bdi dir="ltr">{{ order.number }}</bdi></strong>
+              <span class="tp-order-list-card__date">ثبت در {{ order.created_at|jformat:'%Y/%m/%d'|persian_digits }}</span>
+            </div>
+
+            <div class="tp-order-list-card__state">
+              {% if transfer %}
+                {% if transfer.status == 'approved' %}
+                  <span class="tp-order-state is-success">پرداخت تأیید شد</span>
+                  <p>پرداخت بررسی و تأیید شده است.</p>
+                {% elif transfer.status == 'receipt_submitted' %}
+                  <span class="tp-order-state is-waiting">رسید دریافت شد</span>
+                  <p>رسید در انتظار بررسی مدیریت است؛ نیازی به ارسال دوباره نیست.</p>
+                {% elif transfer.status == 'awaiting_receipt' %}
+                  <span class="tp-order-state is-attention">نیاز به اقدام</span>
+                  <p>برای مشاهدهٔ وضعیت رسید و اقدام بعدی، جزئیات سفارش را باز کنید.</p>
+                {% elif transfer.status == 'expired' %}
+                  <span class="tp-order-state is-attention">مهلت پرداخت پایان یافته</span>
+                  <p>برای بررسی وضعیت و امکان ثبت مدرک، جزئیات پرداخت را ببینید.</p>
+                {% elif transfer.status == 'needs_resolution' %}
+                  <span class="tp-order-state is-attention">در انتظار بررسی دستی</span>
+                  <p>تا اعلام نتیجه، پرداخت دیگری انجام ندهید.</p>
+                {% elif transfer.status == 'cancelled' %}
+                  <span class="tp-order-state is-neutral">پرداخت لغو شده</span>
+                  <p>این پرداخت لغو شده است.</p>
+                {% elif transfer.status == 'refunded' %}
+                  <span class="tp-order-state is-neutral">بازپرداخت ثبت شد</span>
+                  <p>بازپرداخت وجه در سامانه ثبت شده است.</p>
+                {% else %}
+                  <span class="tp-order-state is-neutral">{{ transfer.get_status_display }}</span>
+                  <p>برای مشاهدهٔ جزئیات این پرداخت، سفارش را باز کنید.</p>
+                {% endif %}
+              {% elif order.payment and order.payment.status == 'refunded' %}
+                <span class="tp-order-state is-neutral">بازپرداخت ثبت شد</span>
+                <p>وضعیت بازپرداخت در سامانه ثبت شده است.</p>
+              {% elif order.payment and order.payment.status == 'succeeded' %}
+                <span class="tp-order-state is-success">پرداخت تأیید شد</span>
+                <p>پرداخت این سفارش با موفقیت ثبت شده است.</p>
+              {% elif order.payment and order.payment.status == 'failed' or order.status == 'failed' %}
+                <span class="tp-order-state is-danger">پرداخت ناموفق</span>
+                <p>پرداخت این سفارش موفق نبوده است.</p>
+              {% elif order.payment and order.payment.status == 'cancelled' or order.status == 'cancelled' %}
+                <span class="tp-order-state is-neutral">سفارش لغو شده</span>
+                <p>این سفارش لغو شده است.</p>
+              {% elif order.payment and order.payment.status == 'pending' or order.status == 'pending_payment' %}
+                <span class="tp-order-state is-waiting">در انتظار پرداخت</span>
+                <p>وضعیت پرداخت این سفارش هنوز نهایی نشده است.</p>
+              {% elif order.status == 'paid' %}
+                <span class="tp-order-state is-success">پرداخت تأیید شد</span>
+                <p>پرداخت این سفارش با موفقیت ثبت شده است.</p>
+              {% else %}
+                <span class="tp-order-state is-neutral">{{ order.get_status_display }}</span>
+                <p>برای مشاهدهٔ وضعیت ثبت‌شده، جزئیات سفارش را باز کنید.</p>
+              {% endif %}
+            </div>
+
+            <div class="tp-order-list-card__summary">
+              <span>{{ order.items.count|persian_digits }} قلم کالا</span>
+              <strong>{{ order.total|price_fa }} تومان</strong>
+            </div>
+
+            <span class="tp-order-list-card__action">مشاهدهٔ پیگیری <span aria-hidden="true">←</span></span>
+          </a>
+        {% endwith %}
+      {% endfor %}
+    </section>
+
+    {% if page.has_other_pages %}
+      <nav class="tp-order-list-pagination" aria-label="صفحه‌بندی سفارش‌ها">
+        {% if page.has_previous %}<a class="btn o s" href="?page={{ page.previous_page_number }}">سفارش‌های جدیدتر</a>{% endif %}
+        <span>صفحهٔ {{ page.number|persian_digits }} از {{ page.paginator.num_pages|persian_digits }}</span>
+        {% if page.has_next %}<a class="btn o s" href="?page={{ page.next_page_number }}">سفارش‌های قدیمی‌تر</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="tp-order-list-empty" aria-labelledby="tp-order-list-empty-title">
+      <span class="eyebrow">MY ORDERS</span>
+      <h2 id="tp-order-list-empty-title">هنوز سفارشی ثبت نکرده‌اید</h2>
+      <p>پس از ثبت سفارش، وضعیت پرداخت و جزئیات آن در همین صفحه نمایش داده می‌شود.</p>
+      <a class="btn" href="{% url 'store:product_list' %}">رفتن به فروشگاه</a>
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

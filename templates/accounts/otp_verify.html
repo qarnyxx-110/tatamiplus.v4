@@ -1,0 +1,80 @@
+{% extends "layouts/auth.html" %}
+{% load static %}
+
+{% block title %}تأیید شمارهٔ همراه | تاتامی پلاس{% endblock %}
+
+{% block auth_content %}
+  <p class="tp-auth-kicker">TATAMI PLUS · تأیید حساب</p>
+  <h1 id="auth-page-title">کد یک‌بارمصرف را وارد کن</h1>
+  <p class="mu tp-otp-intro">کد شش‌رقمی ارسال‌شده برای شمارهٔ <bdi dir="ltr">{{ phone_hint }}</bdi> را وارد کنید.</p>
+
+  {% if error %}
+    <p class="tp-error-text" role="alert" aria-live="assertive">{{ error }}</p>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+    <div class="tp-otp-server-errors" role="alert" aria-live="assertive">
+      {% for form_error in form.non_field_errors %}
+        <p class="tp-error-text">{{ form_error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form id="tp-otp-verify-form" method="post" action="{% url 'phone_auth:verify_otp' %}" novalidate aria-labelledby="auth-page-title">
+    {% csrf_token %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+
+    <div class="tp-field tp-otp-field">
+      <label for="{{ form.code.id_for_label }}">کد تأیید شش‌رقمی</label>
+      <div class="tp-otp-control{% if form.code.errors %} has-error{% endif %}" data-tp-otp-control dir="ltr">
+        <div class="tp-otp-slots" aria-hidden="true">
+          <span class="tp-otp-slot" data-tp-otp-slot="0"></span>
+          <span class="tp-otp-slot" data-tp-otp-slot="1"></span>
+          <span class="tp-otp-slot" data-tp-otp-slot="2"></span>
+          <span class="tp-otp-slot" data-tp-otp-slot="3"></span>
+          <span class="tp-otp-slot" data-tp-otp-slot="4"></span>
+          <span class="tp-otp-slot" data-tp-otp-slot="5"></span>
+        </div>
+        <input
+          type="text"
+          name="{{ form.code.html_name }}"
+          id="{{ form.code.id_for_label }}"
+          value="{{ form.code.value|default_if_none:'' }}"
+          maxlength="6"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9۰-۹٠-٩]{6}"
+          dir="ltr"
+          aria-label="کد تأیید شش‌رقمی"
+          aria-describedby="tp-otp-entry-help tp-otp-client-error"
+          {% if form.code.field.required %}required{% endif %}
+          {% if form.code.errors %}aria-invalid="true"{% else %}aria-invalid="false"{% endif %}
+        >
+      </div>
+      <p class="tp-hint tp-otp-help" id="tp-otp-entry-help">کد را از پیامک کپی کن یا شش رقم آن را وارد کن. ارقام فارسی و انگلیسی پذیرفته می‌شوند.</p>
+      <p class="tp-error-text tp-otp-client-error" id="tp-otp-client-error" role="alert" aria-live="assertive" hidden></p>
+      {% for field_error in form.code.errors %}
+        <p class="tp-error-text tp-otp-server-error" role="alert">{{ field_error }}</p>
+      {% endfor %}
+    </div>
+
+    <button class="btn tp-auth-btn" type="submit">تأیید و ادامه</button>
+  </form>
+
+  <form id="tp-otp-resend-form" class="tp-auth-alt" method="post" action="{% url 'phone_auth:send_otp' %}" data-tp-otp-resend data-resend-in="{{ resend_in|default:0 }}">
+    {% csrf_token %}
+
+    <button class="btn o s" type="submit">ارسال دوبارهٔ کد</button>
+  </form>
+
+  <p class="tp-hint tp-otp-resend-hint">در صورت نرسیدن پیامک، پس از پایان زمان انتظار می‌توانید درخواست ارسال دوباره بدهید. محدودیت نهایی توسط سامانه بررسی می‌شود.</p>
+  {% with next_value=request.session.otp_next|default:'' role_value=request.session.otp_role|default:'' %}
+    <p class="tp-auth-alt"><a href="{% url 'phone_auth:login' %}{% if next_value or role_value %}?{% if next_value %}next={{ next_value|urlencode }}{% endif %}{% if next_value and role_value %}&amp;{% endif %}{% if role_value %}role={{ role_value|urlencode }}{% endif %}{% endif %}">بازگشت به ورود پیامکی</a></p>
+  {% endwith %}
+
+  {# Load OTP-only behavior inside the supported auth_content block. #}
+  <script
+    src="{% static 'js/otp-verify.js' %}?v=20261205-otp-six-digit-v1-2"
+    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261205-otp-six-digit-v1-2"
+  ></script>
+{% endblock %}

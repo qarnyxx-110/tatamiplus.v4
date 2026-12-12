@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}{{ gym.name }} | باشگاه فیزیکی تاتامی پلاس{% endblock %}
+{% block description %}اطلاعات تماس، نشانی، ساعات کاری، مربیان و موقعیت مکانی {{ gym.name }}.{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="{% static 'css/gyms.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="w tp-gyms-page tp-gym-detail" data-gym-detail data-latitude="{{ gym.latitude }}" data-longitude="{{ gym.longitude }}">
+  <nav class="tp-gym-breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'home' %}">خانه</a><span aria-hidden="true">/</span><a href="{% url 'gyms:directory' %}">باشگاه‌های فیزیکی</a><span aria-hidden="true">/</span><span aria-current="page">{{ gym.name }}</span></nav>
+  <header class="tp-gym-detail-hero">
+    <div class="tp-gym-detail-image"><span class="tp-gym-image-placeholder" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 54h48M14 54V26l18-13 18 13v28M24 54V38h16v16M8 26 32 8l24 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>باشگاه فیزیکی</span></span></div>
+    <div class="tp-gym-detail-intro">
+      <p class="tp-gyms-eyebrow">TATAMI PLUS · PHYSICAL CLUB</p>
+      <div class="tp-gym-card-meta"><span class="tp-gym-chip">{{ gym.get_status_display }}</span><span class="tp-gym-chip tp-gym-chip-muted">ثبت‌شده در {{ gym.created_at|jformat:'%Y/%m/%d'|persian_digits }}</span></div>
+      <h1>{{ gym.name }}</h1>
+      <p class="tp-gym-detail-summary">اطلاعات عمومی باشگاه، ساعات فعالیت و مربیان معرفی‌شده در سامانه.</p>
+    </div>
+  </header>
+
+  <div class="tp-gym-detail-grid">
+    <section class="tp-gym-panel" aria-labelledby="tp-gym-contact-title">
+      <h2 id="tp-gym-contact-title">اطلاعات تماس و نشانی</h2>
+      <div class="tp-gym-info-row"><span aria-hidden="true">⌖</span><div><b>نشانی</b><p>{{ gym.address }}</p></div></div>
+      <div class="tp-gym-info-row"><span aria-hidden="true">☎</span><div><b>تلفن باشگاه</b><p dir="ltr" class="tp-gym-phone">{{ gym.phone|persian_digits }}</p></div></div>
+      <a class="btn tp-gym-call" href="tel:{{ gym.phone }}">تماس با باشگاه</a>
+    </section>
+
+    <section class="tp-gym-panel" aria-labelledby="tp-gym-students-title">
+      <h2 id="tp-gym-students-title">تعداد هنرجویان</h2>
+      {% if student_count %}
+        <div class="tp-gym-student-count tp-gym-student-count-large"><strong>{{ student_count|persian_digits }}</strong><span>عضویت ثبت‌شده</span></div>
+        <p class="tp-gym-count-source"><b>منبع عدد:</b> شمار رکوردهای عضویت متصل به این باشگاه در پایگاه دادهٔ تاتامی پلاس.</p>
+      {% else %}
+        <div class="tp-gym-subtle-empty"><b>هنوز عضویتی برای این باشگاه ثبت نشده است.</b><p>عدد تخمینی نمایش داده نمی‌شود. مدیریت عضویت هنرجویان هنوز در این نسخه فعال نیست.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="tp-gym-panel tp-gym-coaches-panel" aria-labelledby="tp-gym-coaches-title">
+      <h2 id="tp-gym-coaches-title">مربیان باشگاه</h2>
+      {% if linked_coaches or placeholders %}
+        {% if linked_coaches %}
+          <div class="tp-gym-coach-grid">
+            {% for coach in linked_coaches %}
+              <article class="tp-gym-coach-card">{% if coach.avatar %}<img src="{{ coach.avatar.url }}" alt="" loading="lazy" decoding="async">{% else %}<span class="tp-gym-coach-avatar" aria-hidden="true">🥋</span>{% endif %}<div><b><a href="{% url 'coaches:profile_detail' coach.pk %}">{{ coach.display_name|default:"مربی تاتامی پلاس" }}</a></b>{% if coach.headline %}<p>{{ coach.headline }}</p>{% endif %}</div></article>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if placeholders %}
+          <div class="tp-gym-simple-coaches"><h3>مربیان معرفی‌شده</h3><ul>{% for placeholder in placeholders %}<li>{{ placeholder.name }}</li>{% endfor %}</ul></div>
+        {% endif %}
+      {% else %}
+        <div class="tp-gym-subtle-empty"><b>هنوز مربی‌ای برای این باشگاه معرفی نشده است.</b><p>فقط مربیان تأییدشده و منتشرشده و نام‌های معرفی‌شده توسط باشگاه نمایش داده می‌شوند.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="tp-gym-panel" aria-labelledby="tp-gym-hours-title">
+      <h2 id="tp-gym-hours-title">ساعات کاری هفتگی</h2>
+      <dl class="tp-gym-hours-list">
+        {% for hour in working_hours %}
+          <div><dt>{{ hour.get_day_display }}</dt><dd>{% if hour.is_closed %}<span class="tp-gym-closed">تعطیل</span>{% else %}{{ hour.opens|time:'H:i'|persian_digits }} تا {{ hour.closes|time:'H:i'|persian_digits }}{% endif %}</dd></div>
+        {% empty %}<div><dt>ساعات کاری</dt><dd>اعلام نشده است.</dd></div>{% endfor %}
+      </dl>
+      <p class="tp-gym-muted">ساعات اولیه ممکن است توسط سامانه مقداردهی شده باشند؛ برای اطمینان، پیش از مراجعه با باشگاه تماس بگیرید.</p>
+    </section>
+  </div>
+
+  <section class="tp-gym-detail-map-section" aria-labelledby="tp-gym-location-title">
+    <div class="tp-gym-section-title-row"><div><h2 id="tp-gym-location-title">موقعیت روی نقشه</h2><p class="tp-gym-muted">نشانگر بر اساس مختصات ثبت‌شده در سامانه است.</p></div></div>
+    <p class="tp-gym-muted">عرض جغرافیایی: {{ gym.latitude|persian_digits }}، طول جغرافیایی: {{ gym.longitude|persian_digits }}</p>
+    <div class="tp-gym-detail-map" data-gym-detail-map role="region" aria-label="موقعیت {{ gym.name }} روی نقشه" hidden></div>
+    <div class="tp-gym-map-actions"><a href="https://www.openstreetmap.org/?mlat={{ gym.latitude }}&amp;mlon={{ gym.longitude }}#map=16/{{ gym.latitude }}/{{ gym.longitude }}" target="_blank" rel="noopener noreferrer">بازکردن موقعیت در OpenStreetMap</a></div>
+    <p class="tp-gym-map-legal">نمایش نقشه به اتصال سرویس کاشی نقشه وابسته است؛ نشانی و مختصات ثبت‌شده مستقل از آن باقی می‌مانند.</p>
+  </section>
+  <div class="tp-gym-detail-bottom"><a class="btn o" href="{% url 'gyms:directory' %}">بازگشت به فهرست باشگاه‌ها</a></div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="{% static 'js/gyms.js' %}" defer></script>
+{% endblock %}

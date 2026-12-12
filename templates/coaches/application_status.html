@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}وضعیت پورتفولیو | تاتامی پلاس{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">{% endblock %}
+{% block content %}
+<main class="page-main tp-dashboard tp-dashboard--coach tp-dashboard--coach-status">
+  <header class="tp-dashboard__heading">
+    <div class="tp-dashboard__heading-copy"><p class="tp-dashboard__eyebrow">COACH WORKSPACE · APPLICATION</p><h1>وضعیت پروندهٔ مربیگری</h1><p class="tp-dashboard__lead">وضعیت بررسی و اقدام بعدی پروندهٔ شما.</p></div>
+  </header>
+  {% if portfolio.status == 'approved' or portfolio.status == 'published' %}
+    {% include 'includes/dashboard/coach_nav.html' with active='status' %}
+  {% endif %}
+  <section class="coach-status tp-dashboard__panel">
+    <div class="tp-dashboard__section-heading">
+      <div><p class="tp-dashboard__eyebrow">APPLICATION STATUS</p><h2>{{ portfolio.get_status_display }}</h2></div>
+      <span class="tp-dashboard__status{% if portfolio.status == 'approved' or portfolio.status == 'published' %} is-success{% elif portfolio.status == 'rejected' or portfolio.status == 'inactive' %} is-danger{% else %} is-pending{% endif %}">{{ portfolio.get_status_display }}</span>
+    </div>
+    <p class="tp-dashboard__muted">تاریخ ثبت: {% if portfolio.submitted_at %}{{ portfolio.submitted_at|jformat:'%Y/%m/%d'|persian_digits }}{% else %}{{ portfolio.created_at|jformat:'%Y/%m/%d'|persian_digits }}{% endif %}</p>
+
+    {% if portfolio.status == 'pending_review' %}
+      <p>تیم تاتامی پلاس پورتفولیوی شما را بررسی می‌کند. تا پایان بررسی نیازی به ارسال دوباره نیست.</p>
+
+    {% elif portfolio.status == 'rejected' %}
+      <p>درخواست شما تأیید نشد.</p>
+      {% if portfolio.rejection_reason %}<p class="field-error">دلیل: {{ portfolio.rejection_reason }}</p>{% endif %}
+      <p class="field-help">اطلاعات را اصلاح کنید و همان درخواست را دوباره بفرستید. فایل مدرک قبلی حفظ می‌شود و فقط در صورت بارگذاری فایل تازه جایگزین می‌شود.</p>
+      <p><a class="button button-dark" href="{% url 'coaches:apply' %}">ویرایش و ارسال دوباره</a></p>
+
+    {% elif portfolio.status == 'draft' or portfolio.status == 'incomplete' %}
+      <p>پروندهٔ شما هنوز برای بررسی ارسال نشده یا نیازمند تکمیل است.</p>
+      <p class="field-help">اطلاعات و مدارک را تکمیل کنید و سپس پرونده را برای بررسی بفرستید.</p>
+      <p><a class="button button-dark" href="{% url 'coaches:apply' %}">تکمیل پرونده و ارسال</a></p>
+
+    {% elif portfolio.status == 'approved' or portfolio.status == 'published' %}
+      <p>پورتفولیوی شما تأیید شده است.</p>
+      {% if portfolio.is_published %}
+        <p class="field-help">صفحهٔ عمومی شما منتشر شده است. <a class="tp-dashboard__text-link" href="{% url 'club:coach_detail' portfolio.pk %}">دیدن صفحهٔ عمومی</a></p>
+      {% else %}
+        <p class="field-help">پورتفولیوی شما تأیید شده و انتشار صفحهٔ عمومی توسط تیم مدیریت انجام می‌شود.</p>
+      {% endif %}
+
+    {% elif portfolio.status == 'inactive' %}
+      <p>پروندهٔ مربیگری شما در حال حاضر غیرفعال است و دسترسی پنل مربی در دسترس نیست.</p>
+      <p class="field-help">برای اطلاع از علت و پیگیری وضعیت، با پشتیبانی تاتامی پلاس تماس بگیرید.</p>
+
+    {% else %}
+      <p>وضعیت پروندهٔ شما در سامانه قابل تشخیص نیست. برای بررسی با پشتیبانی تاتامی پلاس تماس بگیرید.</p>
+    {% endif %}
+  </section>
+  <p class="tp-dashboard__back-link"><a class="tp-dashboard__text-link" href="{% url 'account' %}">بازگشت به مرکز کاربری</a></p>
+</main>
+{% endblock %}

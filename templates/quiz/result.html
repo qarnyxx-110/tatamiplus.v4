@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}نتیجهٔ {{ quiz.title }} | تاتامی پلاس{% endblock %}
+{% block description %}نتیجهٔ تلاش شما در آزمون {{ quiz.title }} در تاتامی پلاس.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/quiz-frontend.css?v=20261202-quiz-ui-v1-1">{% endblock %}
+{% block content %}
+<main class="page-main tp-quiz-page tp-quiz-result">
+  <nav class="tpq-breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'quiz:list' %}">آزمون‌ها</a><span aria-hidden="true">/</span><span aria-current="page">نتیجهٔ آزمون</span></nav>
+
+  <header class="tpq-result-heading"><p class="tpq-eyebrow"><span class="tpq-eyebrow-mark" aria-hidden="true">TP</span> گزارش عملکرد</p><h1>{{ quiz.title }}</h1><p>نتیجهٔ این تلاش در حساب کاربری شما ثبت شده است.</p></header>
+
+  <section class="tpq-result-summary" aria-label="خلاصهٔ نتیجهٔ آزمون">
+    <div class="tpq-result-visual{% if attempt.status == 'expired' %} is-expired{% elif attempt.passed %} is-pass{% else %} is-fail{% endif %}">
+      {% if attempt.status == 'completed' and attempt.passed %}<span aria-hidden="true">✓</span>{% elif attempt.status == 'expired' %}<span aria-hidden="true">◷</span>{% else %}<span aria-hidden="true">↗</span>{% endif %}
+    </div>
+    <p class="tpq-result-overline">نتیجهٔ نهایی</p>
+    {% if attempt.status == 'expired' %}
+      <span class="tpq-result-state is-expired">مهلت آزمون تمام شد</span>
+      <h2>این تلاش در زمان مقرر تکمیل نشد</h2>
+    {% elif attempt.passed %}
+      <span class="tpq-result-state is-pass">قبول شدید</span>
+      <h2>آفرین! به حدنصاب رسیدید</h2>
+    {% else %}
+      <span class="tpq-result-state is-fail">نیاز به تمرین بیشتر</span>
+      <h2>این بار به حدنصاب نرسیدید</h2>
+    {% endif %}
+
+    <div class="tpq-score-layout">
+      <div class="tpq-score-ring" style="--tpq-score: {{ attempt.score }}%;" role="img" aria-label="نمرهٔ {{ attempt.score|persian_digits }} درصد">
+        <div><strong>{{ attempt.score|persian_digits }}٪</strong><span>نمرهٔ شما</span></div>
+      </div>
+      <div class="tpq-result-facts">
+        <div><span>پاسخ درست</span><strong>{{ attempt.correct_count|persian_digits }}</strong></div>
+        <div><span>تعداد سؤال</span><strong>{{ attempt.total|persian_digits }}</strong></div>
+        <div><span>حدنصاب قبولی</span><strong>{{ pass_score|persian_digits }}٪</strong></div>
+        {% if attempt.completed_at %}<div><span>زمان ثبت نتیجه</span><strong class="tpq-result-date">{{ attempt.completed_at|jformat:'%Y/%m/%d - %H:%M'|persian_digits }}</strong></div>{% endif %}
+      </div>
+    </div>
+    {% if attempt.status == 'expired' %}<p class="tpq-result-message">مهلت این آزمون تمام شده بود؛ پاسخ‌ها ثبت نشدند و نتیجه با نمرهٔ صفر بسته شد.</p>{% elif attempt.passed %}<p class="tpq-result-message">نتیجهٔ این تلاش ثبت شده است. می‌توانید پاسخ‌های مجاز را مرور کنید و مسیر یادگیری را ادامه دهید.</p>{% else %}<p class="tpq-result-message">نتیجه ثبت شده است. مرور نکته‌ها و تمرین دوباره می‌تواند به پیشرفت شما کمک کند.</p>{% endif %}
+  </section>
+
+  {% if review %}
+    <section class="tpq-review-section" aria-labelledby="tpq-review-title">
+      <div class="tpq-section-head"><div><p class="tpq-section-kicker">یادگیری از پاسخ‌ها</p><h2 id="tpq-review-title">بازبینی پاسخ‌ها</h2><p>پاسخ درست و انتخاب شما در هر سؤال مشخص شده است.</p></div><span class="tpq-review-count">{{ review|length|persian_digits }} سؤال</span></div>
+      <div class="tpq-review-list">
+        {% for item in review %}
+          <article class="tpq-review-card">
+            <h3><span>سؤال {{ forloop.counter|persian_digits }}</span>{{ item.question.text|linebreaksbr }}</h3>
+            <div class="tpq-review-choices">
+              {% for choice in item.choices %}
+                <p class="tpq-review-choice{% if choice.is_correct %} is-correct{% elif choice.pk == item.picked %} is-wrong{% endif %}">
+                  <span class="tpq-review-choice-icon" aria-hidden="true">{% if choice.is_correct %}✓{% elif choice.pk == item.picked %}×{% else %}·{% endif %}</span>
+                  <span>{% if choice.pk == item.picked %}<strong>پاسخ شما:</strong> {% elif choice.is_correct %}<strong>پاسخ صحیح:</strong> {% endif %}{{ choice.text|linebreaksbr }}</span>
+                </p>
+              {% endfor %}
+            </div>
+            {% if item.question.explanation %}<div class="tpq-explanation"><strong>توضیح پاسخ</strong><p>{{ item.question.explanation|linebreaksbr }}</p></div>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% elif attempt.status == 'completed' and not show_correct_answers %}
+    <section class="tpq-empty tpq-review-disabled"><div class="tpq-empty-icon" aria-hidden="true">◇</div><h2>بازبینی پاسخ‌ها در دسترس نیست</h2><p>نمایش پاسخ صحیح برای این آزمون غیرفعال است؛ نمرهٔ نهایی شما ثبت شده است.</p></section>
+  {% endif %}
+
+  <nav class="tpq-result-actions" aria-label="ادامهٔ مسیر">
+    <a class="tpq-button tpq-button-primary" href="{% url 'quiz:list' %}">مشاهدهٔ آزمون‌ها <span aria-hidden="true">←</span></a>
+    <a class="tpq-button tpq-button-secondary" href="{% url 'quiz:history' %}">سوابق آزمون‌های من</a>
+    <a class="tpq-text-link" href="{% url 'quiz:detail' quiz.slug %}">بازگشت به صفحهٔ این آزمون</a>
+  </nav>
+</main>
+{% endblock %}

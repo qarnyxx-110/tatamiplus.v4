@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}پورتفولیوی عمومی من | پنل مربی تاتامی پلاس{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">{% endblock %}
+{% block content %}
+<main class="w tp-coach-panel tp-dashboard tp-dashboard--coach tp-dashboard--coach-portfolio">
+  <header class="tp-dashboard__heading">
+    <div class="tp-dashboard__heading-copy"><p class="tp-dashboard__eyebrow">COACH WORKSPACE · PUBLIC PROFILE</p><h1>پورتفولیوی عمومی من</h1><p class="tp-dashboard__lead">اطلاعاتی که پس از تأیید و انتشار در صفحهٔ عمومی مربی نمایش داده می‌شود.</p></div>
+  </header>
+  {% include 'includes/dashboard/coach_nav.html' with active='portfolio' %}
+  <section class="d-c tp-coach-publish-state tp-dashboard__panel" aria-label="وضعیت انتشار پروفایل">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">PUBLICATION STATUS</p><h2>وضعیت انتشار</h2></div>{% if profile.is_published %}<span class="tp-dashboard__status is-success">منتشر شده</span>{% else %}<span class="tp-dashboard__status is-pending">در انتظار انتشار</span>{% endif %}</div>
+    {% if profile.is_published %}
+      <p class="tp-dashboard__muted">پروفایل شما برای عموم قابل مشاهده است.</p>
+      <a class="btn o s" href="{% url 'coaches:profile_detail' profile.pk %}">مشاهدهٔ صفحهٔ عمومی</a>
+    {% else %}
+      <p class="tp-dashboard__muted">ذخیرهٔ این فرم پروفایل را منتشر نمی‌کند؛ انتشار آن پس از بررسی تیم تاتامی پلاس انجام می‌شود.</p>
+    {% endif %}
+  </section>
+  <section class="tp-dashboard__panel" aria-labelledby="tp-coach-profile-form-title">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">PROFILE DETAILS</p><h2 id="tp-coach-profile-form-title">اطلاعات حرفه‌ای</h2></div></div>
+    <form class="d-c tp-editor-form tp-dashboard__form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include 'includes/form_fields.html' %}
+      <div class="tp-editor-actions tp-dashboard__form-actions"><button class="btn" type="submit">ذخیرهٔ پروفایل</button></div>
+    </form>
+  </section>
+</main>
+{% endblock %}

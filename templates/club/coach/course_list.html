@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}دوره‌های من | مرکز مربیگری تاتامی پلاس{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">{% endblock %}
+{% block content %}
+<main class="page-main shop-main tp-dashboard tp-dashboard--coach tp-dashboard--coach-courses">
+  <header class="tp-dashboard__heading">
+    <div class="tp-dashboard__heading-copy">
+      <p class="tp-dashboard__eyebrow">COACH WORKSPACE · COURSE MANAGEMENT</p>
+      <h1>دوره‌های من</h1>
+      <p class="tp-dashboard__lead">دوره‌ها و وضعیت بررسی آن‌ها را مدیریت کنید. دورهٔ تازه پس از ثبت در انتظار بررسی تیم تاتامی پلاس می‌ماند.</p>
+    </div>
+    <div class="tp-dashboard__heading-actions"><a class="btn" href="{% url 'coach_panel:course_create' %}">ایجاد دورهٔ تازه</a></div>
+  </header>
+
+  {% include 'includes/dashboard/coach_nav.html' with active='courses' %}
+
+  <section class="tp-dashboard__section" aria-labelledby="tp-coach-course-list-title">
+    <div class="tp-dashboard__section-heading">
+      <div><p class="tp-dashboard__eyebrow">YOUR CONTENT</p><h2 id="tp-coach-course-list-title">فهرست دوره‌ها</h2></div>
+      <span class="tp-dashboard__count">{{ courses|length|persian_digits }} دوره</span>
+    </div>
+    {% if courses %}
+      <div class="tp-dashboard__managed-list">
+        {% for course in courses %}
+          <article class="tp-dashboard__managed-card">
+            <div class="tp-dashboard__managed-copy">
+              <div class="tp-dashboard__course-tags">
+                <span class="tp-dashboard__status{% if course.status == 'published' %} is-success{% elif course.status == 'pending_review' %} is-pending{% else %} is-neutral{% endif %}">{{ course.get_status_display }}</span>
+                <span>{{ course.get_level_display }}</span>
+              </div>
+              <h3>{{ course.title }}</h3>
+            </div>
+            <div class="tp-dashboard__managed-actions">
+              <a class="btn o s" href="{% url 'coach_panel:course_edit' course.pk %}">مدیریت دوره</a>
+              <a class="btn o s" href="{% url 'coach_panel:episode_create' course.pk %}">افزودن قسمت</a>
+              {% if course.status == 'published' %}<a class="tp-dashboard__text-link" href="{% url 'club:course_detail' course.slug %}">مشاهدهٔ صفحهٔ عمومی</a>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tp-dashboard__empty-state">
+        <h3>هنوز دوره‌ای نساخته‌اید</h3>
+        <p>اولین دورهٔ خود را ثبت کنید. پس از بررسی و تأیید تیم، دوره در باشگاه مجازی نمایش داده می‌شود.</p>
+        <a class="btn" href="{% url 'coach_panel:course_create' %}">ساخت اولین دوره</a>
+      </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

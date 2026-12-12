@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}خدمات تخصصی | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="page-main">
+  <p class="eyebrow">سلامتی و آمادگی در کنار تمرین</p>
+  <h1 class="page-title">خدمات تخصصی</h1>
+  <p class="page-copy">
+    پزشکان، متخصصان و مراکز مرتبط با ورزش را ببینید. جزئیات هر ارائه‌دهنده را بررسی کنید
+    و برای هماهنگی، درخواست ارتباط خود را از همان صفحه ثبت کنید.
+  </p>
+
+  <section class="tp-service-overview" aria-label="راهنمای استفاده از خدمات تخصصی">
+    <span class="tp-service-overview-mark" aria-hidden="true">✦</span>
+    <div class="tp-service-overview-copy">
+      <strong>متخصص مناسب نیازتان را پیدا کنید</strong>
+      <p>دسته‌بندی را انتخاب کنید، اطلاعات ارائه‌دهنده را بخوانید و در صورت نیاز درخواست ارتباط بفرستید.</p>
+    </div>
+    <span class="tp-service-overview-label">{{ providers|length|persian_digits }} ارائه‌دهنده</span>
+  </section>
+
+  {% if categories %}
+    <div class="tp-service-filter-heading">
+      <div>
+        <p class="eyebrow">دسته‌بندی خدمات</p>
+        <h2>از کجا شروع کنیم؟</h2>
+      </div>
+      <p>برای محدودکردن فهرست، یک دسته را انتخاب کنید.</p>
+    </div>
+    <nav class="panel-links" aria-label="فیلتر دسته‌بندی خدمات">
+      <a class="text-link" href="{% url 'providers:directory' %}"{% if not active_category %} aria-current="page"{% endif %}>همهٔ خدمات</a>
+      {% for category in categories %}
+        <a class="text-link"
+           href="{% url 'providers:directory' %}?category={{ category.slug|urlencode }}"
+           {% if category.slug == active_category %}aria-current="page"{% endif %}>{{ category.name }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+  <div class="tp-service-results-heading">
+    <div>
+      <p class="eyebrow">فهرست ارائه‌دهندگان</p>
+      <h2>ارائه‌دهندگان خدمات تخصصی</h2>
+    </div>
+    <p>برای مشاهدهٔ اطلاعات و راه‌های ارتباطی، کارت هر ارائه‌دهنده را باز کنید.</p>
+  </div>
+
+  {% if providers %}
+    <div class="tp-service-search" role="search" aria-label="جست‌وجو در خدمات تخصصی">
+      <label for="tp-service-search-input">جست‌وجو در ارائه‌دهندگان</label>
+      <input
+        id="tp-service-search-input"
+        type="search"
+        placeholder="نام، تخصص، دسته‌بندی یا شماره تماس..."
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        aria-controls="tp-service-provider-grid"
+      >
+      <p class="tp-service-search-status" id="tp-service-search-status" role="status" aria-live="polite">{{ providers|length|persian_digits }} ارائه‌دهنده در فهرست نمایش داده می‌شود.</p>
+    </div>
+    <section class="account-grid" id="tp-service-provider-grid" aria-label="ارائه‌دهندگان فعال">
+      {% for provider in providers %}
+        <a class="account-card" href="{% url 'providers:detail' provider.pk %}" aria-label="مشاهدهٔ جزئیات {{ provider.name }}">
+          {% if provider.logo %}
+            <img class="join-avatar" src="{{ provider.logo.url }}" alt="">
+          {% endif %}
+          <strong>{{ provider.name }}</strong>
+          <span>{{ provider.specialty }}{% if provider.category %} · {{ provider.category.name }}{% endif %}</span>
+          {% if provider.short_description %}<span>{{ provider.short_description }}</span>{% endif %}
+          <span>تلفن: {{ provider.phone|persian_digits }}</span>
+        </a>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="empty-state" aria-live="polite">
+      <span class="empty-index">فهرست خدمات تخصصی</span>
+      {% if active_category %}
+        <h2>در این دسته‌بندی ارائه‌دهندهٔ فعالی پیدا نشد</h2>
+        <p>می‌توانید دستهٔ دیگری را انتخاب کنید یا همهٔ خدمات را ببینید.</p>
+        <a class="btn o" href="{% url 'providers:directory' %}">نمایش همهٔ خدمات</a>
+      {% else %}
+        <h2>هنوز ارائه‌دهندهٔ فعالی ثبت نشده است</h2>
+        <p>با فعال‌شدن ارائه‌دهندگان، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

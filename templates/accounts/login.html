@@ -1,0 +1,18 @@
+{% extends "layouts/auth.html" %}
+
+{% block title %}ورود یا ثبت‌نام | تاتامی پلاس{% endblock %}
+
+{% block auth_content %}
+  <p class="tp-auth-kicker">TATAMI PLUS · حساب کاربری</p>
+  <h1 id="auth-page-title">ورود یا ثبت‌نام</h1>
+  <p class="mu">شمارهٔ همراهت را وارد کن. کد تأیید برایت پیامک می‌شود و پس از تأیید، مستقیم وارد حساب می‌شوی.</p>
+  <form id="tp-sms-login-form" method="post" action="{% url 'phone_auth:login' %}" novalidate data-auth-form="sms-login" aria-labelledby="auth-page-title">
+    {% csrf_token %}
+    {% include 'includes/form_fields.html' %}
+    <button class="btn tp-auth-btn" type="submit">ارسال کد تأیید</button>
+  </form>
+{% endblock %}
+
+{% block auth_after_card %}
+  <p class="tp-auth-alt">برای ورود به حساب، نیازی به رمز عبور نیست؛ تأیید کد پیامکی کافی است.</p>
+{% endblock %}

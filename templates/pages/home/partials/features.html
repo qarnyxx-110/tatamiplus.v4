@@ -1,0 +1,9 @@
+{% load static %}
+<section id="tp-home-features" class="w d-s tp-home-paths tp-home-programs" aria-label="مسیرهای اصلی تاتامی پلاس">
+  <header class="tp-home-programs-head"><p class="mu">مسیرت را انتخاب کن</p><h2>جودو را از کجا <span>شروع</span> می‌کنی؟</h2></header>
+  <div class="tp-program-grid">
+    <a class="tp-program-card" href="{% url 'gyms:directory' %}"><div class="tp-program-media"><img src="{% static 'images/home-programs/clubs.jpg' %}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('tp-program-media--fallback')"><span class="tp-program-shade"></span><span class="tp-program-copy"><b>باشگاه‌ها</b><span>باشگاه‌های جودو نزدیک تو</span><span class="tp-program-link">مشاهده <span aria-hidden="true">←</span></span></span></div></a>
+    <a class="tp-program-card" href="{% url 'coaches:directory' %}"><div class="tp-program-media"><img src="{% static 'images/home-programs/coaches.jpg' %}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('tp-program-media--fallback')"><span class="tp-program-shade"></span><span class="tp-program-copy"><b>مربیان</b><span>مربی مناسب مسیرت را پیدا کن</span><span class="tp-program-link">مشاهده <span aria-hidden="true">←</span></span></span></div></a>
+    <a class="tp-program-card" href="{% url 'store:product_list' %}"><div class="tp-program-media"><img src="{% static 'images/home-programs/store.jpg' %}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('tp-program-media--fallback')"><span class="tp-program-shade"></span><span class="tp-program-copy"><b>فروشگاه</b><span>تجهیزات تمرین را ببین</span><span class="tp-program-link">مشاهده <span aria-hidden="true">←</span></span></span></div></a>
+  </div>
+</section>

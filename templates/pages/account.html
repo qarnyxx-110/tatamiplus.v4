@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}مرکز کاربری | تاتامی پلاس{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="w tp-dashboard tp-dashboard--account">
+  {% if user.is_authenticated %}
+    <header class="tp-dashboard__heading">
+      <div class="tp-dashboard__heading-copy">
+        <p class="tp-dashboard__eyebrow">TATAMI PLUS · WORKSPACE</p>
+        <h1>{% if user.role == 'student' %}مرکز یادگیری من{% elif user.role == 'coach' %}مرکز مدیریت آموزش{% elif user.role == 'gym' %}حساب مدیر باشگاه{% else %}حساب کاربری{% endif %}</h1>
+        <p class="tp-dashboard__lead">خوش آمدید، {{ user.get_full_name|default:user.phone|default:user.username|persian_digits }}. مسیرهای مهم حساب شما در این صفحه قرار دارد.</p>
+      </div>
+      <div class="tp-dashboard__heading-actions">
+        <span class="tp-dashboard__role-chip">{{ user.get_role_display }}</span>
+        {% if not user.is_profile_complete %}<a class="btn o s" href="{% url 'phone_auth:complete_profile' %}">تکمیل پروفایل</a>{% endif %}
+        <form class="tp-inline" method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="btn o s" type="submit">خروج از حساب</button>
+        </form>
+      </div>
+    </header>
+
+    {% if user.role == 'student' %}
+      <section class="tp-dashboard__hero tp-dashboard__hero--student" aria-labelledby="tp-student-welcome-title">
+        <div class="tp-dashboard__hero-copy">
+          <p class="tp-dashboard__eyebrow">LEARNING SPACE</p>
+          <h2 id="tp-student-welcome-title">{% if student_resume_enrollment and student_resume_enrollment.dashboard_has_saved_resume %}از آخرین قسمت مشاهده‌شده ادامه بده{% else %}از قسمت بعدی تکمیل‌نشده به یادگیری ادامه بده{% endif %}</h2>
+          <p>دوره‌های ثبت‌نام‌شده و وضعیت تکمیل قسمت‌ها در اینجا جمع شده‌اند.</p>
+        </div>
+        {% if student_resume_enrollment %}
+          <div class="tp-dashboard__resume-card">
+            <div class="tp-dashboard__resume-meta">
+              <span class="tp-dashboard__status{% if student_resume_enrollment.dashboard_progress >= 100 %} is-success{% endif %}">{% if student_resume_enrollment.dashboard_progress >= 100 %}دوره تکمیل‌شده{% elif student_resume_enrollment.dashboard_has_saved_resume %}ادامه از قسمت مشاهده‌شده{% elif student_resume_enrollment.dashboard_completed_count > 0 %}ادامهٔ آموزش{% else %}شروع آموزش{% endif %}</span>
+              <span class="tp-dashboard__muted">{{ student_resume_enrollment.dashboard_completed_count|persian_digits }} از {{ student_resume_enrollment.dashboard_episode_count|persian_digits }} قسمت تکمیل‌شده</span>
+            </div>
+            <h3>{{ student_resume_enrollment.course.title }}</h3>
+            <p>{% if student_resume_enrollment.dashboard_progress >= 100 %}همهٔ قسمت‌های این دوره تکمیل شده‌اند؛ می‌توانید آن را مرور کنید.{% elif student_resume_enrollment.dashboard_resume_episode %}{% if student_resume_enrollment.dashboard_has_saved_resume %}آخرین قسمت مشاهده‌شده:{% elif student_resume_enrollment.dashboard_completed_count > 0 %}قسمت بعدی برای ادامه:{% else %}اولین قسمت برای شروع:{% endif %} {{ student_resume_enrollment.dashboard_resume_episode.title }}{% else %}هنوز قسمتی برای نمایش ثبت نشده است؛ صفحهٔ دوره را ببینید.{% endif %}</p>
+            <div class="tp-dashboard__progress" role="progressbar" aria-label="پیشرفت دوره" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ student_resume_enrollment.dashboard_progress }}">
+              <span style="width: {{ student_resume_enrollment.dashboard_progress }}%"></span>
+            </div>
+            <a class="btn" href="{{ student_resume_enrollment.dashboard_resume_url }}">{% if student_resume_enrollment.dashboard_progress >= 100 %}مرور دوره{% elif student_resume_enrollment.dashboard_has_saved_resume %}ادامه از قسمت مشاهده‌شده{% elif student_resume_enrollment.dashboard_completed_count > 0 %}ادامهٔ آموزش{% elif student_resume_enrollment.dashboard_resume_episode %}شروع آموزش{% else %}مشاهدهٔ دوره{% endif %}</a>
+          </div>
+        {% else %}
+          <div class="tp-dashboard__resume-card tp-dashboard__empty-card">
+            <span class="tp-dashboard__status">هنوز دوره‌ای ثبت نشده است</span>
+            <h3>مسیر آموزشی خودت را شروع کن</h3>
+            <p>پس از ثبت‌نام در یک دوره، اطلاعات ادامهٔ آموزش و پیشرفت آن در همین قسمت نمایش داده می‌شود.</p>
+            <a class="btn" href="{% url 'club:course_list' %}">مشاهدهٔ دوره‌های آموزشی</a>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="tp-dashboard__stats" aria-label="خلاصهٔ یادگیری">
+        <article class="tp-dashboard__stat-card">
+          <span class="tp-dashboard__stat-label">دوره‌های ثبت‌نام‌شده</span>
+          <strong>{{ student_course_count|default:0|persian_digits }}</strong>
+          <span class="tp-dashboard__stat-note">دوره‌های منتشرشده‌ای که در آن‌ها ثبت‌نام کرده‌اید</span>
+        </article>
+        <article class="tp-dashboard__stat-card">
+          <span class="tp-dashboard__stat-label">قسمت‌های تکمیل‌شده</span>
+          <strong>{{ student_completed_episodes|default:0|persian_digits }}</strong>
+          <span class="tp-dashboard__stat-note">بر اساس ثبت تکمیل در سامانه</span>
+        </article>
+        <article class="tp-dashboard__stat-card">
+          <span class="tp-dashboard__stat-label">دوره‌های تکمیل‌شده</span>
+          <strong>{{ student_completed_courses|default:0|persian_digits }}</strong>
+          <span class="tp-dashboard__stat-note">تمام قسمت‌های دوره ثبت تکمیل شده‌اند</span>
+        </article>
+      </section>
+
+      <section class="tp-dashboard__section" aria-labelledby="tp-student-connections-title">
+        <div class="tp-dashboard__section-heading">
+          <div><p class="tp-dashboard__eyebrow">MY COMMUNITY</p><h2 id="tp-student-connections-title">مربی و باشگاه من</h2></div>
+        </div>
+        <div class="tp-dashboard__connections">
+          <section class="tp-dashboard__connection-panel" aria-labelledby="tp-student-coaches-title">
+            <h3 id="tp-student-coaches-title">مربیان متصل</h3>
+            {% if student_coach_links %}
+              <div class="tp-dashboard__managed-list">
+                {% for link in student_coach_links %}
+                  <article class="tp-dashboard__managed-card">
+                    <div class="tp-dashboard__managed-copy">
+                      <h4>{{ link.coach.display_name|default:link.coach.user.get_full_name|default:link.coach.user.phone|default:link.coach.user.username }}</h4>
+                      <p class="tp-dashboard__muted">{{ link.coach.get_status_display }}{% if link.coach.headline %} · {{ link.coach.headline }}{% endif %}</p>
+                    </div>
+                    {% if link.coach.is_published %}
+                      {% if link.coach.status == 'approved' or link.coach.status == 'published' %}
+                      <a class="tp-dashboard__text-link" href="{% url 'coaches:profile_detail' link.coach.pk %}">پروفایل مربی</a>
+                    {% endif %}
+                    {% endif %}
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="tp-dashboard__empty-state">
+                <p>هنوز مربی‌ای با کد دعوت به حساب شما متصل نشده است.</p>
+                <a class="btn o s" href="{% url 'coaches:enter_code' %}">واردکردن کد دعوت</a>
+              </div>
+            {% endif %}
+          </section>
+          <section class="tp-dashboard__connection-panel" aria-labelledby="tp-student-gyms-title">
+            <h3 id="tp-student-gyms-title">باشگاه‌های ثبت‌شده</h3>
+            {% if student_gym_memberships %}
+              <div class="tp-dashboard__managed-list">
+                {% for membership in student_gym_memberships %}
+                  <article class="tp-dashboard__managed-card">
+                    <div class="tp-dashboard__managed-copy">
+                      <h4>{{ membership.gym.name }}</h4>
+                      <p class="tp-dashboard__muted">{{ membership.gym.get_status_display }} · {{ membership.gym.address }}</p>
+                    </div>
+                    {% if membership.gym.status == 'active' %}
+                      <a class="tp-dashboard__text-link" href="{% url 'gyms:detail' membership.gym.pk %}">صفحهٔ باشگاه</a>
+                    {% endif %}
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="tp-dashboard__empty-state">
+                <p>هنوز رکورد عضویتی برای باشگاه در حساب شما ثبت نشده است.</p>
+                <a class="tp-dashboard__text-link" href="{% url 'gyms:directory' %}">مشاهدهٔ فهرست باشگاه‌ها</a>
+              </div>
+            {% endif %}
+            <p class="tp-dashboard__stat-note">این بخش فقط عضویت‌های ذخیره‌شده را نمایش می‌دهد؛ فرایند اتصال هنرجو به باشگاه هنوز در سامانه فعال نشده است.</p>
+          </section>
+        </div>
+      </section>
+
+      <section class="tp-dashboard__section" aria-labelledby="tp-student-courses-title">
+        <div class="tp-dashboard__section-heading">
+          <div>
+            <p class="tp-dashboard__eyebrow">MY LEARNING</p>
+            <h2 id="tp-student-courses-title">دوره‌های من</h2>
+          </div>
+          <a class="tp-dashboard__text-link" href="{% url 'club:course_list' %}">مشاهدهٔ همهٔ دوره‌ها</a>
+        </div>
+        {% if student_enrollments %}
+          <div class="tp-dashboard__course-grid">
+            {% for enrollment in student_enrollments %}
+              <article class="tp-dashboard__course-card">
+                {% if enrollment.course.cover %}
+                  <img class="tp-dashboard__course-cover" src="{{ enrollment.course.cover.url }}" alt="جلد دورهٔ {{ enrollment.course.title }}" loading="lazy">
+                {% else %}
+                  <div class="tp-dashboard__course-cover tp-dashboard__course-cover--empty" aria-hidden="true"><span>تاتامی پلاس</span></div>
+                {% endif %}
+                <div class="tp-dashboard__course-content">
+                  <div class="tp-dashboard__course-tags">
+                    <span>{{ enrollment.course.get_level_display }}</span>
+                    <span>{{ enrollment.dashboard_completed_count|persian_digits }} / {{ enrollment.dashboard_episode_count|persian_digits }} قسمت</span>
+                  </div>
+                  <h3>{{ enrollment.course.title }}</h3>
+                  <p class="tp-dashboard__muted">مربی: {{ enrollment.course.coach.display_name|default:enrollment.course.coach.user.get_full_name|default:enrollment.course.coach.user.phone }}</p>
+                  <div class="tp-dashboard__progress" role="progressbar" aria-label="پیشرفت {{ enrollment.course.title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ enrollment.dashboard_progress }}">
+                    <span style="width: {{ enrollment.dashboard_progress }}%"></span>
+                  </div>
+                  <div class="tp-dashboard__course-foot">
+                    <span class="tp-dashboard__muted">{{ enrollment.dashboard_progress|persian_digits }}٪ تکمیل</span>
+                    <a class="btn o s" href="{{ enrollment.dashboard_resume_url }}">{% if enrollment.dashboard_progress >= 100 %}مرور{% elif enrollment.dashboard_has_saved_resume %}ادامه از آخرین قسمت{% elif enrollment.dashboard_completed_count > 0 %}ادامه{% elif enrollment.dashboard_resume_episode %}شروع{% else %}مشاهده{% endif %}</a>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="tp-dashboard__empty-state">
+            <h3>هنوز دوره‌ای در فهرست شما نیست</h3>
+            <p>دوره‌های منتشرشده را بررسی کنید و مسیر یادگیری‌تان را شروع کنید.</p>
+            <a class="btn" href="{% url 'club:course_list' %}">رفتن به فهرست دوره‌ها</a>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="tp-dashboard__section" aria-labelledby="tp-student-tools-title">
+        <div class="tp-dashboard__section-heading">
+          <div><p class="tp-dashboard__eyebrow">QUICK ACCESS</p><h2 id="tp-student-tools-title">دسترسی‌های دیگر</h2></div>
+        </div>
+        <div class="tp-dashboard__quick-grid">
+          <a class="tp-dashboard__quick-card" href="{% url 'quiz:list' %}"><strong>آزمون‌ها</strong><span>مشاهدهٔ آزمون‌های موجود</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'quiz:history' %}"><strong>سوابق آزمون</strong><span>مرور نتایج ثبت‌شده</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'coaches:enter_code' %}"><strong>عضویت با کد دعوت</strong><span>اتصال به مربی با کد دعوت</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'orders:list' %}"><strong>سفارش‌های من</strong><span>مشاهدهٔ سفارش‌های ثبت‌شده</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'gems:history' %}"><strong>تاریخچهٔ جم</strong><span>سوابق تغییرات جم</span></a>
+        </div>
+      </section>
+
+    {% elif user.role == 'coach' %}
+      <section class="tp-dashboard__role-panel" aria-labelledby="tp-coach-workspace-title">
+        <div class="tp-dashboard__section-heading">
+          <div><p class="tp-dashboard__eyebrow">COACH WORKSPACE</p><h2 id="tp-coach-workspace-title">وضعیت مربیگری شما</h2></div>
+          {% if coach_portfolio %}
+            <span class="tp-dashboard__status{% if coach_portfolio.status == 'approved' or coach_portfolio.status == 'published' %} is-success{% elif coach_portfolio.status == 'rejected' or coach_portfolio.status == 'inactive' %} is-danger{% else %} is-pending{% endif %}">{{ coach_portfolio.get_status_display }}</span>
+          {% endif %}
+        </div>
+        {% if coach_portfolio %}
+          {% if coach_portfolio.status == 'pending_review' %}
+            <p>پروندهٔ شما ثبت شده و در انتظار بررسی تیم تاتامی پلاس است. تا پایان بررسی نیازی به ارسال دوباره ندارید.</p>
+            <a class="btn o" href="{% url 'coaches:application_status' %}">مشاهدهٔ وضعیت درخواست</a>
+          {% elif coach_portfolio.status == 'rejected' %}
+            <p>برای ادامه، موارد اعلام‌شده را اصلاح و درخواست را دوباره ارسال کنید.</p>
+            {% if coach_portfolio.rejection_reason %}<p class="tp-dashboard__notice tp-dashboard__notice--danger">دلیل رد درخواست: {{ coach_portfolio.rejection_reason }}</p>{% endif %}
+            <a class="btn" href="{% url 'coaches:apply' %}">ویرایش و ارسال دوباره</a>
+          {% elif coach_portfolio.status == 'draft' or coach_portfolio.status == 'incomplete' %}
+            <p>پروندهٔ مربیگری شما هنوز برای بررسی ارسال نشده یا نیازمند تکمیل است.</p>
+            <a class="btn" href="{% url 'coaches:apply' %}">تکمیل پرونده</a>
+          {% elif coach_portfolio.status == 'approved' or coach_portfolio.status == 'published' %}
+            {% if coach_portfolio.is_published %}
+              <p>پروفایل عمومی شما منتشر شده است. می‌توانید آن را مشاهده کنید و فعالیت آموزشی خود را مدیریت کنید.</p>
+              <a class="btn o" href="{% url 'coaches:profile_detail' coach_portfolio.pk %}">مشاهدهٔ پروفایل عمومی</a>
+            {% else %}
+              <p>پروندهٔ شما تأیید شده است؛ انتشار پروفایل عمومی همچنان تحت بررسی تیم تاتامی پلاس انجام می‌شود.</p>
+            {% endif %}
+            <section class="tp-dashboard__stats" aria-label="خلاصهٔ فعالیت مربی">
+              <article class="tp-dashboard__stat-card"><span class="tp-dashboard__stat-label">دوره‌های ثبت‌شده</span><strong>{{ coach_course_count|persian_digits }}</strong><span class="tp-dashboard__stat-note">تمام وضعیت‌های دوره</span></article>
+              <article class="tp-dashboard__stat-card"><span class="tp-dashboard__stat-label">هنرجویان متصل</span><strong>{{ coach_student_count|persian_digits }}</strong><span class="tp-dashboard__stat-note">بر پایهٔ ارتباط‌های ثبت‌شده در سامانه</span></article>
+              <article class="tp-dashboard__stat-card"><span class="tp-dashboard__stat-label">کدهای دعوت ساخته‌شده</span><strong>{{ coach_invite_count|persian_digits }}</strong><span class="tp-dashboard__stat-note">تمام کدهای ساخته‌شده، حتی منقضی یا غیرفعال</span></article>
+            </section>
+            <section class="tp-dashboard__section" aria-labelledby="tp-coach-recent-courses-title">
+              <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">RECENT CONTENT</p><h3 id="tp-coach-recent-courses-title">آخرین دوره‌ها</h3></div><a class="tp-dashboard__text-link" href="{% url 'coach_panel:course_list' %}">مدیریت همهٔ دوره‌ها</a></div>
+              {% if coach_recent_courses %}
+                <div class="tp-dashboard__managed-list">
+                  {% for course in coach_recent_courses %}
+                    <article class="tp-dashboard__managed-card"><div class="tp-dashboard__managed-copy"><div class="tp-dashboard__course-tags"><span class="tp-dashboard__status{% if course.status == 'published' %} is-success{% elif course.status == 'pending_review' %} is-pending{% else %} is-neutral{% endif %}">{{ course.get_status_display }}</span><span>{{ course.get_level_display }}</span></div><h3>{{ course.title }}</h3></div><div class="tp-dashboard__managed-actions"><a class="btn o s" href="{% url 'coach_panel:course_edit' course.pk %}">مدیریت دوره</a></div></article>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="tp-dashboard__empty-state"><h3>هنوز دوره‌ای ثبت نکرده‌اید</h3><p>برای شروع فعالیت آموزشی، اولین دورهٔ خود را ایجاد کنید.</p><a class="btn" href="{% url 'coach_panel:course_create' %}">ایجاد دوره</a></div>
+              {% endif %}
+            </section>
+            {% include 'includes/dashboard/coach_nav.html' with active='overview' %}
+          {% elif coach_portfolio.status == 'inactive' %}
+            <p>دسترسی پنل مربیگری شما در حال حاضر غیرفعال است. برای اطلاع از علت و پیگیری، وضعیت پرونده را بررسی کنید.</p>
+            <a class="btn o" href="{% url 'coaches:application_status' %}">مشاهدهٔ وضعیت پرونده</a>
+          {% else %}
+            <p>وضعیت پرونده نیازمند بررسی است. جزئیات را در صفحهٔ وضعیت درخواست ببینید.</p>
+            <a class="btn o" href="{% url 'coaches:application_status' %}">مشاهدهٔ وضعیت درخواست</a>
+          {% endif %}
+        {% else %}
+          <p>هنوز پروندهٔ مربیگری برای شما ثبت نشده است. برای ارسال اطلاعات و مدارک، پورتفولیوی مربیگری خود را تکمیل کنید.</p>
+          <a class="btn" href="{% url 'coaches:apply' %}">ثبت پورتفولیوی مربیگری</a>
+        {% endif %}
+        {% if coach_portfolio %}
+          {% if coach_portfolio.coaching_level or coach_portfolio.belt or coach_portfolio.years_experience or coach_portfolio.club or coach_portfolio.gym %}
+            <section class="tp-dashboard__profile-facts" aria-label="اطلاعات حرفه‌ای مربی">
+              {% if coach_portfolio.coaching_level %}<div><span>سطح مربیگری</span><strong>{{ coach_portfolio.coaching_level }}</strong></div>{% endif %}
+              {% if coach_portfolio.belt %}<div><span>درجه و کمربند</span><strong>{{ coach_portfolio.belt }}</strong></div>{% endif %}
+              {% if coach_portfolio.years_experience %}<div><span>سابقهٔ مربیگری</span><strong>{{ coach_portfolio.years_experience|persian_digits }} سال</strong></div>{% endif %}
+              {% if coach_portfolio.gym %}<div><span>باشگاه متصل</span><strong>{{ coach_portfolio.gym.name }}</strong></div>{% elif coach_portfolio.club %}<div><span>باشگاه محل فعالیت</span><strong>{{ coach_portfolio.club }}</strong></div>{% endif %}
+            </section>
+          {% endif %}
+        {% endif %}
+      </section>
+      <section class="tp-dashboard__section" aria-label="دسترسی‌های حساب مربی">
+        <div class="tp-dashboard__quick-grid tp-dashboard__quick-grid--compact">
+          <a class="tp-dashboard__quick-card" href="{% url 'orders:list' %}"><strong>سفارش‌های من</strong><span>مشاهدهٔ سفارش‌ها</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'gems:history' %}"><strong>تاریخچهٔ جم</strong><span>مشاهدهٔ سوابق جم</span></a>
+        </div>
+      </section>
+
+    {% elif user.role == 'gym' %}
+      <section class="tp-dashboard__role-panel" aria-labelledby="tp-gym-workspace-title">
+        <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">CLUB OWNER WORKSPACE</p><h2 id="tp-gym-workspace-title">مدیریت باشگاه</h2></div></div>
+        {% if owned_gym %}
+          <p>باشگاه «{{ owned_gym.name }}» به حساب شما متصل است.</p>
+          <span class="tp-dashboard__status{% if owned_gym.status == 'active' %} is-success{% elif owned_gym.status == 'inactive' or owned_gym.status == 'suspended' %} is-danger{% else %} is-pending{% endif %}">{{ owned_gym.get_status_display }}</span>
+          <div class="tp-dashboard__actions"><a class="btn" href="{% url 'gyms:panel' %}">ورود به پنل باشگاه</a><a class="btn o" href="{% url 'gyms:directory' %}">فهرست عمومی باشگاه‌ها</a></div>
+        {% else %}
+          <p>هنوز باشگاهی به حساب شما متصل نشده است. با ثبت اطلاعات پایه می‌توانید فرایند ایجاد مجموعه را آغاز کنید.</p>
+          <a class="btn" href="{% url 'gyms:create' %}">ثبت باشگاه</a>
+        {% endif %}
+      </section>
+      <section class="tp-dashboard__section" aria-label="دسترسی‌های حساب باشگاه">
+        <div class="tp-dashboard__quick-grid tp-dashboard__quick-grid--compact">
+          <a class="tp-dashboard__quick-card" href="{% url 'orders:list' %}"><strong>سفارش‌های من</strong><span>مشاهدهٔ سفارش‌ها</span></a>
+          <a class="tp-dashboard__quick-card" href="{% url 'gems:history' %}"><strong>تاریخچهٔ جم</strong><span>مشاهدهٔ سوابق جم</span></a>
+        </div>
+      </section>
+    {% endif %}
+  {% else %}
+    <section class="tp-dashboard__guest">
+      <p class="tp-dashboard__eyebrow">TATAMI PLUS · ACCOUNT</p>
+      <h1>مسیرت را انتخاب کن</h1>
+      <p class="tp-dashboard__lead">برای ادامه، وارد حساب خود شوید یا حساب متناسب با نقش خود بسازید.</p>
+      <ul class="tp-roles-l" aria-label="نوع حساب کاربری">
+        <li><span class="tp-role-n" aria-hidden="true">۰۱</span><div><b>هنرجو</b><div class="mu sm">دوره‌های آموزشی، آزمون‌ها و سفارش‌ها را در حساب خود مدیریت کنید.</div></div><a class="btn s" href="{% url 'phone_auth:sms_login' %}?role=student">ثبت‌نام هنرجو</a></li>
+        <li><span class="tp-role-n" aria-hidden="true">۰۲</span><div><b>مربی</b><div class="mu sm">پروندهٔ مربیگری خود را ثبت کنید و پس از تأیید، آموزش را مدیریت کنید.</div></div><a class="btn s" href="{% url 'phone_auth:sms_login' %}?role=coach">ثبت‌نام مربی</a></li>
+        <li><span class="tp-role-n" aria-hidden="true">۰۳</span><div><b>باشگاه</b><div class="mu sm">باشگاهت را ثبت کن و پس از ورود، اطلاعات مجموعه و مربیان را مدیریت کن.</div></div><a class="btn s" href="{% url 'phone_auth:sms_login' %}?role=gym&amp;next={% url 'gyms:create' %}">باشگاهت را ثبت کن</a></li>
+      </ul>
+      <p class="tp-auth-alt">قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'phone_auth:login' %}">وارد شوید</a></p>
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

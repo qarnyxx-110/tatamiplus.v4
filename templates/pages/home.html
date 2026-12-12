@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}تاتامی پلاس | مسیر جودوی تو{% endblock %}
+{% block description %}تاتامی پلاس؛ پیدا کردن باشگاه جودو، مربیان منتشرشده و آموزش واقعی.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home-restored.css' %}"><link rel="stylesheet" href="{% static 'css/home-live-feeds.css' %}">{% endblock %}
+{% block content %}
+<main id="tp-home-main" class="tp-home">
+  {% include "pages/home/partials/hero.html" %}
+  {% include "pages/home/partials/features.html" %}
+  {% include "pages/home/partials/judo-news.html" %}
+  {% url 'coaches:directory' as home_coaches_url %}
+  {% include "pages/home/partials/live_feed.html" with eyebrow="MEET YOUR COACH" heading_id="home-coaches-title" heading="مربیان تاتامی پلاس" copy="پروفایل مربیانی را ببینید که تأیید و برای عموم منتشر شده‌اند." source_url=home_coaches_url selector=".tp-coaches > li" layout="coaches" empty_title="هنوز پروفایل عمومی منتشرشده‌ای وجود ندارد" empty_copy="پس از انتشار عمومی پروفایل، مربی در این بخش نمایش داده می‌شود." action_label="مشاهده فهرست مربیان" %}
+  {% url 'blog:list' as home_blog_url %}
+  {% include "pages/home/partials/live_feed.html" with eyebrow="JUDO STORIES" heading_id="home-blog-title" heading="مطالب تازهٔ وبلاگ" copy="مقاله‌های منتشرشدهٔ تاتامی پلاس را بخوانید." source_url=home_blog_url selector=".d-s > a.rec" layout="blog" empty_title="هنوز مطلبی منتشر نشده است" empty_copy="مقاله‌های عمومی پس از انتشار از وبلاگ نمایش داده می‌شوند." action_label="مشاهدهٔ وبلاگ" %}
+  {% url 'store:product_list' as home_store_url %}
+  {% include "pages/home/partials/live_feed.html" with eyebrow="EQUIPMENT STORE" heading_id="home-store-title" heading="فروشگاه تجهیزات جودو" copy="محصولات فعال فروشگاه را همراه با قیمت و موجودی ثبت‌شده ببینید." source_url=home_store_url selector=".tp-product-grid > .tp-product-card" layout="products" empty_title="محصول فعال و دارای موجودی برای نمایش وجود ندارد" empty_copy="کالاها پس از ثبت و فعال‌شدن در فروشگاه نمایش داده می‌شوند." action_label="ورود به فروشگاه" %}
+  {% include "pages/home/partials/techniques.html" %}
+  {% include "pages/home/partials/cta.html" %}
+</main>
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/home-restored.js' %}" defer></script>{% endblock %}
