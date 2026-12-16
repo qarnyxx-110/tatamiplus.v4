@@ -39,8 +39,12 @@ def _private_directory() -> Path:
         Path(settings.BASE_DIR) / ".private" / "otp-rate-limits",
     )
     directory = Path(configured).expanduser()
-    if directory.is_symlink():
-        raise ImproperlyConfigured("OTP rate-limit directory must not be a symlink.")
+    absolute = directory.absolute()
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        current = current / part
+        if current.is_symlink():
+            raise ImproperlyConfigured("OTP rate-limit directory path must not contain symlinks.")
     try:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory = directory.resolve(strict=True)
@@ -143,7 +147,13 @@ def claim_otp_send(phone: str, ip_address: str | None = None) -> None:
     lock_fd = _open_private(lock_path, os.O_CREAT | os.O_RDWR)
 
     try:
-        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        except OSError as exc:
+            raise ImproperlyConfigured(
+                "OTP rate-limit locking is unavailable; OTP sending is disabled."
+            ) from exc
+
         state = _read_state(state_path)
         now = time.time()
         cutoff = now - WINDOW_SECONDS
@@ -186,8 +196,13 @@ def claim_otp_send(phone: str, ip_address: str | None = None) -> None:
             )
 
         _write_state(state_path, state)
+    except (RateLimitExceeded, ImproperlyConfigured):
+        raise
+    except OSError as exc:
+        raise ImproperlyConfigured(
+            "OTP rate-limit storage is unavailable; OTP sending is disabled."
+        ) from exc
     finally:
-        try:
-            fcntl.flock(lock_fd, fcntl.LOCK_UN)
-        finally:
-            os.close(lock_fd)
+        # Closing the descriptor releases the advisory lock even on exceptions.
+        os.close(lock_fd)
+
