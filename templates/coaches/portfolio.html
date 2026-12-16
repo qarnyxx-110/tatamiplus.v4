@@ -12,9 +12,10 @@
     <section class="tp-dashboard__panel" aria-labelledby="tp-personal-invite-title">
       <div class="tp-dashboard__section-heading">
         <div><p class="tp-dashboard__eyebrow">PERSONAL INVITATION</p><h2 id="tp-personal-invite-title">کد دعوت اختصاصی شما</h2></div>
-        {% if personal_invite.is_usable %}<span class="tp-dashboard__status is-success">فعال</span>{% else %}<span class="tp-dashboard__status is-danger">غیرفعال یا غیرقابل استفاده</span>{% endif %}
+        {% if personal_invite.is_usable %}<span class="tp-dashboard__status is-success">فعال</span>{% else %}<span class="tp-dashboard__status is-pending">غیرفعال یا غیرقابل استفاده</span>{% endif %}
       </div>
       <p class="tp-dashboard__muted">این کد را برای هنرجویان خود بفرستید تا هنگام ثبت‌نام به پروفایل مربیگری شما متصل شوند.</p>
+      <label class="tp-dashboard__field-label" for="tp-coach-personal-invite-code">کد دعوت</label>
       <div class="tp-dashboard__copy-row">
         <input class="invite-link" id="tp-coach-personal-invite-code" type="text" readonly dir="ltr" value="{{ personal_invite.code }}" aria-label="کد دعوت اختصاصی مربی">
         <button class="button button-outline" id="tp-copy-personal-invite" type="button">کپی کد دعوت</button>

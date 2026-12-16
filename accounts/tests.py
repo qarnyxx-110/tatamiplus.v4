@@ -116,7 +116,7 @@ class AuthenticationFlowTests(TestCase):
 		self.assertTrue(CoachStudent.objects.filter(coach=self.inviter_profile, student=student).exists())
 
 	def test_invalid_invite_can_be_corrected_without_reusing_otp(self):
-		self.request_code(role='student', invite_code='NOPE2345')
+		self.request_code(role='student', invite_code='bad code !')
 		self.assertEqual(self.verify_latest_code().status_code, 200)
 		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
 		response = self.client.post(reverse('phone_auth:verify_otp'), {'code': 'NOPE2345'})
