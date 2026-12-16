@@ -1,7 +1,9 @@
 import secrets
 
-from django.db import transaction
-from django.db.models import F
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.db.models import F, Q
+from django.utils import timezone
 
 from .models import CoachInvite, CoachStudent
 from .signals import student_attached
@@ -42,18 +44,37 @@ def ensure_personal_invite(profile):
 	)
 
 
-@transaction.atomic
-def redeem(code, user):
-	"""Attach `user` to the coach behind `code`.
+class _AlreadyLinked(Exception):
+	def __init__(self, original):
+		self.original = original
 
-	Returns `(link, created)`. Redeeming the same code twice is not an error:
-	the second call returns the existing link and does not consume a use.
-	The invite row is locked so two students cannot both take the last slot.
+
+def _invite_unavailable_message(invite):
+	if not invite.is_active:
+		return 'این کد دعوت غیرفعال شده است. کد تازه‌ای از مربی بگیرید.'
+	if invite.is_expired:
+		return 'این کد دعوت منقضی شده است. کد تازه‌ای از مربی بگیرید.'
+	if invite.is_exhausted:
+		return 'ظرفیت این کد دعوت پر شده است. کد تازه‌ای از مربی بگیرید.'
+	return 'این کد دعوت دیگر قابل استفاده نیست. کد تازه‌ای از مربی بگیرید.'
+
+
+def redeem(code, user):
+	"""Attach only a student account, consuming one invite use exactly once.
+
+	The capacity claim is a conditional SQL UPDATE. Unlike select_for_update(),
+	this remains effective on SQLite, where row-level SELECT FOR UPDATE is not
+	implemented. Link creation and the counter update share one transaction.
 	"""
+	user_model = get_user_model()
+	if getattr(user, 'role', None) != user_model.Role.STUDENT:
+		raise InviteError('فقط حساب هنرجو می‌تواند با کد دعوت به مربی متصل شود.')
+	if not getattr(user, 'is_active', False):
+		raise InviteError('حساب کاربری فعال نیست و امکان عضویت ندارد.')
+
 	code = (code or '').strip()
 	invite = (
-		CoachInvite.objects.select_for_update()
-		.select_related('coach', 'coach__user')
+		CoachInvite.objects.select_related('coach', 'coach__user')
 		.filter(code__iexact=code)
 		.first()
 	)
@@ -62,27 +83,58 @@ def redeem(code, user):
 
 	if invite.coach.user_id == user.id:
 		raise InviteError('شما مربی این پروفایل هستید و نمی‌توانید هنرجوی خودتان شوید.')
-	if not invite.is_active:
-		raise InviteError('این کد دعوت غیرفعال شده است. کد تازه‌ای از مربی بگیرید.')
-	if invite.is_expired:
-		raise InviteError('این کد دعوت منقضی شده است. کد تازه‌ای از مربی بگیرید.')
+	if not invite.is_active or invite.is_expired:
+		raise InviteError(_invite_unavailable_message(invite))
 
+	# Idempotent replay must not consume capacity, even when the code is now full.
 	existing = CoachStudent.objects.filter(coach=invite.coach, student=user).first()
 	if existing is not None:
 		return existing, False
-
 	if invite.is_exhausted:
-		raise InviteError('ظرفیت این کد دعوت پر شده است. کد تازه‌ای از مربی بگیرید.')
+		raise InviteError(_invite_unavailable_message(invite))
 
-	link = CoachStudent.objects.create(coach=invite.coach, student=user, invite=invite)
-	CoachInvite.objects.filter(pk=invite.pk).update(uses=F('uses') + 1)
-	# Both sides may earn gems, with different amounts per rule. The ledger is
-	# idempotent on this link, so a replayed join cannot pay twice.
-	student_attached.send(
-		sender=CoachStudent,
-		link=link,
-		student=user,
-		coach=invite.coach,
-		invite=invite,
-	)
+	try:
+		with transaction.atomic():
+			now = timezone.now()
+			claimed = CoachInvite.objects.filter(
+				pk=invite.pk,
+				is_active=True,
+			).filter(
+				Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+			).filter(
+				Q(max_uses=0) | Q(uses__lt=F('max_uses'))
+			).update(uses=F('uses') + 1)
+
+			if claimed != 1:
+				current = CoachInvite.objects.get(pk=invite.pk)
+				raise InviteError(_invite_unavailable_message(current))
+
+			# Isolate uniqueness races in a savepoint. If another request has
+			# already attached this student, the outer transaction rolls back
+			# the provisional capacity increment before returning the existing link.
+			try:
+				with transaction.atomic():
+					link = CoachStudent.objects.create(
+						coach=invite.coach,
+						student=user,
+						invite=invite,
+					)
+			except IntegrityError as exc:
+				raise _AlreadyLinked(exc) from exc
+
+			# Receivers (including the idempotent gem ledger) run in this
+			# transaction; a receiver failure rolls the relationship back too.
+			student_attached.send(
+				sender=CoachStudent,
+				link=link,
+				student=user,
+				coach=invite.coach,
+				invite=invite,
+			)
+	except _AlreadyLinked as duplicate:
+		existing = CoachStudent.objects.filter(coach=invite.coach, student=user).first()
+		if existing is not None:
+			return existing, False
+		raise duplicate.original
+
 	return link, True
