@@ -111,13 +111,14 @@ class AuthenticationFlowTests(TestCase):
 		self.assertFalse(user.has_usable_password())
 		self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
 
-	def test_otp_verification_template_supports_four_to_eight_digits(self):
+	def test_otp_verification_template_requires_exactly_six_digits(self):
 		self.request_code(role='coach')
 		response = self.client.get(reverse('phone_auth:verify_otp'))
 
-		self.assertContains(response, 'maxlength="8"')
-		self.assertContains(response, 'pattern="[0-9۰-۹٠-٩]{4,8}"')
-		self.assertContains(response, 'data-tp-otp-slot="7"')
+		self.assertContains(response, 'maxlength="6"')
+		self.assertContains(response, 'pattern="[0-9۰-۹٠-٩]{6}"')
+		self.assertContains(response, 'data-tp-otp-slot="5"')
+		self.assertNotContains(response, 'data-tp-otp-slot="6"')
 		self.assertContains(response, 'کد یک‌بارمصرف ارسال‌شده')
 
 	def test_new_student_signup_redeems_invite_after_phone_verification(self):
@@ -215,7 +216,7 @@ class AuthenticationFlowTests(TestCase):
 		otp = OTPCode.objects.get(phone=self.phone)
 
 		for _ in range(5):
-			response = self.client.post(reverse('phone_auth:verify_otp'), {'code': '00000'})
+			response = self.client.post(reverse('phone_auth:verify_otp'), {'code': '000000'})
 			self.assertEqual(response.status_code, 200)
 
 		otp.refresh_from_db()
@@ -397,7 +398,7 @@ class OTPFrontendContractTests(TestCase):
         _isolate_otp_rate_limit(self)
         FakeSMSBackend.messages.clear()
 
-    def test_verification_page_uses_fresh_eight_slot_assets(self):
+    def test_verification_page_uses_fresh_six_slot_assets(self):
         login_response = self.client.post(reverse('phone_auth:sms_login'), {
             'phone': '09123456789',
             'role': 'coach',
@@ -407,8 +408,9 @@ class OTPFrontendContractTests(TestCase):
         response = self.client.get(reverse('phone_auth:verify_otp'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'data-tp-otp-slot="7"')
-        self.assertContains(response, 'v=20261216-otp-4-8-v1-3')
+        self.assertContains(response, 'data-tp-otp-slot="5"')
+        self.assertNotContains(response, 'data-tp-otp-slot="6"')
+        self.assertContains(response, 'v=20261216-otp-six-digit-v1-4')
         self.assertNotContains(response, 'v=20261205-otp-six-digit-v1-2')
 
 

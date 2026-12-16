@@ -47,18 +47,16 @@
           <span class="tp-otp-slot" data-tp-otp-slot="3"></span>
           <span class="tp-otp-slot" data-tp-otp-slot="4"></span>
           <span class="tp-otp-slot" data-tp-otp-slot="5"></span>
-          <span class="tp-otp-slot" data-tp-otp-slot="6"></span>
-          <span class="tp-otp-slot" data-tp-otp-slot="7"></span>
         </div>
         <input
           type="text"
           name="{{ form.code.html_name }}"
           id="{{ form.code.id_for_label }}"
           value="{{ form.code.value|default_if_none:'' }}"
-          maxlength="8"
+          maxlength="6"
           inputmode="numeric"
           autocomplete="one-time-code"
-          pattern="[0-9۰-۹٠-٩]{4,8}"
+          pattern="[0-9۰-۹٠-٩]{6}"
           dir="ltr"
           aria-label="کد تأیید"
           aria-describedby="tp-otp-entry-help tp-otp-client-error"
@@ -66,7 +64,7 @@
           {% if form.code.errors %}aria-invalid="true"{% else %}aria-invalid="false"{% endif %}
         >
       </div>
-      <p class="tp-hint tp-otp-help" id="tp-otp-entry-help">کد پیامک را با ۴ تا ۸ رقم وارد کن. ارقام فارسی و انگلیسی پذیرفته می‌شوند.</p>
+      <p class="tp-hint tp-otp-help" id="tp-otp-entry-help">کد پیامک را دقیقاً با ۶ رقم وارد کن. ارقام فارسی و انگلیسی پذیرفته می‌شوند.</p>
       <p class="tp-error-text tp-otp-client-error" id="tp-otp-client-error" role="alert" aria-live="assertive" hidden></p>
       {% for field_error in form.code.errors %}
         <p class="tp-error-text tp-otp-server-error" role="alert">{{ field_error }}</p>
@@ -89,8 +87,8 @@
 
   {# Load OTP-only behavior inside the supported auth_content block. #}
   <script
-    src="{% static 'js/otp-verify.js' %}?v=20261216-otp-4-8-v1-3"
-    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261216-otp-4-8-v1-3"
+    src="{% static 'js/otp-verify.js' %}?v=20261216-otp-six-digit-v1-4"
+    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261216-otp-six-digit-v1-4"
   ></script>
   {% endif %}
 {% endblock %}

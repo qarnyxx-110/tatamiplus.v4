@@ -46,14 +46,12 @@ class PhoneLoginForm(forms.Form):
 
 
 class OTPVerifyForm(forms.Form):
-    code = forms.CharField(label='کد یک‌بارمصرف', max_length=8)
+    code = forms.CharField(label='کد یک‌بارمصرف', max_length=6)
 
     def clean_code(self):
         code = self.cleaned_data['code'].translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
-        # Provider-side OTP width can change (currently tested with 6 digits).
-        # The HTML templates remain untouched and the field accepts 4-8 digits.
-        if not re.fullmatch(r'\d{4,8}', code):
-            raise forms.ValidationError('کد باید بین چهار تا هشت رقم باشد.')
+        if not re.fullmatch(r'[0-9]{6}', code):
+            raise forms.ValidationError('کد تأیید باید دقیقاً ۶ رقم باشد.')
         return code
 
 

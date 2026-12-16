@@ -1,4 +1,5 @@
 import hashlib
+import re
 import secrets
 from datetime import timedelta
 
@@ -10,6 +11,7 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from .models import OTPCode, User
+from .sms import SMSDeliveryError
 from .otp_rate_limit import RateLimitExceeded as RateLimitStorageExceeded, claim_otp_send
 
 
@@ -46,7 +48,9 @@ def send_otp(phone, ip_address=None):
 	backend = backend_class()
 	delivered_code = backend.send_otp(phone, code)
 	if delivered_code is not None:
-		code = str(delivered_code)
+		code = str(delivered_code).strip()
+		if not re.fullmatch(r'[0-9]{6}', code):
+			raise SMSDeliveryError('SMS backend returned an OTP with an unsupported format.')
 
 	# Invalidate the previous code only after the provider accepted this send.
 	# Keep database writes atomic, but outside the network request.
@@ -66,6 +70,8 @@ def consume_otp(phone, code):
 	Used by password reset, where an unknown phone must never become an
 	account. `verify_otp` keeps its signup behaviour on top of this.
 	"""
+	if not isinstance(code, str) or not re.fullmatch(r'[0-9]{6}', code):
+		raise OTPInvalid
 	valid = _check_otp(phone, code)
 	if not valid:
 		raise OTPInvalid
