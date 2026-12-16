@@ -157,7 +157,7 @@ jobs:
           set -euo pipefail
           rm -f .github/workflows/tatami-import-frontend-zip.yml
           git add -A -- django/templates django/static
-          git add -u -- .github/workflows/tatami-import-frontend-zip.yml
+          git add -u -- tatami-frontend-sync-ready-20261216.zip .github/workflows/tatami-import-frontend-zip.yml
 
           python - <<'PY'
           import subprocess
@@ -171,7 +171,10 @@ jobs:
               allowed = (
                   path.startswith("django/templates/")
                   or path.startswith("django/static/")
-                  or path == ".github/workflows/tatami-import-frontend-zip.yml"
+                  or path in {
+                      "tatami-frontend-sync-ready-20261216.zip",
+                      ".github/workflows/tatami-import-frontend-zip.yml",
+                  }
               )
               if not allowed:
                   raise SystemExit(f"Unexpected staged path: {path}")
