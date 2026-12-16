@@ -8,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
-from accounts.auth_services import send_otp
+from accounts.auth_services import OTPInvalid, consume_otp, send_otp
 from accounts.forms import OTPVerifyForm
 from accounts.models import OTPCode
 from accounts.sms import MeliPayamakError, MeliPayamakSMSBackend
@@ -43,7 +43,7 @@ class MeliPayamakBackendTests(SimpleTestCase):
     def test_otp_returns_the_code_generated_by_the_provider(self):
         post = self.mock_post(payload={'code': '711270', 'status': 'عملیات موفق'})
 
-        code = MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+        code = MeliPayamakSMSBackend().send_otp(PHONE, '000000')
 
         self.assertEqual(code, '711270')
         post.assert_called_once_with(OTP_URL, json={'to': PHONE}, timeout=15, allow_redirects=False)
@@ -51,16 +51,20 @@ class MeliPayamakBackendTests(SimpleTestCase):
     def test_otp_rejects_missing_or_malformed_code(self):
         self.mock_post(payload={'status': 'کد ارسال نشد'})
         with self.assertRaises(MeliPayamakError):
-            MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+            MeliPayamakSMSBackend().send_otp(PHONE, '000000')
 
-        self.mock_post(payload={'code': 'ABC123'})
-        with self.assertRaises(MeliPayamakError):
-            MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+        for invalid_code in ('1234', '12345', '1234567', '12345678', 'ABC123'):
+            with self.subTest(code=invalid_code):
+                response = Mock(status_code=200)
+                response.json.return_value = {'code': invalid_code, 'status': 'عملیات موفق'}
+                with patch('accounts.sms.requests.post', return_value=response):
+                    with self.assertRaises(MeliPayamakError):
+                        MeliPayamakSMSBackend().send_otp(PHONE, '000000')
 
     def test_http_200_with_provider_error_is_not_treated_as_success(self):
         self.mock_post(payload={'status': 'ارسال نشده'})
         with self.assertRaisesMessage(MeliPayamakError, 'ارسال نشده'):
-            MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+            MeliPayamakSMSBackend().send_otp(PHONE, '000000')
 
     def test_advanced_sms_uses_recipient_array_and_sender_line(self):
         post = self.mock_post(payload={'recIds': [12345], 'status': 'عملیات موفق'})
@@ -86,7 +90,7 @@ class MeliPayamakBackendTests(SimpleTestCase):
     def test_missing_endpoint_and_untrusted_host_fail_closed(self):
         with override_settings(MELIPAYAMAK_OTP_URL=''):
             with self.assertRaises(ImproperlyConfigured):
-                MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+                MeliPayamakSMSBackend().send_otp(PHONE, '000000')
         unsafe_urls = (
             'https://attacker.invalid/collect/key',
             'https://console.melipayamak.com.evil.invalid/api/send/otp/key',
@@ -97,12 +101,12 @@ class MeliPayamakBackendTests(SimpleTestCase):
         for unsafe_url in unsafe_urls:
             with self.subTest(url=unsafe_url), override_settings(MELIPAYAMAK_OTP_URL=unsafe_url):
                 with self.assertRaises(ImproperlyConfigured):
-                    MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+                    MeliPayamakSMSBackend().send_otp(PHONE, '000000')
 
     def test_redirect_is_rejected_and_not_followed(self):
         post = self.mock_post(status_code=302, payload={'code': '711270'})
         with self.assertRaises(MeliPayamakError):
-            MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+            MeliPayamakSMSBackend().send_otp(PHONE, '000000')
         post.assert_called_once_with(
             OTP_URL, json={'to': PHONE}, timeout=15, allow_redirects=False
         )
@@ -114,7 +118,7 @@ class MeliPayamakBackendTests(SimpleTestCase):
             'connection refused: /api/send/otp/test-console-key'
         ))
         with self.assertRaises(MeliPayamakError) as caught:
-            MeliPayamakSMSBackend().send_otp(PHONE, '00000')
+            MeliPayamakSMSBackend().send_otp(PHONE, '000000')
         self.assertNotIn('test-console-key', str(caught.exception))
         self.assertIsNone(caught.exception.__cause__)
 
@@ -135,7 +139,7 @@ class MeliPayamakOTPFlowTests(TestCase):
         cache.clear()
 
     @patch('accounts.sms.requests.post')
-    def test_hash_stored_is_for_the_exact_code_sent_by_gateway(self, post):
+    def test_hash_stored_is_for_the_exact_six_digit_code_sent_by_gateway(self, post):
         response = Mock(status_code=200)
         response.json.return_value = {'code': '711270', 'status': 'عملیات موفق'}
         post.return_value = response
@@ -143,17 +147,31 @@ class MeliPayamakOTPFlowTests(TestCase):
         otp = send_otp(PHONE)
 
         self.assertTrue(otp.verify('711270'))
-        self.assertFalse(otp.verify('00000'))
+        self.assertFalse(otp.verify('000000'))
 
-    def test_four_to_eight_digit_codes_are_valid_in_current_backend_form(self):
-        for code in ('1234', '711270', '12345678'):
+    def test_only_exactly_six_digit_codes_are_valid_in_current_backend_form(self):
+        for code in ('711270', '۱۲۳۴۵۶', '١٢٣٤٥٦'):
             with self.subTest(code=code):
                 form = OTPVerifyForm({'code': code})
                 self.assertTrue(form.is_valid(), form.errors)
-        for code in ('123', '123456789', 'ABC123'):
+        for code in ('123', '1234', '12345', '1234567', '12345678', 'ABC123'):
             with self.subTest(code=code):
                 form = OTPVerifyForm({'code': code})
                 self.assertFalse(form.is_valid())
+
+    def test_service_rejects_non_six_digit_codes_without_burning_otp(self):
+        otp = OTPCode.objects.create(
+            phone=PHONE,
+            code_hash=OTPCode.digest(PHONE, '711270'),
+            expires_at=timezone.now() + timedelta(seconds=120),
+        )
+        for code in ('1234', '12345', '1234567', '12345678'):
+            with self.subTest(code=code), self.assertRaises(OTPInvalid):
+                consume_otp(PHONE, code)
+
+        otp.refresh_from_db()
+        self.assertEqual(otp.attempts, 0)
+        self.assertFalse(otp.is_used)
 
     def test_missing_sms_backend_does_not_consume_rate_limit_slot(self):
         with override_settings(SMS_BACKEND=''):
@@ -166,7 +184,7 @@ class MeliPayamakOTPFlowTests(TestCase):
     def test_failed_gateway_send_does_not_create_or_invalidate_an_otp(self):
         previous = OTPCode.objects.create(
             phone=PHONE,
-            code_hash=OTPCode.digest(PHONE, '12345'),
+            code_hash=OTPCode.digest(PHONE, '123456'),
             expires_at=timezone.now() + timedelta(seconds=120),
         )
         response = Mock(status_code=200)

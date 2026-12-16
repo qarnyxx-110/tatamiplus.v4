@@ -89,7 +89,7 @@ class MeliPayamakSMSBackend:
         if delivered is None:
             raise MeliPayamakError(_redact(_describe(data)))
         delivered = str(delivered).strip()
-        if not re.fullmatch(r'[0-9]{4,8}', delivered):
+        if not re.fullmatch(r'[0-9]{6}', delivered):
             raise MeliPayamakError('MeliPayamak returned an OTP with an unsupported format.')
         return delivered
 
