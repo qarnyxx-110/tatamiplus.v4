@@ -1,4 +1,5 @@
 from datetime import timedelta
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from django.core.cache import cache
@@ -125,6 +126,11 @@ class MeliPayamakBackendTests(SimpleTestCase):
 )
 class MeliPayamakOTPFlowTests(TestCase):
     def setUp(self):
+        self.rate_limit_dir = TemporaryDirectory()
+        self.addCleanup(self.rate_limit_dir.cleanup)
+        rate_limit_settings = override_settings(OTP_RATE_LIMIT_DIR=self.rate_limit_dir.name)
+        rate_limit_settings.enable()
+        self.addCleanup(rate_limit_settings.disable)
         cache.clear()
 
     @patch('accounts.sms.requests.post')
