@@ -5,6 +5,7 @@ __pycache__/
 db.sqlite3
 staticfiles/
 private_uploads/
+.private/
 media/
 AGENTS.md
 opencode.json
