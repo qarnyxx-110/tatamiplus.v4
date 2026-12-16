@@ -66,10 +66,10 @@
         slot.classList.toggle('is-filled', Boolean(digit));
         slot.classList.toggle('is-active', focused && index === activeIndex && normalized.length < 8);
       });
-      if (normalized.length === 6 && clientError && !clientError.hidden) setClientError('');
+      if (normalized.length >= 4 && normalized.length <= 8 && clientError && !clientError.hidden) setClientError('');
     };
 
-    // Run after window.load so legacy/shared page scripts cannot reset maxlength to five later.
+    // Run after window.load so legacy/shared page scripts cannot reset the eight-digit input limit later.
     input.type = 'text';
     input.inputMode = 'numeric';
     input.autocomplete = 'one-time-code';
