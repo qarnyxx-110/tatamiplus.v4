@@ -139,7 +139,7 @@ def _student_invite_callback(code):
 def _complete_otp_login(request, user, created, phone):
     if not user.is_active:
         _clear_otp_signup_state(request)
-        return render(request, 'accounts.otp_verify.html', {
+        return render(request, 'accounts/otp_verify.html', {
             'form': OTPVerifyForm(), 'phone_hint': f'****{phone[-4:]}',
             'error': 'این حساب کاربری در حال حاضر غیرفعال است.',
         })
@@ -214,11 +214,10 @@ def verify_otp_view(request):
                 request.session['otp_invite_attempts'] = 0
                 request.session.pop('otp_invite_code', None)
                 from coaches.forms import InviteCodeEntryForm
-                invite_form = InviteCodeEntryForm()
-                invite_form.add_error('code', str(exc))
+                invite_form = InviteCodeEntryForm(initial={'code': invite_code})
                 return render(request, 'accounts/otp_verify.html', {
                     'form': invite_form, 'phone_hint': f'****{phone[-4:]}',
-                    'signup_invite_required': True,
+                    'signup_invite_required': True, 'error': str(exc),
                 })
             else:
                 return _complete_otp_login(request, user, created, phone)
