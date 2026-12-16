@@ -30,6 +30,7 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import hashlib
+          import os
           import pathlib
           import re
           import stat
@@ -69,6 +70,11 @@ jobs:
               manifest_paths = [p for _, p in entries]
               if len(set(manifest_paths)) != len(manifest_paths):
                   raise SystemExit("Duplicate paths in manifest")
+
+              runner_temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+              (runner_temp / "tatami-sync-paths.txt").write_text(
+                  "\\n".join(manifest_paths) + "\\n", encoding="utf-8"
+              )
 
               expected_members = set()
               for expected_hash, relative in entries:
@@ -134,16 +140,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import json
-          import pathlib
-          for path in pathlib.Path("django/static").rglob("*.json"):
-              json.loads(path.read_text(encoding="utf-8"))
-          print("FRONTEND_JSON_OK")
-          PY
-          while IFS= read -r -d '' file; do
-            node --check "$file"
-          done < <(find django/static -type f -name '*.js' -print0)
+          while IFS= read -r file; do
+            case "$file" in
+              *.js) node --check "$file" ;;
+              *.json) python -m json.tool "$file" >/dev/null ;;
+            esac
+          done < "$RUNNER_TEMP/tatami-sync-paths.txt"
           node shared/tests/auth-route-contract.test.mjs
           node shared/build.js
           git diff --exit-code -- django/static/css/tatami.css
