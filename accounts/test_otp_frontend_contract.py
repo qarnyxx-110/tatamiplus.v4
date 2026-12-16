@@ -1,12 +1,12 @@
 from tempfile import TemporaryDirectory
 
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.sms import FakeSMSBackend
 
 
-class OTPFrontendContractTests(SimpleTestCase):
+class OTPFrontendContractTests(TestCase):
     def setUp(self):
         self.rate_limit_dir = TemporaryDirectory()
         self.addCleanup(self.rate_limit_dir.cleanup)
