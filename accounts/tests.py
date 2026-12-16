@@ -86,7 +86,9 @@ class AuthenticationFlowTests(TestCase):
 		otp = OTPCode.objects.get(phone=self.phone)
 		code_phone, code = FakeSMSBackend.messages[-1]
 		self.assertEqual(code_phone, self.phone)
-		self.assertRegex(code, r'^[0-9]{6}		self.assertTrue(otp.verify(code))
+		self.assertRegex(code, r'^[0-9]{6}$')
+		self.assertNotEqual(otp.code_hash, code)
+		self.assertTrue(otp.verify(code))
 
 		response = self.verify_latest_code()
 		self.assertRedirects(response, reverse('account'))
