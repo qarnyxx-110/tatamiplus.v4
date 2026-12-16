@@ -20,6 +20,8 @@ from .models import OTPCode, SignupLead
 from .otp_rate_limit import RateLimitExceeded, claim_otp_send
 from .phone import normalize_iranian_phone
 from .sms import FakeSMSBackend
+# Re-export these classes so Django's default test discovery includes them.
+from .tests_melipayamak import MeliPayamakBackendTests, MeliPayamakOTPFlowTests
 
 
 def _isolate_otp_rate_limit(test_case):
@@ -386,6 +388,28 @@ class OTPOnlyLoginTests(TestCase):
                 self.assertTrue(user.is_profile_complete)
                 self.assertEqual(user.role, get_user_model().Role.STUDENT)
                 self.assertFalse(user.has_usable_password())
+
+
+
+@override_settings(SMS_BACKEND='accounts.sms.FakeSMSBackend')
+class OTPFrontendContractTests(TestCase):
+    def setUp(self):
+        _isolate_otp_rate_limit(self)
+        FakeSMSBackend.messages.clear()
+
+    def test_verification_page_uses_fresh_eight_slot_assets(self):
+        login_response = self.client.post(reverse('phone_auth:sms_login'), {
+            'phone': '09123456789',
+            'role': 'coach',
+        })
+        self.assertEqual(login_response.status_code, 302)
+
+        response = self.client.get(reverse('phone_auth:verify_otp'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-tp-otp-slot="7"')
+        self.assertContains(response, 'v=20261216-otp-4-8-v1-3')
+        self.assertNotContains(response, 'v=20261205-otp-six-digit-v1-2')
 
 
 class CoachSignupLeadTests(TestCase):
