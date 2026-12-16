@@ -87,5 +87,5 @@ class InviteCodeEntryForm(forms.Form):
 		code = self.cleaned_data['code'].strip().upper()
 		code = code.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
 		if not re.fullmatch(r'[A-Z0-9]{4,12}', code):
-			raise forms.ValidationError('کد دعوت باید ۸ نویسهٔ انگلیسی یا رقم باشد.')
+			raise forms.ValidationError('کد دعوت معتبر نیست؛ کد را با ۴ تا ۱۲ نویسهٔ انگلیسی یا رقم وارد کنید.')
 		return code

@@ -19,7 +19,12 @@
       if (!role || !field) return;
       var wrapper = field.closest('.tp-field');
       if (!wrapper) return;
-      function sync() { wrapper.hidden = role.value !== 'student'; }
+      function sync() {
+        var visible = role.value === 'student';
+        wrapper.hidden = !visible;
+        wrapper.style.display = visible ? '' : 'none';
+        field.disabled = !visible;
+      }
       role.addEventListener('change', sync);
       sync();
     }());

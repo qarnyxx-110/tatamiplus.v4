@@ -138,6 +138,34 @@ class AuthenticationFlowTests(TestCase):
 		self.invite.refresh_from_db()
 		self.assertEqual(self.invite.uses, 0)
 
+	def test_verified_signup_invite_step_expires_after_five_minutes(self):
+		self.request_code(role='student', invite_code='')
+		self.verify_latest_code()
+
+		session = self.client.session
+		session['otp_signup_verified_at'] = (timezone.now() - timedelta(minutes=6)).timestamp()
+		session.save()
+
+		response = self.client.post(reverse('phone_auth:verify_otp'), {'code': self.invite.code})
+
+		self.assertRedirects(response, reverse('phone_auth:login'))
+		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
+		self.assertNotIn('otp_signup_verified', self.client.session)
+
+	def test_verified_signup_invite_step_stops_after_five_invalid_attempts(self):
+		self.request_code(role='student', invite_code='')
+		self.verify_latest_code()
+
+		for attempt in range(5):
+			response = self.client.post(reverse('phone_auth:verify_otp'), {'code': 'NOPE2345'})
+			if attempt < 4:
+				self.assertEqual(response.status_code, 200)
+			else:
+				self.assertRedirects(response, reverse('phone_auth:login'))
+
+		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
+		self.assertNotIn('otp_signup_verified', self.client.session)
+
 	def test_otp_does_not_sign_in_an_inactive_existing_account(self):
 		user = get_user_model().objects.create_user(
 			phone=self.phone,
