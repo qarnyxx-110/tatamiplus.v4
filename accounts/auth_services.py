@@ -90,8 +90,10 @@ def consume_otp(phone, code):
 	return True
 
 
-def verify_otp(phone, code, role):
-	consume_otp(phone, code)
+def create_user_after_otp_verification(phone, role, on_new_user=None):
+	"""Create the account after phone verification, optionally in the same
+	database transaction as a required first-signup relationship.
+	"""
 	with transaction.atomic():
 		user, created = User.objects.get_or_create(
 			phone=phone,
@@ -102,7 +104,16 @@ def verify_otp(phone, code, role):
 				'is_profile_complete': False,
 			},
 		)
+		if created and on_new_user is not None:
+			on_new_user(user)
 	return user, created
+
+
+def verify_otp(phone, code, role, on_new_user=None):
+	# Commit OTP consumption independently so signup failure cannot roll back
+	# attempt accounting or make an accepted OTP reusable.
+	consume_otp(phone, code)
+	return create_user_after_otp_verification(phone, role, on_new_user=on_new_user)
 
 
 def _check_otp(phone, code):

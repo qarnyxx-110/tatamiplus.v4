@@ -508,6 +508,15 @@ class CoachHubTests(TestCase):
 		self.assertEqual(portfolio.belt, 'دان ۳')
 		self.assertFalse(portfolio.is_published)
 
+	def test_portfolio_shows_the_private_personal_invite_code(self):
+		portfolio = self.approve()
+		invite = CoachInvite.objects.get(coach=portfolio, label='کد شخصی')
+		response = self.client.get(reverse('coaches:portfolio'))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, invite.code)
+		self.assertContains(response, 'کپی کد دعوت')
+		self.assertContains(response, reverse('coach_students:list'))
+
 	def test_portfolio_refuses_a_student(self):
 		self.client.force_login(_make_user('portfolio-student'))
 

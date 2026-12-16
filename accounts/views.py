@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured
@@ -5,9 +6,16 @@ from django.http import HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .auth_services import OTPInvalid, OTPRateLimitExceeded, send_otp, verify_otp
+from .auth_services import (
+    OTPInvalid,
+    OTPRateLimitExceeded,
+    create_user_after_otp_verification,
+    send_otp,
+    verify_otp,
+)
 from .forms import OTPVerifyForm, PhoneLoginForm, ProfileCompletionForm
 from .models import User
 from .signals import notify_coach_signup
@@ -66,6 +74,10 @@ def phone_login(request):
 				request.session['otp_phone'] = phone
 				request.session['otp_role'] = role
 				request.session['otp_next'] = _safe_next(request, form.cleaned_data.get('next_url'))
+				request.session['otp_invite_code'] = form.cleaned_data.get('invite_code', '') if role == User.Role.STUDENT else ''
+				request.session.pop('otp_signup_verified', None)
+				request.session.pop('otp_signup_verified_at', None)
+				request.session.pop('otp_invite_attempts', None)
 				return redirect('phone_auth:verify_otp')
 	else:
 		requested_role = request.GET.get('role', User.Role.STUDENT)
@@ -83,6 +95,8 @@ def send_otp_view(request):
 	phone = request.session.get('otp_phone')
 	if not phone:
 		return redirect('phone_auth:login')
+	if request.session.get('otp_signup_verified'):
+		return redirect('phone_auth:verify_otp')
 	try:
 		send_otp(phone, request.META.get('REMOTE_ADDR'))
 	except OTPRateLimitExceeded:
@@ -106,43 +120,111 @@ def send_otp_view(request):
 	return redirect('phone_auth:verify_otp')
 
 
+def _clear_otp_signup_state(request):
+    for key in ('otp_phone', 'otp_role', 'otp_next', 'otp_invite_code', 'otp_signup_verified', 'otp_signup_verified_at', 'otp_invite_attempts'):
+        request.session.pop(key, None)
+
+
+def _student_invite_callback(code):
+    from coaches.invites import InviteError, redeem
+    def attach(user):
+        if user.role != User.Role.STUDENT:
+            return
+        if not code:
+            raise InviteError('برای تکمیل ثبت‌نام هنرجو، کد دعوت مربی را وارد کنید.')
+        redeem(code, user)
+    return attach
+
+
+def _complete_otp_login(request, user, created, phone):
+    if not user.is_active:
+        _clear_otp_signup_state(request)
+        return render(request, 'accounts.otp_verify.html', {
+            'form': OTPVerifyForm(), 'phone_hint': f'****{phone[-4:]}',
+            'error': 'این حساب کاربری در حال حاضر غیرفعال است.',
+        })
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    if created:
+        notify_coach_signup(user)
+    next_url = _safe_next(request, request.session.get('otp_next', ''))
+    _clear_otp_signup_state(request)
+    return redirect(next_url or 'account')
+
+
 def verify_otp_view(request):
-        phone = request.session.get('otp_phone')
-        role = request.session.get('otp_role')
-        if not phone or role not in User.Role.values:
-                return redirect('phone_auth:login')
+    phone = request.session.get('otp_phone')
+    role = request.session.get('otp_role')
+    if not phone or role not in User.Role.values:
+        _clear_otp_signup_state(request)
+        return redirect('phone_auth:login')
 
+    # OTP is already consumed in this short second stage; only a new student
+    # without a usable invite must complete this step.
+    if request.session.get('otp_signup_verified'):
+        verified_at = request.session.get('otp_signup_verified_at')
+        try:
+            age = timezone.now().timestamp() - float(verified_at)
+        except (TypeError, ValueError):
+            age = 999999
+        if role != User.Role.STUDENT or age < 0 or age > 300:
+            _clear_otp_signup_state(request)
+            messages.error(request, 'مهلت تکمیل ثبت‌نام پایان یافته است. لطفاً دوباره شمارهٔ همراهتان را تأیید کنید.')
+            return redirect('phone_auth:login')
+
+        from coaches.forms import InviteCodeEntryForm
+        from coaches.invites import InviteError
+        form = InviteCodeEntryForm(request.POST or None)
         if request.method == 'POST':
-                form = OTPVerifyForm(request.POST)
-                if form.is_valid():
-                        try:
-                                user, created = verify_otp(phone, form.cleaned_data['code'], role)
-                        except OTPInvalid:
-                                form.add_error('code', 'کد نامعتبر یا منقضی شده است. دوباره درخواست کد کنید.')
-                        else:
-                                # Django's login() does not itself enforce is_active.
-                                # Preserve ModelBackend's normal inactive-user protection.
-                                if not user.is_active:
-                                        request.session.pop('otp_phone', None)
-                                        request.session.pop('otp_role', None)
-                                        request.session.pop('otp_next', None)
-                                        form.add_error(None, 'این حساب کاربری در حال حاضر غیرفعال است.')
-                                        return render(request, 'accounts/otp_verify.html', {
-                                                'form': form,
-                                                'phone_hint': f'****{phone[-4:]}',
-                                        })
-                                login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                                if created:
-                                    notify_coach_signup(user)
-                                next_url = _safe_next(request, request.session.get('otp_next', ''))
-                                request.session.pop('otp_phone', None)
-                                request.session.pop('otp_role', None)
-                                request.session.pop('otp_next', None)
-                                return redirect(next_url or 'account')
-        else:
-                form = OTPVerifyForm()
+            attempts = int(request.session.get('otp_invite_attempts', 0)) + 1
+            request.session['otp_invite_attempts'] = attempts
+            if form.is_valid():
+                try:
+                    user, created = create_user_after_otp_verification(
+                        phone, role,
+                        on_new_user=_student_invite_callback(form.cleaned_data['code']),
+                    )
+                except InviteError as exc:
+                    form.add_error('code', str(exc))
+                else:
+                    return _complete_otp_login(request, user, created, phone)
+            if attempts >= 5:
+                _clear_otp_signup_state(request)
+                messages.error(request, 'تعداد تلاش برای کد دعوت بیش از حد مجاز بود. لطفاً فرایند ثبت‌نام را دوباره آغاز کنید.')
+                return redirect('phone_auth:login')
+        return render(request, 'accounts/otp_verify.html', {
+            'form': form, 'phone_hint': f'****{phone[-4:]}',
+            'signup_invite_required': True,
+        })
 
-        return render(request, 'accounts/otp_verify.html', {'form': form, 'phone_hint': f'****{phone[-4:]}'})
+    if request.method == 'POST':
+        form = OTPVerifyForm(request.POST)
+        if form.is_valid():
+            from coaches.invites import InviteError
+            invite_code = request.session.get('otp_invite_code', '')
+            try:
+                user, created = verify_otp(
+                    phone, form.cleaned_data['code'], role,
+                    on_new_user=_student_invite_callback(invite_code),
+                )
+            except OTPInvalid:
+                form.add_error('code', 'کد نامعتبر یا منقضی شده است. دوباره درخواست کد کنید.')
+            except InviteError as exc:
+                request.session['otp_signup_verified'] = True
+                request.session['otp_signup_verified_at'] = timezone.now().timestamp()
+                request.session['otp_invite_attempts'] = 0
+                request.session.pop('otp_invite_code', None)
+                from coaches.forms import InviteCodeEntryForm
+                invite_form = InviteCodeEntryForm()
+                invite_form.add_error('code', str(exc))
+                return render(request, 'accounts/otp_verify.html', {
+                    'form': invite_form, 'phone_hint': f'****{phone[-4:]}',
+                    'signup_invite_required': True,
+                })
+            else:
+                return _complete_otp_login(request, user, created, phone)
+    else:
+        form = OTPVerifyForm()
+    return render(request, 'accounts/otp_verify.html', {'form': form, 'phone_hint': f'****{phone[-4:]}'})
 
 @login_required
 def complete_profile(request):

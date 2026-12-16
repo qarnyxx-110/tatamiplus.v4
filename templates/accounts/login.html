@@ -11,6 +11,19 @@
     {% include 'includes/form_fields.html' %}
     <button class="btn tp-auth-btn" type="submit">ارسال کد تأیید</button>
   </form>
+  <script>
+    (function () {
+      'use strict';
+      var role = document.getElementById('id_role');
+      var field = document.getElementById('id_invite_code');
+      if (!role || !field) return;
+      var wrapper = field.closest('.tp-field');
+      if (!wrapper) return;
+      function sync() { wrapper.hidden = role.value !== 'student'; }
+      role.addEventListener('change', sync);
+      sync();
+    }());
+  </script>
 {% endblock %}
 
 {% block auth_after_card %}

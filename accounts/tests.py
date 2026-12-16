@@ -9,6 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 import jdatetime
 
+from coaches.models import CoachInvite, CoachPortfolio, CoachStudent
+
 from .models import OTPCode, SignupLead
 from .phone import normalize_iranian_phone
 from .sms import FakeSMSBackend
@@ -39,13 +41,20 @@ class AuthenticationFlowTests(TestCase):
 	def setUp(self):
 		cache.clear()
 		FakeSMSBackend.messages.clear()
+		self.inviter_user = get_user_model().objects.create_user(phone='09120000991', role=get_user_model().Role.COACH)
+		self.inviter_profile = CoachPortfolio.objects.create(
+			user=self.inviter_user, display_name='مربی دعوت‌کننده',
+			status=CoachPortfolio.Status.APPROVED,
+		)
+		self.invite = CoachInvite.objects.get(coach=self.inviter_profile, label='کد شخصی')
 
-	def request_code(self, phone=None, role='student', next_url=''):
-		return self.client.post(reverse('phone_auth:sms_login'), {
-			'phone': phone or self.phone,
-			'role': role,
-			'next_url': next_url,
-		})
+	def request_code(self, phone=None, role='student', next_url='', invite_code=None):
+		payload = {'phone': phone or self.phone, 'role': role, 'next_url': next_url}
+		if role == 'student' and invite_code is None:
+			invite_code = self.invite.code
+		if invite_code is not None:
+			payload['invite_code'] = invite_code
+		return self.client.post(reverse('phone_auth:sms_login'), payload)
 
 	def verify_latest_code(self):
 		phone, code = FakeSMSBackend.messages[-1]
@@ -61,6 +70,7 @@ class AuthenticationFlowTests(TestCase):
 		self.assertEqual(response.status_code, 200)
 		self.assertContains(response, 'name="next_url"')
 		self.assertContains(response, 'value="/store/cart/"')
+		self.assertContains(response, 'name="invite_code"')
 
 	def test_new_phone_is_created_only_after_valid_otp(self):
 		response = self.request_code(role='coach')
@@ -82,6 +92,51 @@ class AuthenticationFlowTests(TestCase):
 		self.assertFalse(user.has_usable_password())
 		self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
 
+	def test_new_student_signup_redeems_invite_after_phone_verification(self):
+		self.request_code(role='student')
+		response = self.verify_latest_code()
+		self.assertRedirects(response, reverse('account'))
+		student = get_user_model().objects.get(phone=self.phone)
+		self.assertEqual(student.role, get_user_model().Role.STUDENT)
+		self.assertTrue(CoachStudent.objects.filter(coach=self.inviter_profile, student=student, invite=self.invite).exists())
+		self.invite.refresh_from_db()
+		self.assertEqual(self.invite.uses, 1)
+		self.assertNotIn('otp_invite_code', self.client.session)
+
+	def test_missing_invite_prompts_after_phone_verification_without_orphan_user(self):
+		self.request_code(role='student', invite_code='')
+		response = self.verify_latest_code()
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'کد دعوت مربی را وارد کنید')
+		self.assertTrue(self.client.session.get('otp_signup_verified'))
+		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
+		response = self.client.post(reverse('phone_auth:verify_otp'), {'code': self.invite.code})
+		self.assertRedirects(response, reverse('account'))
+		student = get_user_model().objects.get(phone=self.phone)
+		self.assertTrue(CoachStudent.objects.filter(coach=self.inviter_profile, student=student).exists())
+
+	def test_invalid_invite_can_be_corrected_without_reusing_otp(self):
+		self.request_code(role='student', invite_code='NOPE2345')
+		self.assertEqual(self.verify_latest_code().status_code, 200)
+		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
+		response = self.client.post(reverse('phone_auth:verify_otp'), {'code': 'NOPE2345'})
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'این کد دعوت پیدا نشد')
+		self.assertFalse(get_user_model().objects.filter(phone=self.phone).exists())
+		response = self.client.post(reverse('phone_auth:verify_otp'), {'code': self.invite.code})
+		self.assertRedirects(response, reverse('account'))
+		student = get_user_model().objects.get(phone=self.phone)
+		self.assertTrue(CoachStudent.objects.filter(coach=self.inviter_profile, student=student).exists())
+
+	def test_existing_student_login_does_not_require_or_redeem_an_invite(self):
+		student = get_user_model().objects.create_user(phone=self.phone)
+		self.request_code(role='student', invite_code='')
+		response = self.verify_latest_code()
+		self.assertRedirects(response, reverse('account'))
+		self.assertEqual(int(self.client.session['_auth_user_id']), student.pk)
+		self.assertFalse(CoachStudent.objects.filter(student=student).exists())
+		self.invite.refresh_from_db()
+		self.assertEqual(self.invite.uses, 0)
 
 	def test_otp_does_not_sign_in_an_inactive_existing_account(self):
 		user = get_user_model().objects.create_user(

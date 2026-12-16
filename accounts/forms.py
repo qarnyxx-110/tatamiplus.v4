@@ -14,6 +14,13 @@ class PhoneLoginForm(forms.Form):
         choices=User.Role.choices,
         initial=User.Role.STUDENT,
     )
+    invite_code = forms.CharField(
+        label='کد دعوت مربی',
+        required=False,
+        max_length=12,
+        help_text='برای ثبت‌نام تازهٔ هنرجو وارد کنید؛ ورود به حساب قبلی به کد دعوت نیاز ندارد.',
+        widget=forms.TextInput(attrs={'placeholder': 'کد دعوت مربی', 'autocomplete': 'off', 'autocapitalize': 'characters', 'dir': 'ltr'}),
+    )
     next_url = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def clean_phone(self):
@@ -27,6 +34,15 @@ class PhoneLoginForm(forms.Form):
         if role not in User.Role.values:
             raise forms.ValidationError('نقش انتخاب‌شده معتبر نیست.')
         return role
+
+    def clean_invite_code(self):
+        code = (self.cleaned_data.get('invite_code') or '').strip().upper()
+        code = code.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
+        if self.cleaned_data.get('role') != User.Role.STUDENT:
+            return ''
+        if code and not re.fullmatch(r'[A-Z0-9]{4,12}', code):
+            raise forms.ValidationError('کد دعوت باید ۴ تا ۱۲ نویسهٔ انگلیسی یا رقم باشد.')
+        return code
 
 
 class OTPVerifyForm(forms.Form):

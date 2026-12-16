@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from .access import coach_portfolio_or_redirect
 from .forms import CoachInviteForm, CoachPortfolioForm, InviteCodeEntryForm
-from .invites import InviteError, generate_code, redeem
+from .invites import PERSONAL_INVITE_LABEL, InviteError, generate_code, redeem
 from .models import CoachInvite, CoachPortfolio
 
 # Statuses a coach may still edit through the apply form. Everything else
@@ -131,6 +131,7 @@ def portfolio(request):
 	return render(request, 'coaches/portfolio.html', {
 		'profile': profile,
 		'form': form,
+		'personal_invite': profile.invites.filter(label=PERSONAL_INVITE_LABEL).first(),
 	})
 
 
