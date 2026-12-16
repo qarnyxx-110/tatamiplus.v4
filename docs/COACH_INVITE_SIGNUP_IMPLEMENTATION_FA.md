@@ -44,7 +44,7 @@ Django به‌صورت پیش‌فرض فایل‌هایی با الگوی `test
 PY=/home/pvchubir/virtualenv/tatamiplus_app/3.13/bin/python
 cd /home/pvchubir/tatamiplus_app
 DJANGO_SECURE_SSL_REDIRECT=False $PY -B manage.py check
-DJANGO_SECURE_SSL_REDIRECT=False $PY -B manage.py test accounts.tests accounts.test_melipayamak accounts.test_otp_frontend_contract coaches.tests --verbosity 2
+DJANGO_SECURE_SSL_REDIRECT=False $PY -B manage.py test accounts.tests coaches.tests --verbosity 2
 $PY -B manage.py makemigrations --check --dry-run
 ```
 
