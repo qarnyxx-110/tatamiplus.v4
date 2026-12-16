@@ -32,15 +32,18 @@ def _claim_send_rate(phone, ip_address):
 		raise OTPRateLimitExceeded from None
 
 def send_otp(phone, ip_address=None):
-	_claim_send_rate(phone, ip_address)
 	backend_path = settings.SMS_BACKEND
 	if not backend_path:
 		raise ImproperlyConfigured('Configure SMS_BACKEND before enabling OTP outside development.')
+	backend_class = import_string(backend_path)
 
+	# Validate local configuration before consuming a rate-limit slot. Provider
+	# failures still consume the slot so retries cannot bypass send throttling.
+	_claim_send_rate(phone, ip_address)
 	code = f'{secrets.randbelow(1_000_000):06d}'
 	# Do not hold a database transaction while waiting on the external gateway.
 	# MeliPayamak returns the exact generated code; other backends may return None.
-	backend = import_string(backend_path)()
+	backend = backend_class()
 	delivered_code = backend.send_otp(phone, code)
 	if delivered_code is not None:
 		code = str(delivered_code)
