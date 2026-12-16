@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}آزمون‌ها | تاتامی پلاس{% endblock %}
+{% block description %}آزمون‌های تاتامی پلاس؛ دانش جودو و مهارت‌های خود را بسنجید و نتیجهٔ تلاش‌هایتان را دنبال کنید.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/quiz-frontend.css?v=20261202-quiz-ui-v1-1">{% endblock %}
+{% block content %}
+<main class="page-main tp-quiz-page tp-quiz-list">
+  <header class="tpq-hero">
+    <div class="tpq-hero-copy">
+      <p class="tpq-eyebrow"><span class="tpq-eyebrow-mark" aria-hidden="true">TP</span> مرکز سنجش تاتامی پلاس</p>
+      <h1>دانسته‌هایتان را <span>به چالش بکشید</span></h1>
+      <p class="tpq-lead">آموخته‌هایتان را در آزمون‌های کوتاه بسنجید، نتیجه را ببینید و مسیر پیشرفت خود را دنبال کنید.</p>
+      <div class="tpq-hero-actions">
+        {% if user.is_authenticated %}
+          <a class="tpq-button tpq-button-secondary" href="{% url 'quiz:history' %}">سوابق آزمون‌های من <span aria-hidden="true">←</span></a>
+        {% else %}
+          <span class="tpq-hero-note">برای ثبت نتیجه و مشاهدهٔ سوابق، وارد حساب کاربری خود شوید.</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="tpq-hero-art" aria-hidden="true">
+      <div class="tpq-hero-art-ring tpq-hero-art-ring-one"></div>
+      <div class="tpq-hero-art-ring tpq-hero-art-ring-two"></div>
+      <div class="tpq-hero-emblem"><span>آ</span><small>دانش · تمرین · پیشرفت</small></div>
+      <span class="tpq-hero-art-label">TATAMI PLUS / QUIZ</span>
+    </div>
+    <div class="tpq-hero-stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <section class="tpq-section-head" aria-labelledby="tpq-list-heading">
+    <div>
+      <p class="tpq-section-kicker">انتخاب مسیر یادگیری</p>
+      <h2 id="tpq-list-heading">آزمون‌های در دسترس</h2>
+      <p>موضوع موردنظر خود را انتخاب کنید و با آمادگی وارد آزمون شوید.</p>
+    </div>
+    <div class="tpq-list-count"><strong>{{ page.paginator.count|persian_digits }}</strong><span>آزمون در این فهرست</span></div>
+  </section>
+
+  {% if categories %}
+    <nav class="tpq-categories" aria-label="دسته‌بندی آزمون‌ها">
+      <a class="tpq-chip{% if not active_category %} is-active{% endif %}" href="{% url 'quiz:list' %}"{% if not active_category %} aria-current="page"{% endif %}>همهٔ موضوعات</a>
+      {% for category in categories %}
+        <a class="tpq-chip{% if category.slug == active_category %} is-active{% endif %}"
+           href="{% url 'quiz:list' %}?category={{ category.slug|urlencode }}"
+           {% if category.slug == active_category %}aria-current="page"{% endif %}>{{ category.name }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+  {% if page.object_list %}
+    <section class="tpq-grid" aria-label="فهرست آزمون‌های منتشرشده">
+      {% for quiz in page.object_list %}
+        <article class="tpq-card">
+          <div class="tpq-card-topline">
+            <span class="tpq-card-index">{{ forloop.counter|stringformat:"02d"|persian_digits }}</span>
+            {% if quiz.category %}<span class="tpq-card-category">{{ quiz.category.name }}</span>{% else %}<span class="tpq-card-category">آزمون تاتامی پلاس</span>{% endif %}
+          </div>
+          <div class="tpq-card-symbol" aria-hidden="true"><span>آ</span><i></i><i></i><i></i></div>
+          <h3><a href="{% url 'quiz:detail' quiz.slug %}">{{ quiz.title }}</a></h3>
+          <p class="tpq-card-description">{% if quiz.description %}{{ quiz.description|truncatechars:145 }}{% else %}برای مشاهدهٔ جزئیات و سنجش آموخته‌های خود وارد این آزمون شوید.{% endif %}</p>
+          <dl class="tpq-card-facts">
+            <div><dt>تعداد سؤال</dt><dd>{% if quiz.question_count %}حداکثر {{ quiz.question_count|persian_digits }} سؤال{% else %}همهٔ سؤال‌های قابل اجرا{% endif %}</dd></div>
+            <div><dt>زمان</dt><dd>{% if quiz.time_limit_minutes %}{{ quiz.time_limit_minutes|persian_digits }} دقیقه{% else %}بدون محدودیت{% endif %}</dd></div>
+            <div><dt>حدنصاب</dt><dd>{{ quiz.pass_score|persian_digits }}٪</dd></div>
+          </dl>
+          <a class="tpq-card-action" href="{% url 'quiz:detail' quiz.slug %}"><span>مشاهدهٔ آزمون</span><span class="tpq-action-arrow" aria-hidden="true">←</span></a>
+        </article>
+      {% endfor %}
+    </section>
+
+    {% if page.has_other_pages %}
+      <nav class="tpq-pagination" aria-label="صفحه‌بندی آزمون‌ها">
+        {% if page.has_previous %}<a class="tpq-page-link" href="?page={{ page.previous_page_number }}{% if active_category %}&amp;category={{ active_category|urlencode }}{% endif %}">قبلی</a>{% else %}<span class="tpq-page-link is-disabled">قبلی</span>{% endif %}
+        <span class="tpq-page-status">صفحهٔ <strong>{{ page.number|persian_digits }}</strong> از {{ page.paginator.num_pages|persian_digits }}</span>
+        {% if page.has_next %}<a class="tpq-page-link" href="?page={{ page.next_page_number }}{% if active_category %}&amp;category={{ active_category|urlencode }}{% endif %}">بعدی</a>{% else %}<span class="tpq-page-link is-disabled">بعدی</span>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="tpq-empty" aria-live="polite">
+      <div class="tpq-empty-icon" aria-hidden="true">؟</div>
+      <p class="tpq-section-kicker">هنوز محتوایی برای نمایش نیست</p>
+      <h2>آزمونی در این بخش منتشر نشده است</h2>
+      <p>{% if active_category %}در این دسته‌بندی فعلاً آزمون منتشرشده‌ای وجود ندارد. موضوع دیگری را انتخاب کنید.{% else %}پس از انتشار آزمون در پنل مدیریت، فهرست آن را همین‌جا خواهید دید.{% endif %}</p>
+      {% if active_category %}<a class="tpq-button tpq-button-secondary" href="{% url 'quiz:list' %}">نمایش همهٔ آزمون‌ها</a>{% endif %}
+    </section>
+  {% endif %}
+  <p class="tpq-footnote">نتیجهٔ هر آزمون پس از ثبت نهایی محاسبه می‌شود. قوانین و پاداش‌ها مطابق تنظیمات فعال سامانه هستند.</p>
+</main>
+{% endblock %}

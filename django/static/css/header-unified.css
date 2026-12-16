@@ -1,0 +1,487 @@
+/* Tatami Plus shared header contract v1.3.2. All selectors are limited to the site header/drawer. */
+body > header {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: clamp(4px, .8vw, 12px);
+  padding-inline: clamp(8px, 1.5vw, 20px);
+  animation: none !important;
+}
+body > header > .logo {
+  flex: 0 0 auto;
+  min-width: max-content;
+  line-height: 1.25;
+}
+body > header > nav#nv {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tp-color-border-strong) transparent;
+}
+body > header > nav#nv > a {
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 44px;
+}
+body > header > nav#nv::-webkit-scrollbar { height: 4px; }
+body > header > nav#nv::-webkit-scrollbar-thumb {
+  background: var(--tp-color-border-strong);
+  border-radius: 999px;
+}
+body > header > .hb {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: clamp(2px, .45vw, 7px);
+  margin-inline-start: auto;
+}
+body > header > .hb > .ib {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: .55rem;
+}
+body > header > .hb > .tp-header-register { min-width: auto; }
+body > header #hbu {
+  min-width: 44px;
+  max-width: 10rem;
+}
+body > header #hbu .hb-t {
+  display: block;
+  min-width: 0;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body > header #hgem,
+body > header #hcart { min-width: 44px; position: relative; }
+body > header #hgem[hidden] { display: none !important; }
+body > header .mnb {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+body > header .tp-cart-header-count:empty { display: none !important; }
+body > header .tp-cart-header-count:not(:empty) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: .25rem;
+  border-radius: 999px;
+  background: var(--tp-color-brand);
+  color: var(--tp-color-text-on-brand);
+  font-size: var(--tp-font-size-xs);
+  font-weight: var(--tp-font-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* Desktop: every destination stays reachable; the navigation scrolls instead of dropping links. */
+@media (min-width: 1024px) {
+  body > header > nav#nv { display: flex !important; }
+  body > header .mnb-l { display: none; }
+  body > header .mnb-m { display: inline; }
+  body > header .mnb {
+    color: var(--tp-color-text-primary) !important;
+    border-color: var(--tp-color-border) !important;
+  }
+}
+/* Tablet and mobile: the same destinations move into the drawer and header actions become compact. */
+@media (max-width: 1023px) {
+  body > header { min-height: 56px; }
+  body > header > nav#nv { display: none !important; }
+  body > header .hb-t {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  body > header .tp-header-register { display: none !important; }
+  body > header #hbu {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    padding-inline: 0;
+  }
+  body > header .tp-gem-header-value,
+  body > header .tp-gem-demo { display: none !important; }
+  body > header .mnb-l { display: inline; }
+  body > header #hcart .tp-cart-header-count:not(:empty) {
+    position: absolute;
+    top: 1px;
+    inset-inline-end: 1px;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding-inline: .18rem;
+    font-size: .68rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1365px) {
+  body > header .hb-t {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  body > header .tp-header-register { display: none !important; }
+  body > header .tp-gem-header-value,
+  body > header .tp-gem-demo { display: none !important; }
+  body > header #hbu {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    padding-inline: 0;
+  }
+}
+@media (max-width: 600px) {
+  body > header {
+    min-height: 54px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  body > header > .logo { font-size: clamp(1rem, 4.2vw, 1.125rem); }
+  body > header > .hb { gap: 3px; }
+}
+@media (max-width: 380px) {
+  body > header { gap: 2px; padding-inline: 6px; }
+  body > header > .logo { font-size: 1rem; }
+  body > header > .hb { gap: 2px; }
+  body > header #hgem .tp-gem-header-value { display: none !important; }
+  body > header #mnb .mnb-l,
+  body > header #mnb .mnb-m { display: none !important; }
+  body > header .ib { padding-inline: 0; }
+}
+/* Native-dialog fallback. The game page never loads this stylesheet. */
+.tp-drawer.tp-drawer-fallback[open] {
+  display: flex !important;
+  flex-direction: column;
+  z-index: 9999;
+  box-shadow: 0 0 0 100vmax var(--tp-color-scrim), var(--tp-shadow-popover);
+}
+html.tp-drawer-fallback-open,
+html.tp-drawer-fallback-open body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  body > header > nav#nv { scroll-behavior: auto; }
+}
+/* Tatami Pulse Signature v1.0.2: scoped premium header layer. */
+body > header[data-django-header],
+body > header[data-tp-header-shell] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(7px, .9vw, 13px);
+  min-width: 0;
+  padding-block: 9px;
+  padding-inline: clamp(10px, 1.6vw, 24px);
+  background: linear-gradient(112deg, rgba(10, 10, 11, .985), rgba(17, 19, 24, .975));
+  border-bottom: 1px solid rgba(126, 165, 255, .16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+  transition: padding-block 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+body > header[data-django-header].tp-header-scrolled,
+body > header[data-tp-header-shell].tp-header-scrolled {
+  padding-block: 6px;
+  border-bottom-color: rgba(126, 165, 255, .28);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .30);
+}
+body > header > .logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: max-content;
+  color: #f5f7fc;
+  font-weight: 850;
+  letter-spacing: -.025em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+body > header .tp-brand-mark {
+  display: block;
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  overflow: visible;
+  color: #7ea5ff;
+}
+body > header .tp-brand-mark rect,
+body > header .tp-brand-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body > header .tp-brand-mark rect { fill: rgba(39, 85, 217, .10); }
+body > header .tp-brand-wordmark { display: inline-block; }
+body > header > nav#nv {
+  display: flex !important;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1px, .20vw, 4px);
+  min-width: 0;
+  max-width: none;
+  overflow: visible !important;
+  overflow-y: visible !important;
+  overscroll-behavior: auto;
+  padding-inline: 2px;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+body > header > nav#nv::-webkit-scrollbar { display: none; }
+body > header > nav#nv > a,
+body > header > nav#nv > details > summary {
+  position: relative;
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 clamp(7px, .72vw, 12px);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #c9ced9;
+  background: transparent;
+  font-size: clamp(.80rem, .86vw, .93rem);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+body > header > nav#nv > a::after {
+  position: absolute;
+  right: 22%;
+  bottom: 3px;
+  left: 22%;
+  height: 2px;
+  border-radius: 9px;
+  background: #7ea5ff;
+  content: "";
+  opacity: 0;
+  transform: scaleX(.55);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+body > header > nav#nv > a:hover,
+body > header > nav#nv > details > summary:hover {
+  color: #fff;
+  background: rgba(126, 165, 255, .08);
+  border-color: rgba(126, 165, 255, .12);
+}
+body > header > nav#nv > a.on,
+body > header > nav#nv > details.tp-nav-more.tp-has-active > summary,
+body > header > nav#nv > details.tp-nav-more[open] > summary {
+  color: #fff;
+  background: rgba(39, 85, 217, .19);
+  border-color: rgba(126, 165, 255, .19);
+}
+body > header > nav#nv > a.on::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+body > header > nav#nv > a:focus-visible,
+body > header > nav#nv > details > summary:focus-visible,
+body > header > nav#nv .tp-nav-more-panel a:focus-visible,
+body > header .hb > .ib:focus-visible {
+  outline: 2px solid #7ea5ff;
+  outline-offset: 3px;
+}
+body > header > nav#nv > details.tp-nav-more {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+body > header > nav#nv > details.tp-nav-more > summary { list-style: none; user-select: none; }
+body > header > nav#nv > details.tp-nav-more > summary::-webkit-details-marker { display: none; }
+body > header > nav#nv > details.tp-nav-more > summary > .tp-nav-chevron {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+body > header > nav#nv > details.tp-nav-more[open] > summary > .tp-nav-chevron { transform: rotate(180deg); }
+body > header > nav#nv .tp-nav-more-panel {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 9px);
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(145px, 1fr));
+  gap: 5px;
+  width: max-content;
+  min-width: 340px;
+  max-width: min(460px, 86vw);
+  max-height: min(72vh, 480px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgba(126, 165, 255, .20);
+  border-radius: 16px;
+  background: #17181b;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .48);
+  animation: tp-nav-panel-in 150ms ease-out both;
+}
+body > header > nav#nv .tp-nav-more-panel a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #d3d8e2;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+body > header > nav#nv .tp-nav-icon {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #8eafff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body > header > nav#nv .tp-nav-more-panel a:hover,
+body > header > nav#nv .tp-nav-more-panel a.on {
+  color: #fff;
+  border-color: rgba(126, 165, 255, .17);
+  background: rgba(39, 85, 217, .18);
+}
+body > header > nav#nv .tp-nav-more-panel a.on .tp-nav-icon { stroke: #c1d2ff; }
+body > header > .hb {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(3px, .4vw, 7px);
+  min-width: 0;
+  margin-inline-start: 0;
+}
+body > header > .hb > .ib {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+body > header > .hb > .ib:hover {
+  color: #fff;
+  border-color: rgba(126, 165, 255, .22);
+  background: rgba(126, 165, 255, .08);
+}
+body > header #hcart .tp-cart-header-count:not(:empty) { box-shadow: 0 0 0 3px rgba(39, 85, 217, .16); }
+body > header #hcart .tp-cart-header-count.tp-cart-count-pop { animation: tp-cart-count-pop 520ms cubic-bezier(.2,.8,.2,1) both; }
+body > header .tp-gem-header.tp-gem-updated,
+body > header .tp-gem-header-value.tp-gem-updated { animation: tp-gem-updated 620ms ease-out both; }
+body > header .mnb { display: none !important; }
+/* Keep the complete mobile destination list scrollable with full-size touch rows. */
+.tp-drawer .tp-drawer-n {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tp-drawer .tp-drawer-n > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 9px;
+}
+.tp-drawer .tp-drawer-n > a:focus-visible {
+  outline: 2px solid #7ea5ff;
+  outline-offset: -2px;
+}
+@keyframes tp-nav-panel-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes tp-cart-count-pop { 0% { transform: scale(.82); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes tp-gem-updated { 0% { box-shadow: 0 0 0 0 rgba(126,165,255,0); } 45% { box-shadow: 0 0 0 5px rgba(126,165,255,.24), 0 0 20px rgba(126,165,255,.35); } 100% { box-shadow: 0 0 0 0 rgba(126,165,255,0); } }
+@media (min-width: 1024px) and (max-width: 1199px) {
+  body > header > nav#nv > a,
+  body > header > nav#nv > details > summary { padding-inline: 6px; font-size: .79rem; }
+  body > header .tp-brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
+}
+@media (min-width: 1024px) and (max-width: 1365px) {
+  body > header .hb-t,
+  body > header .tp-header-register,
+  body > header .tp-gem-header-value,
+  body > header .tp-gem-demo { display: none !important; }
+  body > header #hbu { width: 44px; min-width: 44px; max-width: 44px; padding-inline: 0; }
+}
+@media (max-width: 1023px) {
+  body > header[data-django-header],
+  body > header[data-tp-header-shell] { min-height: 58px; padding-block: 7px; padding-inline: clamp(9px, 2vw, 16px); gap: 6px; }
+  body > header > nav#nv { display: none !important; }
+  body > header .mnb { display: inline-flex !important; }
+  body > header > .logo { gap: 7px; }
+  body > header .tp-brand-mark { width: 29px; height: 29px; flex-basis: 29px; }
+  body > header .hb-t { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; }
+  body > header .tp-header-register { display: none !important; }
+  body > header #hbu { width: 44px; min-width: 44px; max-width: 44px; padding-inline: 0; }
+  body > header .tp-gem-header-value,
+  body > header .tp-gem-demo { display: none !important; }
+  body > header #hcart .tp-cart-header-count:not(:empty) { position: absolute; top: 1px; inset-inline-end: 1px; min-width: 1.1rem; height: 1.1rem; padding-inline: .18rem; font-size: .68rem; }
+}
+@media (max-width: 600px) {
+  body > header[data-django-header],
+  body > header[data-tp-header-shell] { min-height: 54px; padding-inline: 8px; }
+  body > header > .logo { font-size: clamp(1rem, 4.2vw, 1.125rem); }
+}
+@media (max-width: 380px) {
+  body > header[data-django-header],
+  body > header[data-tp-header-shell] { gap: 3px; padding-inline: 6px; }
+  body > header .tp-brand-mark { width: 26px; height: 26px; flex-basis: 26px; }
+  body > header .hb > .ib { padding-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body > header[data-django-header],
+  body > header[data-tp-header-shell],
+  body > header > nav#nv > a,
+  body > header > nav#nv > details > summary,
+  body > header > nav#nv .tp-nav-more-panel,
+  body > header > .hb > .ib,
+  body > header #hcart .tp-cart-header-count,
+  body > header .tp-gem-header,
+  body > header .tp-gem-header-value { transition: none !important; animation: none !important; }
+}
+

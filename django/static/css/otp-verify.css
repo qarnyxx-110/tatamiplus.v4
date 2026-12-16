@@ -1,0 +1,145 @@
+/* Tatami Plus — OTP verification page only. All selectors are page-scoped. */
+.tp-auth-card .tp-otp-intro {
+  margin-block: 0.45rem 1.15rem;
+  line-height: 1.9;
+}
+
+.tp-auth-card .tp-otp-field {
+  margin-block: 1.1rem 0.8rem;
+}
+
+.tp-auth-card .tp-otp-field > label {
+  display: block;
+  margin-bottom: 0.7rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.tp-auth-card .tp-otp-control {
+  --tp-otp-ui-ready: 1;
+  position: relative;
+  width: min(100%, 25.5rem);
+  margin-inline: auto;
+  direction: ltr;
+}
+
+.tp-auth-card .tp-otp-slots {
+  display: none;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.8vw, 0.65rem);
+  width: 100%;
+  direction: ltr;
+  user-select: none;
+}
+
+.tp-auth-card .tp-otp-slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 3.55rem;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--tp-color-border, #45464d);
+  border-radius: 0.8rem;
+  background: var(--tp-color-surface, #17181b);
+  color: var(--tp-color-text-primary, #f5f7fa);
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced .tp-otp-slots {
+  display: grid;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced > input[name="code"] {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.8rem;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  opacity: 0.025;
+  cursor: text;
+  direction: ltr;
+  text-align: left;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced:focus-within .tp-otp-slot.is-active {
+  border: 2px solid var(--tp-color-ring, #7ea5ff);
+  background: var(--tp-color-brand-tint, #17264b);
+  box-shadow: 0 0 0 3px rgba(126, 165, 255, 0.16);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced .tp-otp-slot.is-filled {
+  border-color: var(--tp-color-border-strong, #92949b);
+  background: var(--tp-color-surface-raised, #202126);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced.has-error .tp-otp-slot {
+  border-color: var(--tp-color-danger, #ff8a8a);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced:focus-within.has-error .tp-otp-slot.is-active {
+  border-color: var(--tp-color-danger, #ff8a8a);
+  box-shadow: 0 0 0 3px rgba(255, 138, 138, 0.14);
+}
+
+.tp-auth-card .tp-otp-help {
+  margin-top: 0.65rem;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.tp-auth-card .tp-otp-client-error,
+.tp-auth-card .tp-otp-server-error {
+  margin-top: 0.45rem;
+  text-align: center;
+}
+
+.tp-auth-card .tp-otp-resend-hint {
+  margin-top: 0.55rem;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.tp-auth-card .tp-otp-server-errors {
+  margin-block: 0.65rem;
+}
+
+.tp-auth-card .tp-otp-client-error[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 420px) {
+  .tp-auth-card .tp-otp-control {
+    width: 100%;
+  }
+
+  .tp-auth-card .tp-otp-slots {
+    gap: 0.35rem;
+  }
+
+  .tp-auth-card .tp-otp-slot {
+    min-height: 2.85rem;
+    border-radius: 0.65rem;
+    font-size: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-auth-card .tp-otp-slot {
+    transition: none;
+  }
+}

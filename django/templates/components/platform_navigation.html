@@ -1,15 +1,39 @@
-{% comment %}نام‌های منو مطابق بخش‌های واقعی بک‌اند؛ زیرمحتوا درون هر بخش نگهداری می‌شود.{% endcomment %}
+
+{% comment %}منوی یکپارچه؛ پنج مقصد اصلی دسکتاپ و هفت مقصد دیگر در منوی بیشتر، همه دوازده مقصد در موبایل.{% endcomment %}
 <nav{% if nav_id %} id="{{ nav_id }}"{% endif %}{% if nav_class %} class="{{ nav_class }}"{% endif %} aria-label="{{ nav_label|default:'منوی اصلی' }}">
-  <a href="/preview/#/"{% if route == 'home' %} class="on" aria-current="page"{% endif %}>خانه</a>
-  <a href="/preview/#/store"{% if app == 'store' and route != 'cart' %} class="on" aria-current="page"{% endif %}>فروشگاه</a>
-  <a href="/preview/#/specialist-services">خدمات تخصصی</a>
-  <a href="/preview/#/online-coach">مربی آنلاین</a>
-  <a href="/preview/#/courses"{% if app == 'club' %} class="on" aria-current="page"{% endif %}>باشگاه مجازی</a>
-  <a href="/preview/#/tournaments">تورنمنت‌ها</a>
-  <a href="/preview/#/coaches"{% if app == 'coaches' %} class="on" aria-current="page"{% endif %}>مربیان</a>
-  <a href="/preview/#/clubs">باشگاه‌ها</a>
-  <a href="/preview/#/blog"{% if app == 'blog' %} class="on" aria-current="page"{% endif %}>وبلاگ</a>
-  <a href="/preview/#/sponsors">حامیان تاتامی پلاس</a>
-  <a href="/preview/#/gems"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}>جم</a>
-  <a href="/preview/#/search">جستجو</a>
+  {% if nav_class == "tp-main-nav" %}
+    <a href="/preview/#/" data-nav-key="home"{% if route == 'home' %} class="on" aria-current="page"{% endif %}>خانه</a>
+    <a href="/preview/#/store" data-nav-key="store"{% if app == 'store' and route != 'cart' %} class="on" aria-current="page"{% endif %}>فروشگاه</a>
+    <a href="/game/" data-nav-key="game" title="بازی جودو تاتامی پلاس">بازی</a>
+    <a href="{% url 'quiz:list' %}" data-nav-key="quizzes"{% if request.path|slice:":9" == "/quizzes/" %} class="on" aria-current="page"{% endif %}>آزمون‌ها</a>
+    <a href="/preview/#/coaches" data-nav-key="coaches"{% if app == 'coaches' %} class="on" aria-current="page"{% endif %}>مربیان</a>
+    <details class="tp-nav-more">
+      <summary class="tp-nav-more-trigger" aria-label="نمایش بخش‌های بیشتر" aria-expanded="false" aria-controls="tp-nav-more-panel">
+        <span>بیشتر</span>
+        <svg class="tp-nav-chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 7 5 5 5-5"></path></svg>
+      </summary>
+      <div id="tp-nav-more-panel" class="tp-nav-more-panel" aria-label="سایر بخش‌های تاتامی پلاس">
+        <a href="/preview/#/specialist-services" data-nav-key="specialist-services"{% if app == 'providers' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M3 12h18M5.64 5.64l12.72 12.72M18.36 5.64 5.64 18.36"></path></svg><span>خدمات تخصصی</span></a>
+        <a href="/preview/#/gyms" data-nav-key="gyms"{% if app == 'gyms' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 9v6M6 6v12M18 6v12M22 9v6M6 12h12"></path></svg><span>باشگاه‌ها</span></a>
+        <a href="/preview/#/courses" data-nav-key="courses"{% if app == 'courses' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5V22M8 7h8M8 11h8"></path></svg><span>باشگاه مجازی</span></a>
+        <a href="/preview/#/blog" data-nav-key="blog"{% if app == 'blog' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h14a2 2 0 0 1 2 2v16H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM7 8h10M7 12h10M7 16h6"></path></svg><span>وبلاگ</span></a>
+        <a href="/preview/#/sponsors" data-nav-key="sponsors"{% if app == 'sponsors' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg><span>حامیان تاتامی پلاس</span></a>
+        <a href="/preview/#/search" data-nav-key="search"><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><span>جستجو</span></a>
+        <a href="{% url 'gems:history' %}" data-nav-key="gems"{% if app == 'gems' %} class="on" aria-current="page"{% endif %}><svg class="tp-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 3 10 0 5 6-10 12L2 9zM2 9h20M7 3l5 18 5-18"></path></svg><span>جم</span></a>
+      </div>
+    </details>
+  {% else %}
+    <a href="/preview/#/" data-nav-key="home">خانه</a>
+    <a href="/preview/#/store" data-nav-key="store">فروشگاه</a>
+    <a href="/game/" data-nav-key="game" title="بازی جودو تاتامی پلاس">بازی</a>
+    <a href="{% url 'quiz:list' %}" data-nav-key="quizzes">آزمون‌ها</a>
+    <a href="/preview/#/coaches" data-nav-key="coaches">مربیان</a>
+    <a href="/preview/#/specialist-services" data-nav-key="specialist-services">خدمات تخصصی</a>
+    <a href="/preview/#/gyms" data-nav-key="gyms">باشگاه‌ها</a>
+    <a href="/preview/#/courses" data-nav-key="courses">باشگاه مجازی</a>
+    <a href="/preview/#/blog" data-nav-key="blog">وبلاگ</a>
+    <a href="/preview/#/sponsors" data-nav-key="sponsors">حامیان تاتامی پلاس</a>
+    <a href="/preview/#/search" data-nav-key="search">جستجو</a>
+    <a href="{% url 'gems:history' %}" data-nav-key="gems">جم</a>
+  {% endif %}
 </nav>

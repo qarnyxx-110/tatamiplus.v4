@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}مدیریت مدارک | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="w tp-cert-manager">
+  <nav class="tp-crumbs" aria-label="مسیر صفحه">
+    <ol>
+      <li><a href="{% url 'home' %}">خانه</a></li>
+      <li><a href="{% url 'coaches:portfolio' %}">پورتفولیوی مربی</a></li>
+      <li aria-current="page">مدیریت مدارک</li>
+    </ol>
+  </nav>
+
+  <header class="tp-cert-manager-hero">
+    <span class="eyebrow">COACH CREDENTIALS</span>
+    <h1>مدیریت مدارک مربی</h1>
+    <p>می‌توانید چند مدرک را هم‌زمان بارگذاری کنید. فایل‌ها در فضای خصوصی نگهداری می‌شوند.</p>
+    {% if is_public %}
+      <p class="tp-cert-status tp-cert-status-public">پروفایل شما منتشر شده است؛ مدارک ثبت‌شده در گالری عمومی نمایش داده می‌شوند.</p>
+    {% else %}
+      <p class="tp-cert-status">مدارک تا زمان تأیید و انتشار پروفایل، برای بازدیدکنندگان نمایش داده نمی‌شوند.</p>
+    {% endif %}
+  </header>
+
+  <section class="tp-cert-manager-panel" aria-labelledby="tp-cert-upload-title">
+    <h2 id="tp-cert-upload-title">افزودن مدرک جدید</h2>
+    <form method="post" enctype="multipart/form-data" class="tp-cert-upload-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="{{ form.documents.id_for_label }}">{{ form.documents.label }}</label>
+      {{ form.documents }}
+      {% if form.documents.help_text %}<p class="tp-cert-help">{{ form.documents.help_text }}</p>{% endif %}
+      {% for error in form.documents.errors %}<p class="tp-cert-error">{{ error }}</p>{% endfor %}
+      <button class="btn p" type="submit">بارگذاری مدارک انتخاب‌شده</button>
+    </form>
+  </section>
+
+  <section class="tp-cert-manager-panel" aria-labelledby="tp-cert-list-title">
+    <div class="tp-cert-manager-list-head">
+      <h2 id="tp-cert-list-title">مدارک ثبت‌شده</h2>
+      <span>{{ certificates|length }} مدرک</span>
+    </div>
+    {% if certificates %}
+      <div class="tp-cert-manager-list">
+        {% for certificate in certificates %}
+          <article class="tp-cert-manager-item">
+            <div class="tp-cert-manager-file">
+              <span class="tp-cert-file-icon" aria-hidden="true">{% if certificate.document.name|lower|slice:"-4:" == ".pdf" %}PDF{% else %}IMG{% endif %}</span>
+              <div>
+                <strong>{{ certificate.title }}</strong>
+                <small>{{ certificate.document.name|cut:"coach-certificates/" }}</small>
+              </div>
+            </div>
+            <div class="tp-cert-manager-actions">
+              {% if is_public %}<a class="btn s o" href="{% url 'coaches:certificate_public' certificate.pk %}" target="_blank" rel="noopener noreferrer">پیش‌نمایش عمومی</a>{% endif %}
+              <form method="post" action="{% url 'coaches:certificate_delete' certificate.pk %}" onsubmit="return confirm('این مدرک حذف شود؟');">
+                {% csrf_token %}
+                <button class="btn s" type="submit">حذف</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="tp-cert-help">هنوز مدرکی ثبت نکرده‌اید.</p>
+    {% endif %}
+  </section>
+</main>
+
+<style>
+.tp-cert-manager{max-width:70rem;padding-bottom:3rem}
+.tp-cert-manager-hero{margin:1rem 0 1.3rem;padding:clamp(1.25rem,3vw,2rem);border:1px solid var(--tp-color-border,rgba(127,127,127,.22));border-radius:var(--tp-radius-card,1.1rem);background:var(--tp-color-surface,var(--tp-color-bg,#fff))}
+.tp-cert-manager-hero h1{margin:.3rem 0;font-size:clamp(1.45rem,3vw,2rem)}
+.tp-cert-manager-hero>p{margin:.35rem 0;color:var(--tp-color-muted,#777);line-height:1.9}
+.tp-cert-status{padding:.65rem .85rem;border-radius:.65rem;background:var(--tp-color-surface-muted,#f3f3f3);font-size:.88rem}
+.tp-cert-status-public{border:1px solid rgba(30,140,90,.25);background:rgba(30,140,90,.07);color:var(--tp-color-text,#333)}
+.tp-cert-manager-panel{margin-top:1rem;padding:clamp(1rem,2.5vw,1.5rem);border:1px solid var(--tp-color-border,rgba(127,127,127,.22));border-radius:var(--tp-radius-card,1.1rem);background:var(--tp-color-bg,#fff)}
+.tp-cert-manager-panel h2{margin:0 0 1rem;font-size:1.15rem}
+.tp-cert-upload-form{display:grid;gap:.8rem}
+.tp-cert-upload-form input[type=file]{width:100%;max-width:100%;padding:.85rem;border:1px dashed var(--tp-color-border,rgba(127,127,127,.35));border-radius:.7rem;background:var(--tp-color-surface-muted,#f8f8f8)}
+.tp-cert-help{margin:0;color:var(--tp-color-muted,#777);font-size:.83rem;line-height:1.9}
+.tp-cert-error{margin:0;color:#b42318;font-size:.85rem}
+.tp-cert-manager-list-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.tp-cert-manager-list-head h2{margin:0}
+.tp-cert-manager-list-head>span{color:var(--tp-color-muted,#777);font-size:.83rem}
+.tp-cert-manager-list{display:grid;gap:.65rem;margin-top:1rem}
+.tp-cert-manager-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem;border:1px solid var(--tp-color-border,rgba(127,127,127,.2));border-radius:.75rem}
+.tp-cert-manager-file{display:flex;align-items:center;gap:.75rem;min-width:0}
+.tp-cert-file-icon{display:grid;place-items:center;flex:0 0 2.8rem;height:3.3rem;border:1px solid var(--tp-color-border,rgba(127,127,127,.25));border-radius:.5rem;background:var(--tp-color-surface-muted,#f5f5f5);font-size:.7rem;font-weight:800}
+.tp-cert-manager-file>div{display:grid;gap:.2rem;min-width:0}
+.tp-cert-manager-file strong{overflow-wrap:anywhere;font-size:.9rem}
+.tp-cert-manager-file small{overflow-wrap:anywhere;color:var(--tp-color-muted,#777);font-size:.72rem}
+.tp-cert-manager-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.tp-cert-manager-actions form{margin:0}
+@media(max-width:650px){.tp-cert-manager-item{align-items:flex-start;flex-direction:column}.tp-cert-manager-actions{width:100%}}
+</style>
+{% endblock %}

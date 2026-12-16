@@ -1,101 +1,155 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load store_format %}
 {% load persian %}
 {% load club_format %}
+{% load l10n %}
 
 {% block title %}{{ course.title }} | باشگاه مجازی تاتامی پلاس{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/virtual-club.css' %}?v=1.0.2">
+{% endblock %}
 {% block content %}
-<main class="w tp-course-page">
-  <nav class="tp-crumbs" aria-label="مسیر صفحه">
+<main class="w tp-course-page tp-vc tp-vc-detail">
+  <nav class="tp-crumbs tp-vc-crumbs" aria-label="مسیر صفحه">
     <ol>
       <li><a href="/preview/#/">خانه</a></li>
-      <li><a href="/preview/#/courses">باشگاه مجازی</a></li>
+      <li><a href="{% url 'club:course_list_preview' %}">باشگاه مجازی</a></li>
       <li aria-current="page">{{ course.title }}</li>
     </ol>
   </nav>
 
-  <nav class="chips tp-section-tabs" aria-label="بخش‌های باشگاه مجازی">
-    <a class="chip on" href="{% url 'club:course_list' %}" aria-current="page">دوره‌های آموزشی</a>
-    <a class="chip" href="/preview/#/videos">ویدیوهای ضبط‌شده</a>
+  <nav class="chips tp-section-tabs tp-vc-tabs" aria-label="بخش‌های باشگاه مجازی">
+    <a class="chip on" href="{% url 'club:course_list_preview' %}">همهٔ دوره‌ها</a>
   </nav>
 
-  <div class="two" style="align-items:start;margin-top:var(--tp-space-md)">
-    <section>
-      <figure class="ph r169{% if course.cover %} ok{% endif %}" style="--h:180">
-        {% if course.cover %}
-          <img src="{{ course.cover.url }}" alt="{{ course.title }}" loading="lazy" decoding="async">
-        {% else %}
-          <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M17 12l12 8-12 8z" fill="var(--tp-color-bg)"/></svg>
-          <figcaption>پیش‌نمایش دوره</figcaption>
-        {% endif %}
-      </figure>
+  <section class="tp-vc-detail-hero" aria-labelledby="vc-course-title">
+    <div class="tp-vc-detail-cover">
+      {% if course.cover %}
+        <img src="{{ course.cover.url }}" alt="{{ course.title }}" loading="eager" decoding="async">
+      {% else %}
+        <span class="tp-vc-cover-fallback" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M10 44 25 29l10 9 8-8 11 14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="currentColor"/><path d="M5 8h54v48H5z" stroke="currentColor" stroke-width="2"/></svg></span>
+      {% endif %}
+      <span class="tp-vc-detail-cover-label">ONLINE COURSE</span>
+    </div>
 
-      <div class="tp-cluster" style="margin-top:var(--tp-space-md)">
+    <div class="tp-vc-detail-copy">
+      <div class="tp-vc-tags">
         <span class="tag g">{{ course.get_level_display }}</span>
         <span class="tag m">{{ episodes|length|price_fa }} قسمت</span>
+        {% if course.price <= 0 %}<span class="tag ok">دورهٔ رایگان</span>{% endif %}
       </div>
-      <h1>{{ course.title }}</h1>
-      {% if course.description %}<div class="mu">{{ course.description|linebreaks }}</div>{% endif %}
+      <span class="tp-vc-kicker">TATAMI PLUS · COURSE OVERVIEW</span>
+      <h1 id="vc-course-title">{{ course.title }}</h1>
+      {% if course.description %}<div class="tp-vc-course-description">{{ course.description|linebreaks }}</div>{% else %}<p class="tp-vc-course-description tp-vc-muted">توضیحات تکمیلی این دوره هنوز ثبت نشده است.</p>{% endif %}
 
-      <a class="rec" href="{% url 'club:coach_detail' course.coach.pk %}">
+      <a class="tp-vc-instructor" href="{% url 'club:coach_detail' course.coach.pk %}">
         {% if course.coach.avatar %}
           <img src="{{ course.coach.avatar.url }}" alt="" loading="lazy" decoding="async">
         {% else %}
-          <span class="d-av" aria-hidden="true">{{ course.coach.display_name|first }}</span>
+          <span class="tp-vc-coach-mark" aria-hidden="true">{{ course.coach.display_name|first }}</span>
         {% endif %}
-        <b>{{ course.coach.display_name }}</b>
-        <span>مربی دوره · مشاهده پروفایل</span>
+        <span><small>مدرس دوره</small><b>{{ course.coach.display_name }}</b></span>
+        <span class="tp-vc-instructor-arrow" aria-hidden="true">←</span>
       </a>
-    </section>
+    </div>
+  </section>
 
-    <aside class="d-c" aria-label="اطلاعات و دسترسی دوره">
-      <h2>اطلاعات دوره</h2>
-      <div class="rw2"><span class="mu">سطح</span><b>{{ course.get_level_display }}</b></div>
-      <div class="rw2"><span class="mu">تعداد قسمت‌ها</span><b>{{ episodes|length|price_fa }}</b></div>
-      <div class="rw2"><span class="mu">هزینه دوره</span><b class="gold">{% if course.price > 0 %}{{ course.price|price_fa }} تومان{% else %}رایگان{% endif %}</b></div>
+  <section class="tp-vc-course-layout" aria-label="اطلاعات و فهرست دوره">
+    <div class="tp-vc-course-main">
+      <section class="tp-vc-panel tp-vc-episodes-panel" aria-labelledby="episodes-title">
+        <div class="tp-vc-section-head">
+          <div>
+            <span class="tp-vc-kicker">LEARNING PATH</span>
+            <h2 id="episodes-title">فهرست قسمت‌ها</h2>
+          </div>
+          <span class="tp-vc-result-count"><strong>{{ episodes|length|price_fa }}</strong><span>جلسه</span></span>
+        </div>
+
+        <div class="tp-vc-episode-list">
+          {% for episode in episodes %}
+            <article class="tp-vc-episode{% if episode.completed %} is-complete{% endif %}" data-vc-episode data-duration-seconds="{{ episode.duration|default:0|unlocalize }}" data-can-watch="{{ episode.can_watch|yesno:'true,false' }}">
+              <span class="tp-vc-episode-number">{{ episode.order|price_fa }}</span>
+              <div class="tp-vc-episode-copy">
+                <div class="tp-vc-episode-title-row">
+                  <h3>{{ episode.title }}</h3>
+                  {% if episode.completed %}<span class="tp-vc-completed">تمام‌شده</span>{% endif %}
+                </div>
+                <div class="tp-vc-episode-meta">
+                  <span>مدت {{ episode.duration|duration_mmss|persian_digits }}</span>
+                  {% if episode.is_free %}<span>پیش‌نمایش رایگان</span>{% endif %}
+                </div>
+              </div>
+              {% if episode.can_watch %}
+                <a class="btn s tp-vc-episode-action" href="{% url 'club:episode_play' episode.pk %}">{% if episode.completed %}بازبینی{% else %}تماشا{% endif %}<span aria-hidden="true">←</span></a>
+              {% else %}
+                <span class="tp-vc-locked" aria-label="این قسمت قفل است"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7"/></svg>قفل‌شده</span>
+              {% endif %}
+            </article>
+          {% empty %}
+            <div class="tp-vc-empty tp-state">
+              <b>هنوز قسمتی برای این دوره ثبت نشده است</b>
+              <p>محتوای دوره پس از بارگذاری توسط مربی در این فهرست نمایش داده می‌شود.</p>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="tp-vc-duration-summary" data-vc-course-summary>
+          <span>مدت کل دوره</span>
+          <strong data-vc-summary-duration>در حال محاسبه…</strong>
+          <span class="tp-vc-summary-divider" aria-hidden="true"></span>
+          <span>قسمت‌های در دسترس</span>
+          <strong data-vc-summary-watchable>در حال محاسبه…</strong>
+        </div>
+      </section>
+    </div>
+
+    <aside class="tp-vc-access-card" aria-label="اطلاعات و دسترسی دوره">
+      <span class="tp-vc-kicker">COURSE ACCESS</span>
+      <div class="tp-vc-access-price">
+        <small>هزینهٔ دوره</small>
+        <strong>{% if course.price > 0 %}{{ course.price|price_fa }} <small>تومان</small>{% else %}رایگان{% endif %}</strong>
+      </div>
+      <div class="tp-vc-access-facts">
+        <div><span>سطح آموزشی</span><b>{{ course.get_level_display }}</b></div>
+        <div><span>تعداد جلسات</span><b>{{ episodes|length|price_fa }}</b></div>
+      </div>
 
       {% if owner %}
-        <p class="tp-note">شما مربی این دوره هستید و به تمام قسمت‌ها دسترسی دارید.</p>
-        <a class="btn o" href="{% url 'coach_panel:course_edit' course.pk %}">مدیریت دوره</a>
+        <p class="tp-vc-access-note">شما مربی این دوره هستید و به تمام قسمت‌ها دسترسی دارید.</p>
+        <a class="btn o tp-vc-wide-button" href="{% url 'coach_panel:course_edit' course.pk %}">مدیریت دوره</a>
       {% elif enrolled %}
-        <p class="tp-note">این دوره در حساب شما فعال است.</p>
+        <p class="tp-vc-access-note">این دوره در حساب شما فعال است. می‌توانید یادگیری را ادامه دهید.</p>
+      {% elif has_full_access %}
+        <p class="tp-vc-access-note">حساب شما به تمام قسمت‌های این دوره دسترسی دارد.</p>
       {% elif course.price > 0 %}
-        <p class="mu sm">برای دسترسی به قسمت‌های قفل‌شده، دوره را تهیه کنید.</p>
+        <p class="tp-vc-access-note">برای دسترسی به قسمت‌های قفل‌شده، دوره را تهیه کنید.</p>
         <form method="post" action="{% url 'club:buy_course' course.slug %}">
           {% csrf_token %}
-          <button class="btn" type="submit">تهیه دوره — {{ course.price|price_fa }} تومان</button>
+          <button class="btn tp-vc-wide-button" type="submit">تهیهٔ دوره · {{ course.price|price_fa }} تومان</button>
         </form>
       {% else %}
-        <p class="mu sm">برای فعال‌سازی دسترسی رایگان، درخواست خود را ثبت کنید.</p>
+        <p class="tp-vc-access-note">برای فعال‌سازی دسترسی رایگان، درخواست خود را ثبت کنید.</p>
         <form method="post" action="{% url 'club:buy_course' course.slug %}">
           {% csrf_token %}
-          <button class="btn" type="submit">فعال‌سازی دسترسی رایگان</button>
+          <button class="btn tp-vc-wide-button" type="submit">فعال‌سازی دسترسی رایگان</button>
         </form>
       {% endif %}
-    </aside>
-  </div>
 
-  <section class="d-s" aria-labelledby="episodes-title">
-    <div class="dh">
-      <h2 id="episodes-title">فهرست قسمت‌ها</h2>
-      <span class="mu sm">{{ episodes|length|price_fa }} قسمت</span>
-    </div>
-    {% for episode in episodes %}
-      <div class="rec">
-        <b>قسمت {{ episode.order|price_fa }}: {{ episode.title }}</b>
-        <span class="mu sm">{{ episode.duration|duration_mmss|persian_digits }} دقیقه</span>
-        {% if episode.can_watch %}
-          <a class="btn s" href="{% url 'club:episode_play' episode.pk %}">تماشا</a>
-        {% else %}
-          <span class="tp-episode-locked" aria-label="قفل‌شده">قفل‌شده</span>
-        {% endif %}
-      </div>
-    {% empty %}
-      <div class="tp-state">
-        <b>هنوز قسمتی برای این دوره ثبت نشده است</b>
-        <p>محتوای دوره پس از بارگذاری توسط مربی نمایش داده می‌شود.</p>
-      </div>
-    {% endfor %}
+      {% if resume_episode %}
+        <a class="btn tp-vc-wide-button tp-vc-resume" href="{% url 'club:episode_play' resume_episode.pk %}">ادامهٔ یادگیری <span aria-hidden="true">←</span></a>
+      {% endif %}
+
+      {% if enrolled %}
+        <div class="tp-vc-progress-card">
+          <div class="tp-vc-progress-label"><span>پیشرفت شما</span><strong>{{ progress_percent|price_fa }}٪</strong></div>
+          <div class="tp-vc-progress-track" role="progressbar" aria-label="درصد پیشرفت دوره" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_percent|unlocalize }}"><span style="width:{{ progress_percent|unlocalize }}%"></span></div>
+          <small>{{ completed_count|price_fa }} قسمت از {{ total_episodes|price_fa }} قسمت تکمیل شده</small>
+        </div>
+      {% endif %}
+    </aside>
   </section>
 </main>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'js/virtual-club.js' %}?v=1.0.2" defer></script>
 {% endblock %}

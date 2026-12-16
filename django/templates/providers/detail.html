@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}{{ provider.name }} | خدمات تخصصی تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="page-main">
+  <p class="eyebrow"><a href="{% url 'providers:directory' %}">خدمات تخصصی</a><span aria-hidden="true"> / </span>معرفی ارائه‌دهنده</p>
+  <h1 class="page-title">{{ provider.name }}</h1>
+  <p class="page-copy">
+    {{ provider.specialty }}
+    {% if provider.category %}<span class="tp-service-category-label">{{ provider.category.name }}</span>{% endif %}
+  </p>
+
+  {% if provider.logo %}
+    <p class="tp-service-detail-image-wrap"><img class="join-avatar" src="{{ provider.logo.url }}" alt="{{ provider.name }}"></p>
+  {% else %}
+    <figure class="ph r43 tp-service-detail-media tp-service-media-empty" aria-label="تصویر یا لوگوی {{ provider.name }}">
+      <figcaption>تصویر یا لوگویی برای این ارائه‌دهنده ثبت نشده است</figcaption>
+    </figure>
+  {% endif %}
+
+  {% if provider.description %}
+    <section class="coach-bio" aria-label="توضیحات تکمیلی ارائه‌دهنده">
+      <h2>دربارهٔ {{ provider.name }}</h2>
+      <p>{{ provider.description|linebreaksbr }}</p>
+    </section>
+  {% endif %}
+
+  <section id="contact" aria-label="اطلاعات تماس">
+    <div class="tp-service-section-heading">
+      <div>
+        <p class="eyebrow">اطلاعات ارائه‌دهنده</p>
+        <h2>راه‌های ارتباطی</h2>
+      </div>
+      <p>برای آشنایی بیشتر یا هماهنگی، از اطلاعات ثبت‌شده استفاده کنید.</p>
+    </div>
+    <div class="account-grid">
+      <div class="account-card"><strong>تلفن تماس</strong><span dir="auto">{{ provider.phone|persian_digits }}</span></div>
+      {% if provider.address %}
+        <div class="account-card"><strong>نشانی</strong><span>{{ provider.address|linebreaksbr }}</span></div>
+      {% endif %}
+      {% if provider.website %}
+        <div class="account-card">
+          <strong>وب‌سایت</strong>
+          <span><a class="text-link" href="{{ provider.website }}" target="_blank" rel="noopener noreferrer">{{ provider.website }}</a></span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="request" aria-label="درخواست ارتباط">
+    <div class="tp-service-section-heading">
+      <div>
+        <p class="eyebrow">گام بعدی</p>
+        <h2>درخواست ارتباط / رزرو</h2>
+      </div>
+    </div>
+    {% if user.is_authenticated %}
+      <p class="field-help">
+        شمارهٔ تماس خود را وارد کنید تا درخواست در سامانه ثبت شود. در صورت فعال‌بودن سرویس پیامک،
+        اطلاعات درخواست برای ارائه‌دهنده فرستاده می‌شود. ثبت درخواست به‌معنای رزرو قطعی نیست.
+      </p>
+      <form class="auth-form" method="post" action="{% url 'providers:request_contact' provider.pk %}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        <p class="tp-service-form-footnote">شمارهٔ تماس برای پیگیری درخواست استفاده می‌شود. پیام اختیاری است.</p>
+        <button class="button button-dark" type="submit">ارسال درخواست ارتباط</button>
+      </form>
+    {% else %}
+      <p class="field-help">برای ثبت درخواست ارتباط ابتدا وارد حساب کاربری شوید. پس از ورود، می‌توانید به همین صفحه بازگردید.</p>
+      <p class="account-login">
+        <a href="{% url 'phone_auth:login' %}?next={% url 'providers:detail' provider.pk %}">ورود به حساب کاربری و ثبت درخواست</a>
+      </p>
+    {% endif %}
+  </section>
+
+  <p class="account-login"><a href="{% url 'providers:directory' %}">بازگشت به فهرست خدمات تخصصی</a></p>
+</main>
+{% endblock %}

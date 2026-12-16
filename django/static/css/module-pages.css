@@ -775,3 +775,915 @@
 @media (prefers-reduced-motion: reduce) {
   .tp-store-page .tp-variant-choice { transition: none; }
 }
+
+/* Keep the filter controls in the storefront grid while purchase forms are independent. */
+.tp-store-layout > .tp-store-filter { display: contents; }
+.tp-store-layout .sbar, .tp-store-layout .tp-store-categories { grid-column: 1 / -1; }
+
+/* Public coach profile, shared by native Django and Preview. */
+.tp-coach-profile-page { padding-block: var(--tp-space-lg) var(--tp-space-2xl); overflow-wrap: anywhere; }
+.tp-coach-portfolio-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3rem);
+  padding: clamp(1rem, 3vw, 2.5rem);
+  border: 1px solid var(--tp-color-border-strong);
+  border-block-start: 4px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-card);
+  background: linear-gradient(145deg, var(--tp-color-brand-tint), var(--tp-color-surface) 65%);
+  box-shadow: var(--tp-shadow-card);
+}
+.tp-coach-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  max-height: 29rem;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-bg);
+}
+.tp-coach-portrait-placeholder { display: grid; justify-items: center; gap: .5rem; padding: var(--tp-space-md); color: var(--tp-color-text-secondary); text-align: center; }
+.tp-coach-profile-page [hidden] { display: none; }
+.tp-coach-portrait-placeholder svg { width: clamp(3rem, 12vw, 8rem); opacity: .55; }
+.tp-coach-portrait-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+.tp-coach-portfolio-copy { min-width: 0; }
+.tp-coach-portfolio-copy h1 { margin-block: .4em .18em; font-size: clamp(1.85rem, 4.5vw, 3.4rem); line-height: 1.3; }
+.tp-coach-portfolio-copy > .tp-cluster { margin-block-start: var(--tp-space-lg); }
+.tp-coach-profile-headline { max-width: 55ch; margin-block: 0 var(--tp-space-sm); color: var(--tp-color-text-secondary); }
+.tp-coach-profile-tags, .tp-coach-profile-stars { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tp-space-xs); }
+.tp-coach-profile-stars { margin-block-start: var(--tp-space-sm); color: var(--tp-color-text-secondary); }
+.tp-coach-profile-stars span { color: var(--tp-color-brand-text); font-size: 1.25rem; }
+.tp-coach-belt:not([data-color]) { display: none; }
+.tp-coach-belt {
+  display: inline-block;
+  width: 1.65rem;
+  height: .6rem;
+  margin-inline-end: .35rem;
+  vertical-align: middle;
+  border: 1px solid #8d8d93;
+  border-radius: .2rem;
+  background: var(--belt-color);
+}
+.tp-coach-belt[data-color="black"] { --belt-color: #141416; }
+.tp-coach-belt[data-color="white"] { --belt-color: #f4f4f5; }
+.tp-coach-belt[data-color="yellow"] { --belt-color: #f3cb39; }
+.tp-coach-belt[data-color="orange"] { --belt-color: #ef8429; }
+.tp-coach-belt[data-color="green"] { --belt-color: #349854; }
+.tp-coach-belt[data-color="blue"] { --belt-color: #285fca; }
+.tp-coach-belt[data-color="purple"] { --belt-color: #8245a7; }
+.tp-coach-belt[data-color="brown"] { --belt-color: #795039; }
+.tp-coach-belt[data-color="red"] { --belt-color: #cc313c; }
+.tp-coach-belt[data-color="red-white"] { --belt-color: repeating-linear-gradient(90deg, #cc313c 0 .35rem, #fff .35rem .7rem); }
+.tp-coach-profile-stats, .tp-coach-profile-sections { display: grid; gap: var(--tp-space-sm); margin-block: var(--tp-space-md); }
+.tp-coach-profile-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.tp-coach-profile-stat { min-width: 0; padding: var(--tp-space-sm); border: 1px solid var(--tp-color-border); border-radius: var(--tp-radius-control); background: var(--tp-color-bg); }
+.tp-coach-profile-stat dt { color: var(--tp-color-text-secondary); font-size: var(--tp-font-size-sm); }
+.tp-coach-profile-stat dd { margin: 0; font-weight: var(--tp-font-weight-bold); }
+.tp-coach-profile-sections { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.tp-coach-profile-sections > section {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-inline-start: 3px solid var(--tp-color-brand);
+  line-height: 1.9;
+}
+.tp-coach-profile-sections > section:only-child { grid-column: 1 / -1; }
+.tp-coach-profile-sections > section > h2 { margin-block: 0 var(--tp-space-sm); }
+.tp-coach-profile-sections > section > .mu { max-width: 72ch; }
+.tp-coach-profile-sections > section > .mu > :last-child { margin-block-end: 0; }
+@media (max-width: 700px) {
+  .tp-coach-portfolio-hero, .tp-coach-profile-sections { grid-template-columns: minmax(0, 1fr); }
+  .tp-coach-portrait { aspect-ratio: 4 / 3; max-height: 22rem; }
+}
+
+@media (max-width: 520px) {
+  .tp-coach-profile-stat:last-child { grid-column: 1 / -1; }
+  .tp-coach-portfolio-copy .tp-cluster > .btn { width: 100%; }
+}
+
+/* Match the published auth forms to the Django login card and controls. */
+.page-main.auth-main {
+  width: min(calc(100% - 2rem), 31rem);
+  min-height: 0;
+  margin: clamp(1.5rem, 6vw, 4rem) auto;
+  padding: clamp(1rem, 4vw, 2.25rem);
+  border: 1px solid var(--tp-color-border);
+  border-block-start: 3px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+  box-shadow: var(--tp-shadow-card);
+}
+.auth-main .page-title { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.5; }
+.auth-main .page-copy { margin-block: var(--tp-space-xs) var(--tp-space-md); color: var(--tp-color-text-secondary); }
+.tp-auth-card:has(.auth-tabs) { border-block-start: 3px solid var(--tp-color-brand); }
+:is(.auth-main, .tp-auth-card) .auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-2xs);
+  margin-block: var(--tp-space-md);
+  padding: var(--tp-space-2xs);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+}
+.auth-tabs .auth-tab {
+  display: grid;
+  place-items: center;
+  min-height: var(--tp-control-touch);
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--tp-radius-xs);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  text-align: center;
+  text-decoration: none;
+}
+.auth-tabs .auth-tab:hover { color: var(--tp-color-text-primary); }
+.auth-tabs .auth-tab:is(.is-active, [aria-current="page"]) {
+  border-color: var(--tp-color-brand);
+  background: var(--tp-color-brand-tint);
+  color: var(--tp-color-brand-text);
+  font-weight: var(--tp-font-weight-bold);
+}
+.auth-main .auth-form { display: grid; gap: var(--tp-space-md); margin: 0; }
+.auth-main .form-field { display: grid; gap: var(--tp-space-2xs); min-width: 0; }
+.auth-main .form-field label { color: var(--tp-color-text-primary); font-weight: var(--tp-font-weight-medium); }
+.auth-main .form-field :is(input, select) {
+  width: 100%;
+  min-height: var(--tp-control-touch);
+  padding: var(--tp-space-xs) var(--tp-space-sm);
+  border: 1px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+  color: var(--tp-color-text-primary);
+  font: inherit;
+}
+.auth-main .form-field :is([name="phone"], [type="password"]) { direction: ltr; }
+.auth-main .auth-form button[type="submit"] {
+  min-height: var(--tp-control-touch);
+  border: 1px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-brand);
+  color: var(--tp-color-text-on-brand);
+  font: inherit;
+  font-weight: var(--tp-font-weight-bold);
+  cursor: pointer;
+}
+.auth-main .auth-form button[disabled] { opacity: 0.65; cursor: wait; }
+.auth-main .account-login { margin: var(--tp-space-md) 0 0; text-align: center; }
+.auth-main .account-login a { color: var(--tp-color-brand-text); text-decoration: underline; text-underline-offset: 0.25em; }
+
+:is(.tp-gyms-page.tp-gym-directory .tp-gym-grid, .page-main .coach-list:has(> a.coach-row[href^="/gyms/"])) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--tp-space-md);
+  align-items: stretch;
+}
+.tp-gyms-page.tp-gym-directory .tp-gym-card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.tp-gyms-page.tp-gym-directory .tp-gym-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--tp-space-xs); }
+.tp-gyms-page.tp-gym-directory .tp-gym-card-body :is(h3, p) { margin: 0; }
+.tp-gyms-page.tp-gym-directory .tp-gym-card-action { margin-block-start: auto; text-align: center; }
+.tp-gyms-page.tp-gym-directory .tp-gym-card-image:has(.tp-gym-image-placeholder) { aspect-ratio: auto; height: 6.5rem; }
+.tp-gyms-page.tp-gym-directory .tp-gym-image-placeholder svg { width: 2.5rem; height: 2.5rem; }
+.tp-gyms-page.tp-gym-directory .tp-gyms-heading > * { min-width: 0; }
+.tp-gyms-page.tp-gym-directory .tp-gyms-heading-actions .btn { white-space: normal; }
+.page-main:has(.coach-list > a.coach-row[href^="/gyms/"]) {
+  width: min(calc(100% - 2rem), var(--tp-container-page));
+  margin-inline: auto;
+  padding-block: var(--tp-space-lg);
+}
+.page-main .coach-row[href^="/gyms/"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-sm);
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.page-main .coach-row[href^="/gyms/"]:hover { border-color: var(--tp-color-brand); }
+.page-main .coach-row[href^="/gyms/"] :is(strong, small) { display: block; }
+.page-main .coach-row[href^="/gyms/"] small { margin-block-start: var(--tp-space-2xs); color: var(--tp-color-text-secondary); }
+.page-main .coach-row[href^="/gyms/"] .coach-index { display: none; }
+
+/* Keep the article anchors used by home feeds and deep links, with a responsive card layout. */
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tp-space-md);
+  align-items: stretch;
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > :not(a.rec) {
+  grid-column: 1 / -1;
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--tp-space-xs);
+  min-width: 0;
+  min-height: 12rem;
+  margin: 0;
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-block-start: 2px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-card);
+  background: linear-gradient(145deg, var(--tp-color-brand-tint), var(--tp-color-surface) 72%);
+  color: var(--tp-color-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec:hover {
+  border-color: var(--tp-color-brand);
+  background: var(--tp-color-surface-hover);
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec > b {
+  flex: none;
+  font-size: var(--tp-font-size-lg);
+  line-height: 1.6;
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--tp-color-text-secondary);
+  line-height: 1.8;
+}
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec > :is(time, span + span) {
+  order: 1;
+  margin-block-start: auto;
+  padding-block-start: var(--tp-space-xs);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+}
+@media (max-width: 900px) {
+  section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) { grid-template-columns: minmax(0, 1fr); }
+  section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec { min-height: 0; }
+}
+
+
+/* ---------------- Employer-requested, scoped page refinements ---------------- */
+
+/* Store priority: preserve the server's order within each category group. Django
+   paginates before rendering, so this only orders cards/categories on the current page. */
+.tp-store-page .tp-store-categories > .tp-store-priority-category[data-product-priority="judogi"],
+.tp-store-page .tp-product-grid > .tp-product-card[data-product-priority="judogi"] { order: 0; }
+.tp-store-page .tp-store-categories > .tp-store-priority-category[data-product-priority="belt"],
+.tp-store-page .tp-product-grid > .tp-product-card[data-product-priority="belt"] { order: 1; }
+.tp-store-page .tp-store-categories > .tp-store-priority-category[data-product-priority="other"],
+.tp-store-page .tp-product-grid > .tp-product-card[data-product-priority="other"] { order: 2; }
+
+/* Checkout address: keep Django's native field names/widgets and improve only layout. */
+.tp-checkout-address-page .tp-checkout-section { margin-block: var(--tp-space-lg); }
+.tp-checkout-address-page .tp-checkout-section > h2 { margin-block: 0 var(--tp-space-sm); }
+.tp-checkout-address-page .tp-checkout-address-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--tp-space-md); }
+.tp-checkout-address-page .tp-saved-address-card { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: var(--tp-space-md); padding: var(--tp-space-md); border: 1px solid var(--tp-color-border); border-radius: var(--tp-radius-card); background: var(--tp-color-surface); }
+.tp-checkout-address-page .tp-saved-address-card p { line-height: 1.9; overflow-wrap: anywhere; }
+.tp-checkout-address-page .tp-saved-address-card .btn { align-self: flex-start; }
+.tp-checkout-address-page .tp-checkout-address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tp-space-md); padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--tp-color-border-strong); border-radius: var(--tp-radius-card); background: var(--tp-color-surface); }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field { min-width: 0; margin: 0; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field:has([name="full_address"], textarea) { grid-column: 1 / -1; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { width: 100%; min-width: 0; min-height: var(--tp-control-touch); box-sizing: border-box; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field:has(input[type="checkbox"]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tp-space-xs); }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field:has(input[type="checkbox"]) > label { margin: 0; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field:has(input[type="checkbox"]) > :is(.tp-hint, .tp-error-text) { flex: 1 1 100%; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-field :is([name="receiver_phone"], [name="postal_code"]) { direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+.tp-checkout-address-page .tp-checkout-address-form .tp-form-sum,
+.tp-checkout-address-page .tp-checkout-address-form > .btn { grid-column: 1 / -1; }
+.tp-checkout-address-page .tp-checkout-address-form > .btn { justify-self: start; min-width: min(100%, 15rem); min-height: var(--tp-control-touch); }
+
+/* Gateway-disabled state follows address capture and review; it never submits a fake payment. */
+.tp-checkout-review-page .tp-checkout-blocked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--tp-space-lg); margin-block: var(--tp-space-lg); padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--tp-color-border-strong); border-inline-start: 4px solid var(--tp-color-shido, var(--tp-color-brand)); border-radius: var(--tp-radius-card); background: var(--tp-color-surface); }
+.tp-checkout-review-page .tp-checkout-blocked-copy { min-width: 0; }
+.tp-checkout-review-page .tp-checkout-blocked-copy h2 { margin: var(--tp-space-2xs) 0; font-size: var(--tp-font-size-lg); }
+.tp-checkout-review-page .tp-checkout-blocked-copy p { margin-block: var(--tp-space-xs); line-height: 1.9; }
+.tp-checkout-review-page .tp-checkout-blocked-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tp-space-xs); }
+.tp-checkout-review-page .tp-checkout-blocked-actions .btn { min-height: var(--tp-control-touch); }
+.tp-checkout-review-page .tp-checkout-blocked-actions .btn[disabled] { cursor: not-allowed; opacity: .62; }
+
+/* Public coach profile: present only saved profile fields; no invented ratings or credentials. */
+.tp-coach-profile-page .tp-coach-profile-rating { display: inline-flex; margin: var(--tp-space-sm) 0 0; padding: var(--tp-space-xs) var(--tp-space-sm); border: 1px solid var(--tp-color-border); border-radius: var(--tp-radius-pill, 999px); background: var(--tp-color-bg); }
+.tp-coach-profile-page .tp-coach-profile-sections { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: stretch; }
+.tp-coach-profile-page .tp-coach-profile-panel { display: flex; min-width: 0; flex-direction: column; gap: var(--tp-space-xs); padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--tp-color-border); border-block-start: 3px solid var(--tp-color-brand); border-radius: var(--tp-radius-card); background: var(--tp-color-surface); }
+.tp-coach-profile-page .tp-coach-profile-panel > .eyebrow { margin: 0; }
+.tp-coach-profile-page .tp-coach-profile-panel > h2 { margin: 0; font-size: var(--tp-font-size-lg); }
+.tp-coach-profile-page .tp-coach-profile-prose { min-width: 0; line-height: 2; overflow-wrap: anywhere; }
+.tp-coach-profile-page .tp-coach-profile-prose > :last-child { margin-block-end: 0; }
+.tp-coach-profile-page .tp-coach-profile-empty { margin: 0; padding: var(--tp-space-sm); border: 1px dashed var(--tp-color-border-strong); border-radius: var(--tp-radius-control); color: var(--tp-color-text-secondary); background: var(--tp-color-bg); line-height: 1.9; }
+
+/* Blog cards: use an existing cover when present; otherwise show an explicit no-image state. */
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card { min-height: 0; padding: 0; overflow: hidden; }
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > .tp-blog-card-media { display: grid; place-items: center; order: 0; min-height: 9rem; aspect-ratio: 16 / 9; margin: 0; padding: 0; overflow: hidden; border-radius: 0; background: var(--tp-color-neutral-tint); color: var(--tp-color-text-secondary); font-size: var(--tp-font-size-xs); }
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > .tp-blog-card-media img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > b { order: 1; margin-inline: var(--tp-space-md); }
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > .tp-blog-card-excerpt { display: -webkit-box; order: 2; margin-inline: var(--tp-space-md); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--tp-color-text-secondary); line-height: 1.9; }
+section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > .tp-blog-card-date { order: 3; margin: auto var(--tp-space-md) var(--tp-space-md); padding-block-start: var(--tp-space-xs); color: var(--tp-color-text-secondary); font-size: var(--tp-font-size-caption); }
+@media (max-width: 760px) {
+  .tp-checkout-review-page .tp-checkout-blocked { grid-template-columns: minmax(0, 1fr); }
+  .tp-checkout-review-page .tp-checkout-blocked-actions { justify-content: stretch; }
+  .tp-checkout-review-page .tp-checkout-blocked-actions > * { flex: 1 1 100%; }
+}
+@media (max-width: 560px) {
+  .tp-checkout-address-page .tp-checkout-address-form { grid-template-columns: minmax(0, 1fr); }
+  .tp-checkout-address-page .tp-checkout-address-form .tp-field:has([name="full_address"], textarea),
+  .tp-checkout-address-page .tp-checkout-address-form .tp-form-sum,
+  .tp-checkout-address-page .tp-checkout-address-form > .btn { grid-column: 1; }
+  .tp-checkout-address-page .tp-checkout-address-form > .btn { width: 100%; }
+  section:is([aria-labelledby="tp-blog-list-title"], [aria-labelledby="related-posts-title"]) > a.rec.tp-blog-card > .tp-blog-card-media { min-height: 10rem; }
+}
+
+/* Preserve the established single-column coach profile layout at tablet/mobile widths. */
+@media (max-width: 700px) {
+  .tp-coach-profile-page .tp-coach-profile-sections { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------- Specialist services: directory and provider profile ---------------- */
+#app[data-django-view^="/services/"] .tp-services-page {
+  display: block;
+  min-width: 0;
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(2.5rem, 5vw, 4rem);
+  color-scheme: dark;
+}
+#app[data-django-view^="/services/"] .tp-services-page > .eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tp-space-xs);
+  margin-block: 0 var(--tp-space-xs);
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-caption);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-services-page > .eyebrow a {
+  color: inherit;
+  text-decoration-color: transparent;
+  text-underline-offset: .25em;
+}
+#app[data-django-view^="/services/"] .tp-services-page > .eyebrow a:hover { text-decoration: underline; }
+#app[data-django-view^="/services/"] .tp-services-page > .page-title {
+  margin: 0;
+  color: var(--tp-color-text-primary);
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  line-height: 1.45;
+  letter-spacing: -.025em;
+}
+#app[data-django-view^="/services/"] .tp-services-page > .page-copy {
+  max-width: 54rem;
+  margin-block: var(--tp-space-sm) var(--tp-space-lg);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-base);
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tp-space-md);
+  margin-block: var(--tp-space-lg) var(--tp-space-xl);
+  padding: clamp(1rem, 2.6vw, 1.5rem);
+  border: 1px solid var(--tp-color-border-strong);
+  border-inline-start: 3px solid var(--tp-color-brand);
+  border-radius: var(--tp-radius-card);
+  background: radial-gradient(ellipse at 92% 0%, var(--tp-color-brand-tint), transparent 58%), var(--tp-color-surface);
+}
+#app[data-django-view^="/services/"] .tp-service-overview-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+  color: var(--tp-color-brand-text);
+  font-size: 1.45rem;
+}
+#app[data-django-view^="/services/"] .tp-service-overview-copy { min-width: 0; }
+#app[data-django-view^="/services/"] .tp-service-overview-copy > strong {
+  display: block;
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-base);
+  line-height: 1.7;
+}
+#app[data-django-view^="/services/"] .tp-service-overview-copy > p {
+  margin: var(--tp-space-2xs) 0 0;
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.85;
+}
+#app[data-django-view^="/services/"] .tp-service-overview-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: var(--tp-space-2xs) var(--tp-space-sm);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-pill);
+  background: var(--tp-color-bg);
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-caption);
+  font-weight: var(--tp-font-weight-bold);
+  white-space: nowrap;
+}
+#app[data-django-view^="/services/"] .tp-service-filter-heading,
+#app[data-django-view^="/services/"] .tp-service-results-heading,
+#app[data-django-view^="/services/"] .tp-service-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tp-space-sm) var(--tp-space-lg);
+  margin-block: var(--tp-space-xl) var(--tp-space-sm);
+}
+#app[data-django-view^="/services/"] .tp-service-filter-heading .eyebrow,
+#app[data-django-view^="/services/"] .tp-service-results-heading .eyebrow,
+#app[data-django-view^="/services/"] .tp-service-section-heading .eyebrow {
+  margin: 0 0 var(--tp-space-2xs);
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-caption);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-service-filter-heading h2,
+#app[data-django-view^="/services/"] .tp-service-results-heading h2,
+#app[data-django-view^="/services/"] .tp-service-section-heading h2 {
+  margin: 0;
+  color: var(--tp-color-text-primary);
+  font-size: clamp(1.15rem, 2.3vw, 1.45rem);
+  line-height: 1.6;
+}
+#app[data-django-view^="/services/"] .tp-service-filter-heading > p,
+#app[data-django-view^="/services/"] .tp-service-results-heading > p,
+#app[data-django-view^="/services/"] .tp-service-section-heading > p {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.85;
+}
+#app[data-django-view^="/services/"] .tp-service-categories {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tp-space-xs);
+  overflow: visible;
+  margin-block: var(--tp-space-sm) var(--tp-space-xl);
+  padding: 0;
+}
+#app[data-django-view^="/services/"] .tp-service-categories .chip {
+  display: inline-flex;
+  min-height: var(--tp-control-touch);
+  align-items: center;
+  justify-content: center;
+  padding: var(--tp-space-xs) var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-pill);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.5;
+  text-decoration: none;
+  transition: border-color .18s ease, background-color .18s ease, color .18s ease;
+}
+#app[data-django-view^="/services/"] .tp-service-categories .chip:hover {
+  border-color: var(--tp-color-border-strong);
+  color: var(--tp-color-text-primary);
+}
+#app[data-django-view^="/services/"] .tp-service-categories .chip.on,
+#app[data-django-view^="/services/"] .tp-service-categories .chip[aria-current="page"] {
+  border-color: var(--tp-color-brand);
+  background: var(--tp-color-brand-tint);
+  color: var(--tp-color-brand-text);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-service-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--tp-space-md);
+  margin-block-start: var(--tp-space-md);
+}
+#app[data-django-view^="/services/"] .tp-service-card {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-text-primary);
+  text-decoration: none;
+  box-shadow: var(--tp-shadow-card);
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+#app[data-django-view^="/services/"] .tp-service-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--tp-color-brand);
+  box-shadow: var(--tp-shadow-card-hover);
+}
+#app[data-django-view^="/services/"] .tp-service-card:focus-visible {
+  outline: 2px solid var(--tp-color-brand-light);
+  outline-offset: 3px;
+}
+#app[data-django-view^="/services/"] .tp-service-media,
+#app[data-django-view^="/services/"] .tp-service-detail-media {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 10rem;
+  aspect-ratio: 16 / 10;
+  place-items: center;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 35%, var(--tp-color-brand-tint), transparent 70%), var(--tp-color-bg);
+  color: var(--tp-color-brand-text);
+}
+#app[data-django-view^="/services/"] .tp-service-media::after,
+#app[data-django-view^="/services/"] .tp-service-detail-media::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--tp-color-border-strong), transparent);
+  content: "";
+}
+#app[data-django-view^="/services/"] .tp-service-media > svg {
+  width: 3.25rem;
+  height: 3.25rem;
+  opacity: .7;
+}
+#app[data-django-view^="/services/"] .tp-service-media-empty figcaption {
+  position: absolute;
+  inset: auto 0 var(--tp-space-sm);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+  text-align: center;
+}
+#app[data-django-view^="/services/"] .tp-service-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  object-fit: contain;
+}
+#app[data-django-view^="/services/"] .tp-service-card-body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--tp-space-xs);
+  padding: var(--tp-space-md);
+}
+#app[data-django-view^="/services/"] .tp-service-name {
+  display: block;
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-lg);
+  font-weight: var(--tp-font-weight-bold);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-specialty {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  padding: var(--tp-space-2xs) var(--tp-space-sm);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-pill);
+  background: var(--tp-color-bg);
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-caption);
+  line-height: 1.7;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.9;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+#app[data-django-view^="/services/"] .tp-service-phone {
+  display: block;
+  margin-block-start: auto;
+  padding-block-start: var(--tp-space-sm);
+  border-block-start: 1px solid var(--tp-color-border);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-card::after {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-xs);
+  margin-inline: var(--tp-space-md);
+  padding-block: var(--tp-space-sm);
+  border-block-start: 1px solid var(--tp-color-border);
+  color: var(--tp-color-brand-text);
+  content: "مشاهدهٔ جزئیات ←";
+  font-size: var(--tp-font-size-sm);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-service-empty {
+  margin-block-start: var(--tp-space-lg);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px dashed var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+  text-align: center;
+}
+#app[data-django-view^="/services/"] .tp-service-empty h2 {
+  margin: var(--tp-space-xs) 0;
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-lg);
+}
+#app[data-django-view^="/services/"] .tp-service-empty p {
+  margin: 0 auto var(--tp-space-md);
+  color: var(--tp-color-text-secondary);
+  line-height: 1.9;
+}
+#app[data-django-view^="/services/"] .tp-service-empty .btn { margin-block-start: var(--tp-space-sm); }
+#app[data-django-view^="/services/"] .tp-service-detail-media {
+  width: min(100%, 22rem);
+  min-height: 13rem;
+  margin-block: var(--tp-space-lg);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+}
+#app[data-django-view^="/services/"] .tp-service-detail-media:not(.ok)::before {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-brand-text);
+  content: "✦";
+  font-size: 1.75rem;
+}
+#app[data-django-view^="/services/"] .tp-service-category-label {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--tp-space-xs);
+  padding: var(--tp-space-2xs) var(--tp-space-sm);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-pill);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-brand-text);
+  font-size: var(--tp-font-size-caption);
+  vertical-align: middle;
+}
+#app[data-django-view^="/services/"] .tp-service-biography,
+#app[data-django-view^="/services/"] .tp-service-contact,
+#app[data-django-view^="/services/"] .tp-service-request {
+  margin-block: var(--tp-space-xl);
+}
+#app[data-django-view^="/services/"] .tp-service-biography {
+  max-width: var(--tp-container-article, 860px);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+  line-height: 2;
+}
+#app[data-django-view^="/services/"] .tp-service-biography h2,
+#app[data-django-view^="/services/"] .tp-service-contact > h2,
+#app[data-django-view^="/services/"] .tp-service-request > h2 {
+  margin: 0 0 var(--tp-space-sm);
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-lg);
+}
+#app[data-django-view^="/services/"] .tp-service-biography p {
+  margin: 0;
+  color: var(--tp-color-text-secondary);
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
+  gap: var(--tp-space-sm);
+  margin-block-start: var(--tp-space-md);
+}
+#app[data-django-view^="/services/"] .tp-service-contact-item {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--tp-space-xs);
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface);
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-contact-item > strong {
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+}
+#app[data-django-view^="/services/"] .tp-service-contact-item > span {
+  color: var(--tp-color-text-primary);
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+#app[data-django-view^="/services/"] .tp-service-contact-item a { overflow-wrap: anywhere; }
+#app[data-django-view^="/services/"] .tp-service-request {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-card);
+  background: radial-gradient(ellipse at 100% 0%, var(--tp-color-brand-tint), transparent 48%), var(--tp-color-surface);
+}
+#app[data-django-view^="/services/"] .tp-service-request > .field-help {
+  max-width: 55rem;
+  margin-block: var(--tp-space-sm);
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-sm);
+  line-height: 1.95;
+}
+#app[data-django-view^="/services/"] .tp-service-request-note { max-width: 55rem; }
+#app[data-django-view^="/services/"] .tp-service-request-form {
+  display: grid;
+  width: min(100%, 44rem);
+  gap: var(--tp-space-md);
+  margin-block-start: var(--tp-space-md);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-bg);
+}
+#app[data-django-view^="/services/"] .tp-service-request-form .tp-field {
+  display: grid;
+  min-width: 0;
+  gap: var(--tp-space-2xs);
+  margin: 0;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form .tp-field > label {
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-sm);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-service-request-form :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tp-control-touch);
+  padding: var(--tp-space-sm) var(--tp-space-md);
+  border: 1px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface);
+  color: var(--tp-color-text-primary);
+  font: inherit;
+  line-height: 1.8;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form :is(input, textarea):focus-visible {
+  outline: 2px solid var(--tp-color-brand-light);
+  outline-offset: 2px;
+  border-color: var(--tp-color-brand);
+}
+#app[data-django-view^="/services/"] .tp-service-request-form input[name="phone"] {
+  direction: ltr;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form .field-help {
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+  line-height: 1.8;
+}
+#app[data-django-view^="/services/"] .tp-service-form-footnote {
+  margin: 0;
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+  line-height: 1.8;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form > .btn,
+#app[data-django-view^="/services/"] .tp-service-request-form > button[type="submit"] {
+  justify-self: start;
+  min-width: min(100%, 15rem);
+  min-height: var(--tp-control-touch);
+}
+#app[data-django-view^="/services/"] .tp-services-page :is(.field-error, .form-errors, .errorlist) {
+  color: var(--tp-color-danger);
+  font-size: var(--tp-font-size-caption);
+  line-height: 1.8;
+}
+#app[data-django-view^="/services/"] .tp-service-request .account-login { margin-block: var(--tp-space-md) 0; }
+#app[data-django-view^="/services/"] .tp-service-request .account-login .btn { min-height: var(--tp-control-touch); }
+#app[data-django-view^="/services/"] .tp-service-back-link {
+  display: inline-flex;
+  margin-block-start: var(--tp-space-sm);
+}
+@media (max-width: 760px) {
+  #app[data-django-view^="/services/"] .tp-service-overview { grid-template-columns: auto minmax(0, 1fr); }
+  #app[data-django-view^="/services/"] .tp-service-overview-label { grid-column: 2; justify-self: start; }
+  #app[data-django-view^="/services/"] .tp-service-filter-heading,
+  #app[data-django-view^="/services/"] .tp-service-results-heading,
+  #app[data-django-view^="/services/"] .tp-service-section-heading { align-items: start; }
+}
+@media (max-width: 560px) {
+  #app[data-django-view^="/services/"] .tp-service-media { min-height: 11rem; }
+  #app[data-django-view^="/services/"] .tp-service-request-form > .btn,
+  #app[data-django-view^="/services/"] .tp-service-request-form > button[type="submit"] { width: 100%; }
+  #app[data-django-view^="/services/"] .tp-service-detail-media { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app[data-django-view^="/services/"] .tp-service-card,
+  #app[data-django-view^="/services/"] .tp-service-categories .chip { transition: none; }
+  #app[data-django-view^="/services/"] .tp-service-card:hover { transform: none; }
+}
+
+
+/* Critical-review refinements: center incomplete rows and detail actions. */
+#app[data-django-view^="/services/"] .tp-service-card {
+  flex: 0 1 min(100%, 22rem);
+  min-width: min(100%, 18rem);
+  min-height: 0;
+  height: auto;
+  max-width: 22rem;
+  align-self: stretch;
+}
+#app[data-django-view^="/services/"] .tp-service-detail-media {
+  margin-inline: auto;
+}
+#app[data-django-view^="/services/"] .tp-service-request-form {
+  margin-inline: auto;
+}
+@media (max-width: 560px) {
+  #app[data-django-view^="/services/"] .tp-service-grid {
+    grid-template-columns: minmax(0, min(100%, 22rem));
+    justify-content: center;
+  }
+}
+
+/* Specialist-services directory search and submit feedback. */
+#app[data-django-view^="/services/"] .tp-service-search {
+  display: grid;
+  width: min(100%, 44rem);
+  gap: var(--tp-space-2xs);
+  margin-block: var(--tp-space-md) var(--tp-space-sm);
+  padding: var(--tp-space-md);
+  border: 1px solid var(--tp-color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface);
+}
+#app[data-django-view^="/services/"] .tp-service-search > label {
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-sm);
+  font-weight: var(--tp-font-weight-bold);
+}
+#app[data-django-view^="/services/"] .tp-service-search > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tp-control-touch);
+  padding: var(--tp-space-xs) var(--tp-space-md);
+  border: 2px solid var(--tp-color-border-strong);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-bg);
+  color: var(--tp-color-text-primary);
+}
+#app[data-django-view^="/services/"] .tp-service-search > input:focus-visible {
+  outline: 2px solid var(--tp-color-ring);
+  outline-offset: 2px;
+  border-color: var(--tp-color-brand);
+}
+#app[data-django-view^="/services/"] .tp-service-search-status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--tp-color-text-secondary);
+  font-size: var(--tp-font-size-caption);
+  line-height: 1.8;
+}
+#app[data-django-view^="/services/"] .tp-service-card[hidden] {
+  display: none !important;
+}
+@media (max-width: 560px) {
+  #app[data-django-view^="/services/"] .tp-service-search {
+    padding: var(--tp-space-sm);
+  }
+}

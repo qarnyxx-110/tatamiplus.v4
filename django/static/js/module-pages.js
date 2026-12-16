@@ -365,6 +365,10 @@
     });
   });
 
+  const toAsciiDigits = (value) => String(value || '')
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+
   // Storefront progressive enhancement: do not let shoppers select variants
   // that the server-rendered option label identifies as having zero stock.
   // Server-side form validation remains authoritative.
@@ -375,9 +379,6 @@
       const select = form.querySelector('select[name="variant"]');
       if (!select) return;
 
-      const toAsciiDigits = (value) => String(value || '')
-        .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-        .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
       const options = Array.from(select.options).filter((option) => option.value);
       const available = [];
       const unknown = [];
@@ -432,6 +433,332 @@
         if (submit) submit.disabled = true;
       }
     });
+  }
+
+  document.querySelectorAll('[data-coach-portrait]').forEach((image) => {
+    const showFallback = () => {
+      image.hidden = true;
+      image.previousElementSibling?.removeAttribute('aria-hidden');
+    };
+    if (image.complete && !image.naturalWidth) showFallback();
+    else image.addEventListener('error', showFallback, { once: true });
+  });
+
+  document.querySelectorAll('[data-coach-belt]').forEach((belt) => {
+    const rank = Number(toAsciiDigits(belt.dataset.coachBelt).match(/(?:دان|dan)\s*([0-9]+)/i)?.[1]);
+    const colors = [
+      ['مشکی|سیاه|black', 'black'], ['سفید|white', 'white'],
+      ['زرد|yellow', 'yellow'], ['نارنجی|orange', 'orange'],
+      ['سبز|green', 'green'], ['آبی|ابي|blue', 'blue'],
+      ['بنفش|purple', 'purple'], ['قهوه|brown', 'brown'], ['قرمز|سرخ|red', 'red']
+    ];
+    const names = colors.filter(([name]) => new RegExp(name, 'i').test(belt.dataset.coachBelt)).map(([, color]) => color);
+    if (names.includes('red') && names.includes('white')) belt.dataset.color = 'red-white';
+    else if (names.length === 1) belt.dataset.color = names[0];
+    else if (rank >= 1 && rank <= 10) belt.dataset.color = rank >= 9 ? 'red' : rank >= 6 ? 'red-white' : 'black';
+  });
+
+
+  // Use the same shared Tatami UI components for the actual Django route and
+  // for the HTML fragment mounted inside Preview.
+  function addTatamiMediaPlaceholder(media) {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 40 40');
+    icon.setAttribute('fill', 'currentColor');
+    icon.setAttribute('aria-hidden', 'true');
+    const firstHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    firstHead.setAttribute('cx', '14');
+    firstHead.setAttribute('cy', '8');
+    firstHead.setAttribute('r', '4');
+    const secondHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    secondHead.setAttribute('cx', '27');
+    secondHead.setAttribute('cy', '10');
+    secondHead.setAttribute('r', '4');
+    const firstBody = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    firstBody.setAttribute('d', 'M8 34l3-18 8 3 3 15z');
+    const secondBody = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    secondBody.setAttribute('d', 'M22 30l4-15 8 4-3 14z');
+    icon.append(firstHead, secondHead, firstBody, secondBody);
+    media.append(icon);
+  }
+
+  function normalizeServiceMediaUrl(image, siteOrigin) {
+    const source = image?.getAttribute('src');
+    if (!source) return;
+    try {
+      // Django currently emits MEDIA_URL as the relative "media/". Resolve it
+      // against the origin of the real Django page URL (not Preview's /preview/
+      // path) so direct and bridged pages both request /media/....
+      const origin = siteOrigin || location.origin;
+      image.src = new URL(source, new URL('/', origin)).href;
+    } catch {
+      // Leave the original source in place; the browser will surface its error.
+    }
+  }
+
+  function enhanceSpecialistServices(root, pageUrl) {
+    const url = pageUrl instanceof URL ? pageUrl : new URL(pageUrl, location.origin);
+    if (!/^\/services(?:\/|$)/.test(url.pathname)) return;
+
+    // Preview injects a cloned Django app after the global tatami.js form scan.
+    // A delegated capture listener covers both the direct page and injected forms.
+    if (document.documentElement.dataset.tpServiceSubmitGuard !== 'true') {
+      document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!form || form.tagName !== 'FORM' || !form.hasAttribute('data-tp-service-request-form')) return;
+        if (event.defaultPrevented) return;
+        if (form.dataset.tpServiceSubmitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+        form.dataset.tpServiceSubmitting = 'true';
+        form.setAttribute('aria-busy', 'true');
+        const submitControl = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitControl) submitControl.classList.add('is-loading');
+      }, true);
+
+      window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-tp-service-request-form]').forEach((form) => {
+          delete form.dataset.tpServiceSubmitting;
+          form.removeAttribute('aria-busy');
+          form.querySelectorAll('.is-loading').forEach((control) => control.classList.remove('is-loading'));
+        });
+      });
+      document.documentElement.dataset.tpServiceSubmitGuard = 'true';
+    }
+
+    const page = root.querySelector('main.page-main');
+    if (!page || page.dataset.tpServicesEnhanced === 'true') return;
+    page.dataset.tpServicesEnhanced = 'true';
+    const isDirectory = url.pathname.replace(/\/+$/, '') === '/services';
+    page.classList.add('w', 'tp-services-page', isDirectory ? 'tp-services-directory' : 'tp-services-detail');
+    page.querySelector(':scope > .eyebrow')?.classList.add('tp-eyebrow');
+
+    if (isDirectory) {
+      const introduction = page.querySelector(':scope > .page-copy');
+      if (introduction) {
+        introduction.textContent = 'فهرست پزشکان، متخصصان و مراکز تخصصی مرتبط با ورزش. برای هماهنگی، از صفحه هر ارائه‌دهنده درخواست ارتباط ثبت کنید. درخواست در سامانه ذخیره می‌شود و ارسال پیامک به فعال بودن سرویس پیامک وابسته است.';
+      }
+      const categoryNav = page.querySelector(':scope > .panel-links');
+      if (categoryNav) {
+        categoryNav.classList.add('chips', 'tp-service-categories');
+        const activeCategory = url.searchParams.get('category') || '';
+        categoryNav.querySelectorAll('a[href]').forEach((link) => {
+          link.classList.add('chip');
+          let linkUrl;
+          try { linkUrl = new URL(link.getAttribute('href'), url); } catch { return; }
+          const value = linkUrl.searchParams.get('category') || '';
+          if (value === activeCategory) {
+            link.setAttribute('aria-current', 'page');
+            link.classList.add('on');
+          } else {
+            link.removeAttribute('aria-current');
+            link.classList.remove('on');
+          }
+        });
+      }
+
+      const grid = page.querySelector(':scope > .account-grid');
+      if (grid) {
+        // Reuse the site's real card grid and card primitives instead of
+        // creating a second, service-only design language.
+        grid.classList.add('pg', 'tp-service-grid');
+        grid.querySelectorAll(':scope > a.account-card[href]').forEach((card) => {
+          card.classList.remove('account-card');
+          card.classList.add('card', 'tp-service-card');
+
+          const media = document.createElement('figure');
+          media.className = 'ph r43 tp-service-media';
+          media.setAttribute('aria-hidden', 'true');
+          addTatamiMediaPlaceholder(media);
+          const logo = card.querySelector(':scope > img.join-avatar');
+          if (logo) {
+            normalizeServiceMediaUrl(logo, url.origin);
+            logo.className = 'tp-service-logo';
+            logo.alt = '';
+            logo.loading = 'lazy';
+            logo.decoding = 'async';
+            logo.addEventListener('load', () => media.classList.add('ok'), { once: true });
+            logo.addEventListener('error', () => {
+              logo.remove();
+              media.classList.add('tp-service-media-empty');
+              const caption = document.createElement('figcaption');
+              caption.textContent = 'لوگو موجود نیست';
+              media.append(caption);
+            }, { once: true });
+            media.append(logo);
+            if (logo.complete && logo.naturalWidth > 0) media.classList.add('ok');
+          } else {
+            media.classList.add('tp-service-media-empty');
+            const caption = document.createElement('figcaption');
+            caption.textContent = 'لوگو موجود نیست';
+            media.append(caption);
+          }
+          card.prepend(media);
+
+          const body = document.createElement('div');
+          body.className = 'b tp-service-card-body';
+          const children = Array.from(card.children).filter((child) => child !== media);
+          children.forEach((child) => body.append(child));
+          card.append(body);
+
+          const name = body.querySelector(':scope > strong');
+          if (name) name.classList.add('tp-service-name');
+          const details = Array.from(body.querySelectorAll(':scope > span'));
+          let hasSpecialty = false;
+          let hasSummary = false;
+          details.forEach((detail) => {
+            if (/^(?:تماس|تلفن)\s*[:：]/u.test(detail.textContent.trim())) {
+              detail.classList.add('tp-service-phone', 'mu', 'sm');
+              detail.setAttribute('dir', 'auto');
+              return;
+            }
+            if (!hasSpecialty) {
+              detail.classList.add('tag', 'tp-service-specialty');
+              hasSpecialty = true;
+              return;
+            }
+            if (!hasSummary) {
+              detail.classList.add('tp-service-summary', 'mu', 'sm');
+              hasSummary = true;
+            }
+          });
+        });
+      }
+
+      const searchBox = page.querySelector(':scope > .tp-service-search');
+      const searchInput = searchBox?.querySelector('#tp-service-search-input');
+      const searchStatus = searchBox?.querySelector('#tp-service-search-status');
+      if (grid && searchInput && searchStatus) {
+        const serviceCards = Array.from(grid.querySelectorAll(':scope > a.tp-service-card[href]'));
+        const normalizeSearchText = (value) => String(value || '')
+          .normalize('NFKC')
+          .toLocaleLowerCase('fa')
+          .replace(/[يى]/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/[\u064B-\u065F\u0670]/g, '')
+          .replace(/\u0640/g, '')
+          .replace(/[\u200c\u200f\u202a-\u202e]/g, ' ')
+          .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+          .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+          .replace(/\s+/g, ' ')
+          .trim();
+        const formatServiceCount = (value) => {
+          try { return new Intl.NumberFormat('fa-IR').format(value); }
+          catch { return String(value); }
+        };
+
+        serviceCards.forEach((card) => {
+          card.dataset.tpServiceSearchText = normalizeSearchText(card.textContent);
+        });
+
+        const updateServiceSearch = () => {
+          const terms = normalizeSearchText(searchInput.value).split(' ').filter(Boolean);
+          let visibleCount = 0;
+          serviceCards.forEach((card) => {
+            const searchableText = card.dataset.tpServiceSearchText || '';
+            const matches = terms.every((term) => searchableText.includes(term));
+            card.hidden = !matches;
+            if (matches) visibleCount += 1;
+          });
+
+          if (!terms.length) {
+            searchStatus.textContent = `${formatServiceCount(visibleCount)} ارائه‌دهنده در فهرست نمایش داده می‌شود.`;
+          } else if (visibleCount) {
+            searchStatus.textContent = `${formatServiceCount(visibleCount)} نتیجه پیدا شد.`;
+          } else {
+            searchStatus.textContent = 'نتیجه‌ای با این عبارت پیدا نشد؛ عبارت دیگری را امتحان کنید.';
+          }
+        };
+
+        searchInput.addEventListener('input', updateServiceSearch);
+        updateServiceSearch();
+      }
+
+      const empty = page.querySelector(':scope > .empty-state');
+      if (empty) empty.classList.add('tp-state', 'tp-service-empty');
+      return;
+    }
+
+    const detailImage = page.querySelector(':scope > p > img.join-avatar');
+    if (detailImage) {
+      normalizeServiceMediaUrl(detailImage, url.origin);
+      const imageParagraph = detailImage.parentElement;
+      const media = document.createElement('figure');
+      media.className = 'ph r43 tp-service-detail-media';
+      media.setAttribute('aria-hidden', 'true');
+      detailImage.className = 'tp-service-logo';
+      detailImage.alt = '';
+      detailImage.loading = 'lazy';
+      detailImage.decoding = 'async';
+      detailImage.addEventListener('load', () => media.classList.add('ok'), { once: true });
+      detailImage.addEventListener('error', () => detailImage.remove(), { once: true });
+      media.append(detailImage);
+      if (detailImage.complete && detailImage.naturalWidth > 0) media.classList.add('ok');
+      imageParagraph?.replaceWith(media);
+    }
+
+    const biography = page.querySelector(':scope > .coach-bio');
+    if (biography) {
+      biography.classList.remove('coach-bio');
+      biography.classList.add('d-c', 'tp-service-biography');
+    }
+
+    const contact = page.querySelector('#contact');
+    if (contact) {
+      contact.classList.add('d-s', 'tp-service-contact');
+      contact.querySelector('.account-grid')?.classList.add('d-2', 'tp-service-contact-grid');
+      contact.querySelectorAll('.account-card').forEach((item) => {
+        item.classList.remove('account-card');
+        item.classList.add('d-c', 'tp-service-contact-item');
+        item.querySelectorAll('span').forEach((value) => value.setAttribute('dir', 'auto'));
+      });
+    }
+
+    const request = page.querySelector('#request');
+    if (request) {
+      request.classList.add('d-s', 'tp-service-request');
+      const form = request.querySelector('form.auth-form');
+      const requestNote = request.querySelector('.field-help');
+      if (form && requestNote) {
+        requestNote.classList.add('mu', 'sm', 'tp-service-request-note');
+        requestNote.textContent = 'درخواست شما در سامانه ثبت می‌شود؛ ارسال پیامک به ارائه‌دهنده به فعال بودن سرویس پیامک وابسته است. ثبت درخواست به‌معنای رزرو قطعی نیست.';
+      }
+      if (form) {
+        form.setAttribute('data-tp-service-request-form', '');
+        form.classList.add('d-c', 'tp-service-request-form');
+        form.querySelectorAll('.form-field').forEach((field) => field.classList.add('tp-field'));
+        const phone = form.querySelector('input[name="phone"]');
+        if (phone) {
+          phone.setAttribute('autocomplete', 'tel');
+          phone.setAttribute('inputmode', 'tel');
+          phone.setAttribute('dir', 'ltr');
+        }
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) {
+          submit.classList.remove('button', 'button-dark');
+          submit.classList.add('btn');
+        }
+      }
+      request.querySelectorAll('.account-login a').forEach((link) => link.classList.add('btn', 'o'));
+    }
+
+    const backLink = page.querySelector(':scope > p.account-login:last-of-type a');
+    if (backLink) backLink.classList.add('btn', 'o', 'tp-service-back-link');
+
+    root.querySelectorAll('.tp-msg.success').forEach((message) => {
+      if (/درخواست شما ثبت شد/.test(message.textContent || '')) {
+        message.textContent = 'درخواست شما در سامانه ثبت شد. ارسال پیامک به ارائه‌دهنده به فعال بودن و در دسترس بودن سرویس پیامک وابسته است.';
+      }
+    });
+  }
+
+
+  window.tpEnhanceSpecialistServices = enhanceSpecialistServices;
+  const initialServicesApp = document.querySelector('#app[data-django-view^="/services/"]');
+  if (initialServicesApp) {
+    const initialServicesUrl = new URL(initialServicesApp.dataset.djangoUrl || location.href, location.origin);
+    enhanceSpecialistServices(initialServicesApp, initialServicesUrl);
   }
 
   enhanceStoreVariantStock(document);

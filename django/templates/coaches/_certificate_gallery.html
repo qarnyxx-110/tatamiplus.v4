@@ -1,0 +1,420 @@
+<section class="tp-cert-gallery" dir="rtl" aria-labelledby="tp-cert-gallery-title" data-tp-cert-gallery>
+  {% with certificates=profile.certificates.all %}
+    <header class="tp-cert-header">
+      <div class="tp-cert-heading">
+        <span class="tp-cert-overline">
+          <span class="tp-cert-overline-mark" aria-hidden="true"></span>
+          COACH CREDENTIALS
+        </span>
+        <h2 id="tp-cert-gallery-title">مدارک و گواهی‌های مربی</h2>
+        <p>سوابق آموزشی و مدارک ثبت‌شده در پروفایل این مربی</p>
+      </div>
+      {% if certificates %}
+        <div class="tp-cert-header-meta">
+          <span class="tp-cert-count" aria-label="{{ certificates|length }} مدرک ثبت‌شده">
+            <strong>{{ certificates|length }}</strong>
+            <span>مدرک ثبت‌شده</span>
+          </span>
+        </div>
+      {% endif %}
+    </header>
+
+    {% if certificates %}
+      {% with featured=certificates.0 %}
+        <details class="tp-cert-featured">
+          <summary class="tp-cert-featured-summary">
+            <span class="tp-cert-feature-media">
+              <span class="tp-cert-media-badge">مدرک شاخص</span>
+              {% if featured.document.name|lower|slice:"-4:" == ".pdf" %}
+                <span class="tp-cert-document-sheet tp-cert-document-sheet-pdf" aria-hidden="true">
+                  <svg viewBox="0 0 48 56" focusable="false"><path d="M10 2h19l9 9v43H10z"/><path d="M29 2v10h9M16 28h16M16 35h16M16 42h11"/></svg>
+                  <strong>PDF</strong>
+                  <small>سند دیجیتال</small>
+                </span>
+              {% else %}
+                <span class="tp-cert-document-sheet">
+                  <img src="{% url 'coaches:certificate_public' featured.pk %}" alt="پیش‌نمایش مدرک {{ featured.title }}" loading="lazy" decoding="async">
+                </span>
+              {% endif %}
+              <span class="tp-cert-media-hint">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                <span class="tp-cert-toggle-open">برای مشاهده باز کنید</span>
+                <span class="tp-cert-toggle-close">برای بستن انتخاب کنید</span>
+              </span>
+            </span>
+
+            <span class="tp-cert-feature-copy">
+              <span class="tp-cert-feature-label"><span aria-hidden="true">✦</span> اعتبارنامهٔ منتخب</span>
+              <strong class="tp-cert-feature-title">{{ featured.title|default:"مدرک مربیگری" }}</strong>
+              <span class="tp-cert-feature-description">برای مشاهدهٔ نسخهٔ کامل این مدرک، این بخش را باز کنید.</span>
+              <span class="tp-cert-feature-meta">
+                <span class="tp-cert-type-chip">
+                  {% if featured.document.name|lower|slice:'-4:' == '.pdf' %}
+                    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 1.8h7l3.2 3.3v13H5zM12 2v4h3M7.5 10h5M7.5 13h5"/></svg>
+                    فایل PDF
+                  {% else %}
+                    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2" y="2.5" width="16" height="15" rx="2"/><circle cx="7" cy="7" r="1.5"/><path d="m3.5 15 4.2-4 2.7 2.4 2.1-2 4 3.6"/></svg>
+                    تصویر مدرک
+                  {% endif %}
+                </span>
+                <span class="tp-cert-feature-separator" aria-hidden="true"></span>
+                <span class="tp-cert-feature-note">ذخیره‌شده در پروندهٔ مربی</span>
+              </span>
+              <span class="tp-cert-feature-action">
+                <span class="tp-cert-toggle-open">مشاهده با کیفیت کامل</span>
+                <span class="tp-cert-toggle-close">بستن پیش‌نمایش</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12 6l6 6-6 6"/></svg>
+              </span>
+            </span>
+          </summary>
+
+          <div class="tp-cert-viewer-panel">
+            <div class="tp-cert-viewer-heading">
+              <span>نمایش کامل مدرک</span>
+              <span>{% if featured.document.name|lower|slice:'-4:' == '.pdf' %}PDF{% else %}تصویر{% endif %}</span>
+            </div>
+            {% if featured.document.name|lower|slice:'-4:' == '.pdf' %}
+              <iframe class="tp-cert-document-frame" src="{% url 'coaches:certificate_public' featured.pk %}" title="{{ featured.title|default:'مدرک مربی' }}" loading="lazy" referrerpolicy="same-origin"></iframe>
+            {% else %}
+              <img class="tp-cert-document-full-image" src="{% url 'coaches:certificate_public' featured.pk %}" alt="نسخهٔ کامل {{ featured.title|default:'مدرک مربی' }}" loading="lazy" decoding="async">
+            {% endif %}
+          </div>
+        </details>
+      {% endwith %}
+
+      {% if certificates|length > 1 %}
+        <div class="tp-cert-archive-heading">
+          <div>
+            <span class="tp-cert-archive-overline">THE COLLECTION</span>
+            <h3>آرشیو مدارک</h3>
+          </div>
+          <span class="tp-cert-archive-count">{{ certificates|length|add:"-1" }} مدرک دیگر</span>
+        </div>
+
+        <div class="tp-cert-grid">
+          {% for certificate in certificates %}
+            {% if not forloop.first %}
+              <details class="tp-cert-card">
+                <summary class="tp-cert-card-summary">
+                  <span class="tp-cert-card-preview">
+                    {% if certificate.document.name|lower|slice:"-4:" == ".pdf" %}
+                      <span class="tp-cert-document-sheet tp-cert-document-sheet-pdf" aria-hidden="true">
+                        <svg viewBox="0 0 48 56" focusable="false"><path d="M10 2h19l9 9v43H10z"/><path d="M29 2v10h9M16 28h16M16 35h16M16 42h11"/></svg>
+                        <strong>PDF</strong>
+                        <small>سند دیجیتال</small>
+                      </span>
+                    {% else %}
+                      <span class="tp-cert-document-sheet">
+                        <img src="{% url 'coaches:certificate_public' certificate.pk %}" alt="پیش‌نمایش {{ certificate.title }}" loading="lazy" decoding="async">
+                      </span>
+                    {% endif %}
+                    <span class="tp-cert-card-open" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h13M12 6l6 6-6 6"/></svg>
+                    </span>
+                  </span>
+                  <span class="tp-cert-card-body">
+                    <span class="tp-cert-card-type">
+                      {% if certificate.document.name|lower|slice:"-4:" == ".pdf" %}PDF{% else %}IMAGE{% endif %}
+                    </span>
+                    <strong>{{ certificate.title|default:"مدرک مربیگری" }}</strong>
+                    <span class="tp-cert-card-action">
+                      <span class="tp-cert-toggle-open">مشاهدهٔ مدرک</span>
+                      <span class="tp-cert-toggle-close">بستن پیش‌نمایش</span>
+                    </span>
+                  </span>
+                </summary>
+
+                <div class="tp-cert-viewer-panel tp-cert-card-viewer">
+                  <div class="tp-cert-viewer-heading">
+                    <span>{{ certificate.title|default:"مدرک مربیگری" }}</span>
+                    <span>{% if certificate.document.name|lower|slice:"-4:" == ".pdf" %}PDF{% else %}تصویر{% endif %}</span>
+                  </div>
+                  {% if certificate.document.name|lower|slice:"-4:" == ".pdf" %}
+                    <iframe class="tp-cert-document-frame" src="{% url 'coaches:certificate_public' certificate.pk %}" title="{{ certificate.title|default:'مدرک مربی' }}" loading="lazy" referrerpolicy="same-origin"></iframe>
+                  {% else %}
+                    <img class="tp-cert-document-full-image" src="{% url 'coaches:certificate_public' certificate.pk %}" alt="نسخهٔ کامل {{ certificate.title|default:'مدرک مربی' }}" loading="lazy" decoding="async">
+                  {% endif %}
+                </div>
+              </details>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="tp-cert-empty" role="status">
+        <span class="tp-cert-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false"><path d="M13 5h16l8 8v29H13z"/><path d="M29 5v9h8M19 23h12M19 29h12M19 35h8"/></svg>
+        </span>
+        <div>
+          <strong>هنوز مدرکی برای نمایش ثبت نشده است</strong>
+          <p>پس از ثبت و انتشار مدارک، گواهی‌های مربی در همین بخش نمایش داده می‌شوند.</p>
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+</section>
+
+<style>
+.tp-cert-gallery {
+  --tpc-paper: var(--tp-color-surface, #f6f5f0);
+  --tpc-card: var(--tp-color-bg, #fff);
+  --tpc-ink: var(--tp-color-text, #20231f);
+  --tpc-muted: var(--tp-color-text-secondary, #696d66);
+  --tpc-line: var(--tp-color-border, #d9dbd3);
+  --tpc-accent: var(--tp-color-brand, #c94831);
+  --tpc-green: var(--tp-color-green, #526a54);
+  --tpc-radius: var(--tp-radius-card, 1.2rem);
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1rem, 2.6vw, 1.8rem);
+  overflow: hidden;
+  border: 1px solid var(--tpc-line);
+  border-radius: var(--tpc-radius);
+  background: linear-gradient(155deg, rgba(255,255,255,.92), var(--tpc-paper));
+  color: var(--tpc-ink);
+  box-shadow: 0 14px 42px rgba(32,35,31,.055);
+  text-align: right;
+}
+.tp-cert-gallery * { box-sizing: border-box; }
+.tp-cert-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-block-end: 1.25rem; }
+.tp-cert-heading { min-width: 0; }
+.tp-cert-overline { display: inline-flex; align-items: center; gap: .55rem; margin-block-end: .45rem; color: var(--tpc-green); font-size: .68rem; font-weight: 800; letter-spacing: .13em; }
+.tp-cert-overline-mark { display: inline-block; width: 1.35rem; height: 2px; border-radius: 2px; background: var(--tpc-accent); }
+.tp-cert-heading h2 { margin: 0; color: var(--tpc-ink); font-size: clamp(1.15rem, 2.15vw, 1.55rem); font-weight: 800; line-height: 1.65; }
+.tp-cert-heading p { margin: .2rem 0 0; color: var(--tpc-muted); font-size: .86rem; line-height: 1.85; }
+.tp-cert-header-meta { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; }
+.tp-cert-count { display: inline-flex; align-items: center; gap: .42rem; min-height: 2.35rem; padding: .35rem .7rem; border: 1px solid var(--tpc-line); border-radius: 999px; background: rgba(255,255,255,.7); color: var(--tpc-muted); font-size: .75rem; white-space: nowrap; }
+.tp-cert-count strong { display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding-inline: .2rem; border-radius: 50%; background: rgba(82,106,84,.12); color: var(--tpc-green); font-size: .78rem; }
+.tp-cert-featured { display: block; min-width: 0; overflow: hidden; border: 1px solid rgba(32,35,31,.13); border-radius: 1.05rem; background: #26372d; box-shadow: 0 10px 28px rgba(32,35,31,.10); }
+.tp-cert-featured-summary { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(15rem, .9fr); min-width: 0; list-style: none; cursor: pointer; }
+.tp-cert-featured-summary::-webkit-details-marker, .tp-cert-card-summary::-webkit-details-marker { display: none; }
+.tp-cert-featured-summary::marker, .tp-cert-card-summary::marker { content: ""; }
+.tp-cert-featured-summary:focus-visible, .tp-cert-card-summary:focus-visible { outline: 3px solid var(--tpc-accent); outline-offset: -4px; }
+.tp-cert-feature-media { position: relative; display: grid; place-items: center; min-width: 0; min-height: 18rem; padding: clamp(1rem, 3vw, 2rem); overflow: hidden; background: radial-gradient(circle at 18% 18%, rgba(255,255,255,.78), transparent 34%), linear-gradient(145deg, #e8e9df, #dfe3d8); }
+.tp-cert-feature-media::before, .tp-cert-feature-media::after { position: absolute; z-index: 0; width: 13rem; height: 13rem; border: 1px solid rgba(82,106,84,.13); border-radius: 50%; content: ""; pointer-events: none; }
+.tp-cert-feature-media::before { inset-inline-start: -6rem; inset-block-end: -7rem; }
+.tp-cert-feature-media::after { inset-inline-end: -7rem; inset-block-start: -8rem; width: 17rem; height: 17rem; }
+.tp-cert-media-badge { position: absolute; z-index: 2; inset-block-start: .9rem; inset-inline-start: .9rem; padding: .35rem .65rem; border: 1px solid rgba(32,35,31,.08); border-radius: 999px; background: rgba(255,255,255,.86); color: #526a54; font-size: .7rem; font-weight: 800; backdrop-filter: blur(8px); }
+.tp-cert-document-sheet { position: relative; z-index: 1; display: grid; place-items: center; width: min(100%, 28rem); height: 14.5rem; padding: .7rem; overflow: hidden; border: 1px solid rgba(32,35,31,.12); border-radius: .45rem; background: #fff; box-shadow: 0 16px 36px rgba(32,35,31,.16), 0 2px 6px rgba(32,35,31,.08); transform: rotate(-1deg); transition: transform .24s ease, box-shadow .24s ease; }
+.tp-cert-document-sheet img { display: block; width: 100%; height: 100%; max-height: 100%; border-radius: .15rem; object-fit: contain; background: #fff; }
+.tp-cert-featured-summary:hover .tp-cert-document-sheet, .tp-cert-card-summary:hover .tp-cert-document-sheet { box-shadow: 0 20px 44px rgba(32,35,31,.2), 0 3px 8px rgba(32,35,31,.1); transform: rotate(0) scale(1.015); }
+.tp-cert-document-sheet-pdf { align-content: center; gap: .4rem; width: 8.3rem; height: 10.6rem; padding: .8rem; transform: rotate(-2deg); }
+.tp-cert-document-sheet-pdf svg { width: 2.5rem; height: 2.9rem; fill: none; stroke: #8d978b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tp-cert-document-sheet-pdf strong { color: var(--tpc-accent); font-size: 1.12rem; letter-spacing: .13em; }
+.tp-cert-document-sheet-pdf small { color: #73796f; font-size: .66rem; }
+.tp-cert-media-hint { position: absolute; z-index: 2; inset-block-end: .9rem; inset-inline-end: .9rem; display: inline-flex; align-items: center; gap: .38rem; padding: .42rem .65rem; border: 1px solid rgba(32,35,31,.08); border-radius: 999px; background: rgba(255,255,255,.84); color: #344a39; font-size: .7rem; font-weight: 700; backdrop-filter: blur(8px); }
+.tp-cert-media-hint svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.tp-cert-feature-copy { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(1.2rem, 3vw, 2.1rem); color: #fff; }
+.tp-cert-feature-label { display: inline-flex; align-items: center; gap: .42rem; margin-block-end: .65rem; color: #d7dfd2; font-size: .74rem; font-weight: 700; }
+.tp-cert-feature-label span { color: #e5b66e; font-size: 1rem; }
+.tp-cert-feature-title { max-width: 100%; color: #fff; font-size: clamp(1.1rem, 2vw, 1.45rem); font-weight: 800; line-height: 1.85; overflow-wrap: anywhere; }
+.tp-cert-feature-description { max-width: 29rem; margin-block-start: .48rem; color: rgba(255,255,255,.72); font-size: .82rem; line-height: 1.95; }
+.tp-cert-feature-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-block-start: 1rem; }
+.tp-cert-type-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .36rem .58rem; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(255,255,255,.09); color: #f3f5ef; font-size: .7rem; font-weight: 700; }
+.tp-cert-type-chip svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tp-cert-feature-separator { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.45); }
+.tp-cert-feature-note { color: rgba(255,255,255,.65); font-size: .7rem; }
+.tp-cert-feature-action { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.7rem; margin-block-start: 1.15rem; padding: .65rem .95rem; border: 1px solid rgba(255,255,255,.28); border-radius: .7rem; background: #f6f5f0; color: #26372d; font-size: .8rem; font-weight: 800; }
+.tp-cert-feature-action svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(180deg); }
+.tp-cert-toggle-close { display: none; }
+.tp-cert-featured[open] .tp-cert-toggle-open, .tp-cert-card[open] .tp-cert-toggle-open { display: none; }
+.tp-cert-featured[open] .tp-cert-toggle-close, .tp-cert-card[open] .tp-cert-toggle-close { display: inline; }
+.tp-cert-featured[open] .tp-cert-feature-action { background: #e8e9df; }
+.tp-cert-viewer-panel { padding: clamp(.85rem, 2.2vw, 1.35rem); border-block-start: 1px solid rgba(255,255,255,.12); background: #1d2b23; }
+.tp-cert-viewer-heading { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-block-end: .75rem; color: #f3f5ef; font-size: .78rem; font-weight: 700; }
+.tp-cert-viewer-heading span:last-child { padding: .25rem .55rem; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: #d7dfd2; font-size: .67rem; }
+.tp-cert-document-frame { display: block; width: 100%; height: clamp(25rem, 72vh, 54rem); border: 0; border-radius: .55rem; background: #fff; }
+.tp-cert-document-full-image { display: block; width: 100%; max-height: 78vh; margin-inline: auto; object-fit: contain; border-radius: .55rem; background: #fff; }
+.tp-cert-archive-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-block: 1.55rem .8rem; }
+.tp-cert-archive-overline { display: block; margin-block-end: .18rem; color: var(--tpc-green); font-size: .62rem; font-weight: 800; letter-spacing: .13em; }
+.tp-cert-archive-heading h3 { margin: 0; color: var(--tpc-ink); font-size: 1.05rem; font-weight: 800; }
+.tp-cert-archive-count { color: var(--tpc-muted); font-size: .75rem; }
+.tp-cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); align-items: start; gap: .85rem; }
+.tp-cert-card { min-width: 0; overflow: hidden; border: 1px solid var(--tpc-line); border-radius: .9rem; background: var(--tpc-card); box-shadow: 0 5px 16px rgba(32,35,31,.045); }
+.tp-cert-card-summary { display: block; list-style: none; cursor: pointer; }
+.tp-cert-card-preview { position: relative; display: grid; place-items: center; min-height: 11rem; padding: 1rem; overflow: hidden; background: linear-gradient(145deg, #eff0e9, #e2e5dc); }
+.tp-cert-card-preview .tp-cert-document-sheet { width: min(100%, 13rem); height: 8.8rem; padding: .45rem; }
+.tp-cert-card-preview .tp-cert-document-sheet-pdf { width: 5.2rem; height: 7rem; }
+.tp-cert-card-preview .tp-cert-document-sheet-pdf svg { width: 1.8rem; height: 2rem; }
+.tp-cert-card-open { position: absolute; inset-inline-end: .75rem; inset-block-end: .75rem; display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border: 1px solid rgba(32,35,31,.1); border-radius: 50%; background: rgba(255,255,255,.88); color: var(--tpc-green); }
+.tp-cert-card-open svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tp-cert-card-body { display: grid; gap: .35rem; min-width: 0; padding: .85rem .95rem .95rem; }
+.tp-cert-card-type { color: var(--tpc-green); font-size: .62rem; font-weight: 900; letter-spacing: .12em; }
+.tp-cert-card-body strong { color: var(--tpc-ink); font-size: .86rem; line-height: 1.8; overflow-wrap: anywhere; }
+.tp-cert-card-action { display: inline-flex; align-items: center; min-height: 2.1rem; margin-block-start: .2rem; color: var(--tpc-accent); font-size: .75rem; font-weight: 800; }
+.tp-cert-card[open] { border-color: var(--tpc-green); box-shadow: 0 8px 22px rgba(32,35,31,.09); }
+.tp-cert-card-viewer { padding: .8rem; }
+.tp-cert-card-viewer .tp-cert-document-frame { height: min(65vh, 42rem); min-height: 22rem; }
+.tp-cert-card-viewer .tp-cert-document-full-image { max-height: 65vh; }
+.tp-cert-empty { display: flex; align-items: center; gap: .9rem; padding: 1.1rem; border: 1px dashed var(--tpc-line); border-radius: .9rem; background: rgba(255,255,255,.55); }
+.tp-cert-empty-icon { display: grid; flex: 0 0 3rem; place-items: center; width: 3rem; height: 3rem; border-radius: .8rem; background: rgba(82,106,84,.1); color: var(--tpc-green); }
+.tp-cert-empty-icon svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tp-cert-empty strong { color: var(--tpc-ink); font-size: .85rem; }
+.tp-cert-empty p { margin: .2rem 0 0; color: var(--tpc-muted); font-size: .76rem; line-height: 1.8; }
+@media (max-width: 720px) {
+  .tp-cert-header { align-items: flex-start; }
+  .tp-cert-featured-summary { grid-template-columns: minmax(0, 1fr); }
+  .tp-cert-feature-media { min-height: 14rem; }
+  .tp-cert-feature-copy { padding: 1.1rem; }
+  .tp-cert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .tp-cert-card-preview { min-height: 9.5rem; padding: .65rem; }
+  .tp-cert-card-body { padding: .7rem; }
+}
+@media (max-width: 430px) {
+  .tp-cert-gallery { padding: .85rem; }
+  .tp-cert-header { flex-direction: column; gap: .65rem; }
+  .tp-cert-grid { grid-template-columns: minmax(0, 1fr); }
+  .tp-cert-card-summary { display: grid; grid-template-columns: minmax(6.5rem, .72fr) minmax(0, 1.28fr); align-items: stretch; }
+  .tp-cert-card-preview { min-height: 8.8rem; }
+  .tp-cert-card-preview .tp-cert-document-sheet { height: 6.8rem; }
+  .tp-cert-card-body { align-content: center; }
+  .tp-cert-document-frame { height: 65vh; min-height: 20rem; }
+  .tp-cert-empty { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-cert-gallery *, .tp-cert-gallery *::before, .tp-cert-gallery *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+
+/* TATAMI PLUS DARK PALETTE v1 */
+.tp-cert-gallery {
+  --tpc-paper: #101216;
+  --tpc-card: #191c22;
+  --tpc-ink: #f2f4f8;
+  --tpc-muted: #a7adba;
+  --tpc-line: #303640;
+  --tpc-accent: #6289ff;
+  --tpc-green: #6289ff;
+  background: linear-gradient(155deg, #191c22, #101216);
+  color: #f2f4f8;
+  border-color: #303640;
+  box-shadow: 0 14px 42px rgba(0,0,0,.34);
+}
+
+.tp-cert-gallery .tp-cert-count {
+  background: rgba(255,255,255,.055);
+  color: #a7adba;
+  border-color: #303640;
+}
+
+.tp-cert-gallery .tp-cert-count strong,
+.tp-cert-gallery .tp-cert-empty-icon {
+  background: rgba(98,137,255,.16);
+  color: #6289ff;
+}
+
+.tp-cert-gallery .tp-cert-featured {
+  background: #191c23;
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 10px 28px rgba(0,0,0,.32);
+}
+
+.tp-cert-gallery .tp-cert-feature-media {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(98,137,255,.18), transparent 34%),
+    linear-gradient(145deg, #252a34, #171a20);
+}
+
+.tp-cert-gallery .tp-cert-feature-media::before,
+.tp-cert-gallery .tp-cert-feature-media::after {
+  border: 1px solid rgba(98,137,255,.18);
+}
+
+.tp-cert-gallery .tp-cert-media-badge,
+.tp-cert-gallery .tp-cert-media-hint {
+  background: rgba(22,25,32,.94);
+  border-color: rgba(255,255,255,.12);
+  color: #e0e7fa;
+}
+
+.tp-cert-gallery .tp-cert-document-sheet {
+  background: #fff;
+  border-color: #d5dbea;
+}
+
+.tp-cert-gallery .tp-cert-document-sheet-pdf {
+  background: #252a34;
+  border-color: #6289ff;
+}
+
+.tp-cert-gallery .tp-cert-document-sheet-pdf svg {
+  stroke: #91adff;
+}
+
+.tp-cert-gallery .tp-cert-document-sheet-pdf strong {
+  color: #6289ff;
+}
+
+.tp-cert-gallery .tp-cert-feature-label,
+.tp-cert-gallery .tp-cert-feature-meta {
+  color: #cbd7ff;
+}
+
+.tp-cert-gallery .tp-cert-feature-label span {
+  color: #91adff;
+}
+
+.tp-cert-gallery .tp-cert-feature-action {
+  background: #6289ff;
+  border-color: #6289ff;
+  color: #fff;
+}
+
+.tp-cert-gallery .tp-cert-featured[open] .tp-cert-feature-action {
+  background: #3859a8;
+  color: #fff;
+}
+
+.tp-cert-gallery .tp-cert-viewer-panel {
+  background: #11141a;
+}
+
+.tp-cert-gallery .tp-cert-viewer-heading,
+.tp-cert-gallery .tp-cert-viewer-heading span:last-child {
+  color: #e0e7fa;
+}
+
+.tp-cert-gallery .tp-cert-document-frame,
+.tp-cert-gallery .tp-cert-document-full-image {
+  background: #fff;
+}
+
+.tp-cert-gallery .tp-cert-archive-overline,
+.tp-cert-gallery .tp-cert-card-type,
+.tp-cert-gallery .tp-cert-card-action {
+  color: #6289ff;
+}
+
+.tp-cert-gallery .tp-cert-card {
+  background: #191c22;
+  border-color: #303640;
+  box-shadow: 0 5px 16px rgba(0,0,0,.24);
+}
+
+.tp-cert-gallery .tp-cert-card-preview {
+  background: linear-gradient(145deg, #252a34, #191d25);
+}
+
+.tp-cert-gallery .tp-cert-card-open {
+  background: #202630;
+  border-color: rgba(255,255,255,.14);
+  color: #6289ff;
+}
+
+.tp-cert-gallery .tp-cert-card[open] {
+  border-color: #6289ff;
+  box-shadow: 0 8px 22px rgba(0,0,0,.3);
+}
+
+.tp-cert-gallery .tp-cert-empty {
+  background: rgba(255,255,255,.035);
+  border-color: #414958;
+}
+
+.tp-cert-gallery .tp-cert-empty-icon {
+  background: rgba(98,137,255,.16);
+  color: #6289ff;
+}
+
+</style>
