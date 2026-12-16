@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import CoachInvite, CoachPortfolio, CoachStudent
+from .invites import InviteError, redeem
 
 
 class CoachWorkflowTests(TestCase):
@@ -369,6 +370,42 @@ class CoachInviteTests(TestCase):
 
 		self.assertRedirects(response, reverse('coaches:join_coach', args=[self.invite.code]))
 		self.assertFalse(CoachStudent.objects.exists())
+
+	def test_only_student_accounts_can_redeem_invite(self):
+		for role in (get_user_model().Role.COACH, get_user_model().Role.GYM):
+			with self.subTest(role=role):
+				user = _make_user(f'invite-non-student-{role}', role=role)
+				self.client.force_login(user)
+				response = self.client.post(
+					reverse('coaches:join_coach', args=[self.invite.code])
+				)
+				self.assertRedirects(
+					response,
+					reverse('coaches:join_coach', args=[self.invite.code]),
+				)
+				self.assertFalse(CoachStudent.objects.filter(student=user).exists())
+				self.invite.refresh_from_db()
+				self.assertEqual(self.invite.uses, 0)
+
+	def test_capacity_claim_is_atomic_and_duplicate_redemption_is_free(self):
+		self.invite.max_uses = 1
+		self.invite.save(update_fields=['max_uses'])
+
+		link, created = redeem(self.invite.code, self.student)
+		self.assertTrue(created)
+		self.assertEqual(link.student, self.student)
+
+		existing, created = redeem(self.invite.code, self.student)
+		self.assertFalse(created)
+		self.assertEqual(existing.pk, link.pk)
+
+		other_student = _make_user('invite-second-student')
+		with self.assertRaises(InviteError):
+			redeem(self.invite.code, other_student)
+
+		self.invite.refresh_from_db()
+		self.assertEqual(self.invite.uses, 1)
+		self.assertEqual(CoachStudent.objects.filter(coach=self.profile).count(), 1)
 
 	def test_a_coach_cannot_join_their_own_list(self):
 		self.client.force_login(self.coach_user)
