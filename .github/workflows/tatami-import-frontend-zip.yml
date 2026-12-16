@@ -73,7 +73,7 @@ jobs:
 
               runner_temp = pathlib.Path(os.environ["RUNNER_TEMP"])
               (runner_temp / "tatami-sync-paths.txt").write_text(
-                  "\\n".join(manifest_paths) + "\\n", encoding="utf-8"
+                  "\n".join(manifest_paths) + "\n", encoding="utf-8"
               )
 
               expected_members = set()
