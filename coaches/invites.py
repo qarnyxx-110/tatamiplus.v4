@@ -2,7 +2,7 @@ import secrets
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Case, F, PositiveSmallIntegerField, Q, When
 from django.utils import timezone
 
 from .models import CoachInvite, CoachStudent
@@ -11,6 +11,7 @@ from .signals import student_attached
 # No I, O, 0, or 1: codes are read off a screen and typed by hand.
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 CODE_LENGTH = 8
+MAX_STORED_INVITE_USES = 32767
 PERSONAL_INVITE_LABEL = 'کد شخصی'
 
 
@@ -103,7 +104,11 @@ def redeem(code, user):
 				Q(expires_at__isnull=True) | Q(expires_at__gt=now)
 			).filter(
 				Q(max_uses=0) | Q(uses__lt=F('max_uses'))
-			).update(uses=F('uses') + 1)
+			).update(uses=Case(
+				When(uses__lt=MAX_STORED_INVITE_USES, then=F('uses') + 1),
+				default=F('uses'),
+				output_field=PositiveSmallIntegerField(),
+			))
 
 			if claimed != 1:
 				current = CoachInvite.objects.get(pk=invite.pk)
