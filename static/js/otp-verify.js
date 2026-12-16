@@ -9,7 +9,7 @@
     .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
     .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[^0-9]/g, '')
-    .slice(0, 6);
+    .slice(0, 8);
 
   const loadCss = callback => {
     if (!cssHref) {
@@ -46,7 +46,7 @@
     const slotWrap = control ? control.querySelector('.tp-otp-slots') : null;
     const clientError = document.getElementById('tp-otp-client-error');
 
-    if (!control || !(input instanceof HTMLInputElement) || slots.length !== 6 || !slotWrap) return;
+    if (!control || !(input instanceof HTMLInputElement) || slots.length !== 8 || !slotWrap) return;
 
     const setClientError = message => {
       if (!clientError) return;
@@ -59,12 +59,12 @@
       const normalized = normalizeDigits(input.value);
       if (input.value !== normalized) input.value = normalized;
       const focused = document.activeElement === input;
-      const activeIndex = Math.min(normalized.length, 5);
+      const activeIndex = Math.min(normalized.length, 7);
       slots.forEach((slot, index) => {
         const digit = normalized[index] || '';
         slot.textContent = digit;
         slot.classList.toggle('is-filled', Boolean(digit));
-        slot.classList.toggle('is-active', focused && index === activeIndex && normalized.length < 6);
+        slot.classList.toggle('is-active', focused && index === activeIndex && normalized.length < 8);
       });
       if (normalized.length === 6 && clientError && !clientError.hidden) setClientError('');
     };
@@ -76,10 +76,10 @@
     input.autocapitalize = 'off';
     input.spellcheck = false;
     input.dir = 'ltr';
-    input.maxLength = 6;
-    input.pattern = '[0-9۰-۹٠-٩]{6}';
-    input.setAttribute('maxlength', '6');
-    input.setAttribute('aria-label', 'کد تأیید شش‌رقمی');
+    input.maxLength = 8;
+    input.pattern = '[0-9۰-۹٠-٩]{4,8}';
+    input.setAttribute('maxlength', '8');
+    input.setAttribute('aria-label', 'کد تأیید');
     input.setAttribute('aria-describedby', 'tp-otp-entry-help tp-otp-client-error');
     input.setAttribute('aria-invalid', control.classList.contains('has-error') ? 'true' : 'false');
 
@@ -112,9 +112,9 @@
     form.addEventListener('submit', event => {
       input.value = normalizeDigits(input.value);
       renderSlots();
-      if (input.value.length !== 6) {
+      if (input.value.length < 4 || input.value.length > 8) {
         event.preventDefault();
-        setClientError('لطفاً هر شش رقم کد تأیید را وارد کن.');
+        setClientError('لطفاً کد تأیید را با ۴ تا ۸ رقم وارد کن.');
         input.focus();
         return;
       }
