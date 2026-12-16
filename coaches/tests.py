@@ -407,6 +407,18 @@ class CoachInviteTests(TestCase):
 		self.assertEqual(self.invite.uses, 1)
 		self.assertEqual(CoachStudent.objects.filter(coach=self.profile).count(), 1)
 
+	def test_unlimited_invite_remains_redeemable_at_counter_storage_limit(self):
+		self.invite.uses = 32767
+		self.invite.save(update_fields=['uses'])
+		student = _make_user('invite-high-usage-student')
+
+		link, created = redeem(self.invite.code, student)
+
+		self.assertTrue(created)
+		self.assertEqual(link.student, student)
+		self.invite.refresh_from_db()
+		self.assertEqual(self.invite.uses, 32767)
+
 	def test_a_coach_cannot_join_their_own_list(self):
 		self.client.force_login(self.coach_user)
 
