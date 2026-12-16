@@ -17,7 +17,7 @@ class PhoneLoginForm(forms.Form):
     invite_code = forms.CharField(
         label='کد دعوت مربی',
         required=False,
-        max_length=12,
+        max_length=64,
         help_text='برای ثبت‌نام تازهٔ هنرجو وارد کنید؛ ورود به حساب قبلی به کد دعوت نیاز ندارد.',
         widget=forms.TextInput(attrs={'placeholder': 'کد دعوت مربی', 'autocomplete': 'off', 'autocapitalize': 'characters', 'dir': 'ltr'}),
     )
@@ -40,8 +40,8 @@ class PhoneLoginForm(forms.Form):
         code = code.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
         if self.cleaned_data.get('role') != User.Role.STUDENT:
             return ''
-        if code and not re.fullmatch(r'[A-Z0-9]{4,12}', code):
-            raise forms.ValidationError('کد دعوت باید ۴ تا ۱۲ نویسهٔ انگلیسی یا رقم باشد.')
+        # Existing accounts must not be blocked by stale/autofilled invite text.
+        # New students are validated in InviteCodeEntryForm after OTP success.
         return code
 
 

@@ -130,7 +130,7 @@ class AuthenticationFlowTests(TestCase):
 
 	def test_existing_student_login_does_not_require_or_redeem_an_invite(self):
 		student = get_user_model().objects.create_user(phone=self.phone)
-		self.request_code(role='student', invite_code='')
+		self.request_code(role='student', invite_code='stale autofill !')
 		response = self.verify_latest_code()
 		self.assertRedirects(response, reverse('account'))
 		self.assertEqual(int(self.client.session['_auth_user_id']), student.pk)
