@@ -1,0 +1,191 @@
+name: Import verified Tatami frontend ZIP
+
+'on':
+  push:
+    branches:
+      - sync/live-frontend-only-20261216
+    paths:
+      - 'tatami-frontend-sync-ready-20261216.zip'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tatami-frontend-zip-sync-live-frontend-only-20261216
+  cancel-in-progress: false
+
+jobs:
+  import-verified-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: sync/live-frontend-only-20261216
+          fetch-depth: 0
+
+      - name: Verify ZIP and import allowlisted frontend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import pathlib
+          import re
+          import stat
+          import zipfile
+
+          archive = pathlib.Path("tatami-frontend-sync-ready-20261216.zip")
+          if not archive.is_file():
+              raise SystemExit("Expected upload ZIP is missing")
+
+          root = pathlib.Path(".").resolve()
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC failure: {bad}")
+
+              infos = [i for i in zf.infolist() if not i.is_dir()]
+              manifest_infos = [
+                  i for i in infos
+                  if pathlib.PurePosixPath(i.filename).name == "SYNC_MANIFEST_SHA256.txt"
+              ]
+              if len(manifest_infos) != 1:
+                  raise SystemExit(f"Expected exactly one SHA-256 manifest, got {len(manifest_infos)}")
+
+              manifest_text = zf.read(manifest_infos[0]).decode("utf-8-sig")
+              entries = []
+              for line in manifest_text.splitlines():
+                  line = line.strip()
+                  if not line or line.startswith("#"):
+                      continue
+                  match = re.fullmatch(r"([0-9a-fA-F]{64})\s+(.+?)", line)
+                  if not match:
+                      raise SystemExit(f"Invalid manifest line: {line[:160]}")
+                  entries.append((match.group(1).lower(), match.group(2).strip()))
+
+              if len(entries) != 107:
+                  raise SystemExit(f"Expected exactly 107 manifest entries, got {len(entries)}")
+              manifest_paths = [p for _, p in entries]
+              if len(set(manifest_paths)) != len(manifest_paths):
+                  raise SystemExit("Duplicate paths in manifest")
+
+              expected_members = set()
+              for expected_hash, relative in entries:
+                  rel = pathlib.PurePosixPath(relative)
+                  if rel.is_absolute() or ".." in rel.parts:
+                      raise SystemExit(f"Unsafe manifest path: {relative}")
+                  if not (
+                      relative.startswith("django/templates/")
+                      or relative.startswith("django/static/")
+                  ):
+                      raise SystemExit(f"Out-of-scope path: {relative}")
+
+                  blocked = (
+                      relative == "django/static/css/tatami.css"
+                      or relative in {
+                          "django/static/css/styles.css",
+                          "django/static/css/clubs-map.css",
+                          "django/static/js/clubs-map.js",
+                      }
+                      or relative.startswith("django/templates/clubs/")
+                      or relative == "django/templates/accounts/register.html"
+                  )
+                  if blocked:
+                      raise SystemExit(f"Excluded path found in manifest: {relative}")
+
+                  try:
+                      info = zf.getinfo(relative)
+                  except KeyError:
+                      raise SystemExit(f"Manifest file missing from ZIP: {relative}")
+
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if mode == stat.S_IFLNK:
+                      raise SystemExit(f"Refusing ZIP symlink: {relative}")
+
+                  data = zf.read(info)
+                  actual_hash = hashlib.sha256(data).hexdigest()
+                  if actual_hash != expected_hash:
+                      raise SystemExit(f"SHA-256 mismatch: {relative}")
+
+                  target = (root / pathlib.Path(*rel.parts)).resolve()
+                  try:
+                      target.relative_to(root)
+                  except ValueError:
+                      raise SystemExit(f"Path escapes repository: {relative}")
+
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  expected_members.add(relative)
+
+              archive_django_members = {
+                  i.filename for i in infos if i.filename.startswith("django/")
+              }
+              if archive_django_members != expected_members:
+                  extra = sorted(archive_django_members - expected_members)
+                  missing = sorted(expected_members - archive_django_members)
+                  raise SystemExit(f"ZIP Django member mismatch; extra={extra[:5]} missing={missing[:5]}")
+
+          print("FRONTEND_ZIP_SHA256_OK | files=107 | scope=django/templates,django/static")
+          archive.unlink()
+          PY
+
+      - name: Validate frontend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import pathlib
+          for path in pathlib.Path("django/static").rglob("*.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+          print("FRONTEND_JSON_OK")
+          PY
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find django/static -type f -name '*.js' -print0)
+          node shared/tests/auth-route-contract.test.mjs
+          node shared/build.js
+          git diff --exit-code -- django/static/css/tatami.css
+          git diff --check
+
+      - name: Commit only frontend changes and remove temporary importer
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/tatami-import-frontend-zip.yml
+          git add -A -- django/templates django/static tatami-frontend-sync-ready-20261216.zip .github/workflows/tatami-import-frontend-zip.yml
+
+          python - <<'PY'
+          import subprocess
+          paths = subprocess.check_output(
+              ["git", "diff", "--cached", "--name-only", "-z"]
+          ).decode().split("\0")
+          paths = [p for p in paths if p]
+          if not paths:
+              raise SystemExit("No staged changes")
+          for path in paths:
+              allowed = (
+                  path.startswith("django/templates/")
+                  or path.startswith("django/static/")
+                  or path in {
+                      "tatami-frontend-sync-ready-20261216.zip",
+                      ".github/workflows/tatami-import-frontend-zip.yml",
+                  }
+              )
+              if not allowed:
+                  raise SystemExit(f"Unexpected staged path: {path}")
+
+          deleted = subprocess.check_output([
+              "git", "diff", "--cached", "--name-only", "--diff-filter=D",
+              "--", "django/templates", "django/static"
+          ]).decode().strip()
+          if deleted:
+              raise SystemExit(f"Frontend deletions are not permitted:\n{deleted}")
+          print(f"FRONTEND_SCOPE_GUARD_OK | staged={len(paths)}")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "sync: align frontend with verified live source"
+          git push origin "HEAD:refs/heads/sync/live-frontend-only-20261216"
