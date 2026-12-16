@@ -5,7 +5,7 @@ name: Import verified Tatami frontend ZIP
     branches:
       - sync/live-frontend-only-20261216
     paths:
-      - 'tatami-frontend-sync-ready-20261216.zip'
+      - 'tatami-frontend-sync-ready-20261216-fixed.zip'
 
 permissions:
   contents: write
@@ -36,7 +36,7 @@ jobs:
           import stat
           import zipfile
 
-          archive = pathlib.Path("tatami-frontend-sync-ready-20261216.zip")
+          archive = pathlib.Path("tatami-frontend-sync-ready-20261216-fixed.zip")
           if not archive.is_file():
               raise SystemExit("Expected upload ZIP is missing")
 
@@ -134,6 +134,7 @@ jobs:
 
           print("FRONTEND_ZIP_SHA256_OK | files=107 | scope=django/templates,django/static")
           archive.unlink()
+          pathlib.Path("tatami-frontend-sync-ready-20261216.zip").unlink(missing_ok=True)
           PY
 
       - name: Validate frontend files
@@ -157,7 +158,7 @@ jobs:
           set -euo pipefail
           rm -f .github/workflows/tatami-import-frontend-zip.yml
           git add -A -- django/templates django/static
-          git add -u -- tatami-frontend-sync-ready-20261216.zip .github/workflows/tatami-import-frontend-zip.yml
+          git add -u -- tatami-frontend-sync-ready-20261216-fixed.zip tatami-frontend-sync-ready-20261216.zip .github/workflows/tatami-import-frontend-zip.yml
 
           python - <<'PY'
           import subprocess
@@ -172,6 +173,7 @@ jobs:
                   path.startswith("django/templates/")
                   or path.startswith("django/static/")
                   or path in {
+                      "tatami-frontend-sync-ready-20261216-fixed.zip",
                       "tatami-frontend-sync-ready-20261216.zip",
                       ".github/workflows/tatami-import-frontend-zip.yml",
                   }
