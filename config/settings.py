@@ -20,6 +20,9 @@ from decouple import Csv, config
 BASE_DIR = Path(__file__).resolve().parent.parent
 PRIVATE_UPLOAD_ROOT = BASE_DIR / 'private_uploads'
 
+# Shared across Passenger workers on this single cPanel host; kept outside the public web root.
+OTP_RATE_LIMIT_DIR = Path(config('OTP_RATE_LIMIT_DIR', default=str(BASE_DIR / '.private' / 'otp-rate-limits')))
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
