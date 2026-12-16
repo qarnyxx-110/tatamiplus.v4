@@ -1,4 +1,5 @@
 from datetime import timedelta
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
@@ -153,6 +154,14 @@ class MeliPayamakOTPFlowTests(TestCase):
             with self.subTest(code=code):
                 form = OTPVerifyForm({'code': code})
                 self.assertFalse(form.is_valid())
+
+    def test_missing_sms_backend_does_not_consume_rate_limit_slot(self):
+        with override_settings(SMS_BACKEND=''):
+            with self.assertRaises(ImproperlyConfigured):
+                send_otp(PHONE)
+
+        state_file = Path(self.rate_limit_dir.name) / 'otp-send-rate-limit.json'
+        self.assertFalse(state_file.exists())
 
     def test_failed_gateway_send_does_not_create_or_invalidate_an_otp(self):
         previous = OTPCode.objects.create(
