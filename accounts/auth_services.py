@@ -4,13 +4,13 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
-from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from .models import OTPCode, User
+from .otp_rate_limit import RateLimitExceeded as RateLimitStorageExceeded, claim_otp_send
 
 
 class OTPError(Exception):
@@ -25,32 +25,11 @@ class OTPInvalid(OTPError):
 	pass
 
 
-def _rate_key(scope, value, window):
-	digest = hashlib.sha256(value.encode()).hexdigest()
-	return f'tatami:otp:{window}:{scope}:{digest}'
-
-
 def _claim_send_rate(phone, ip_address):
-	identities = [('phone', phone)]
-	if ip_address:
-		identities.append(('ip', ip_address))
-
-	for scope, value in identities:
-		hour_key = _rate_key(scope, value, 'hour')
-		cooldown_key = _rate_key(scope, value, 'cooldown')
-		if cache.get(hour_key, 0) >= 5 or cache.get(cooldown_key):
-			raise OTPRateLimitExceeded
-
-	for scope, value in identities:
-		cooldown_key = _rate_key(scope, value, 'cooldown')
-		if not cache.add(cooldown_key, True, timeout=60):
-			raise OTPRateLimitExceeded
-
-	for scope, value in identities:
-		hour_key = _rate_key(scope, value, 'hour')
-		cache.add(hour_key, 0, timeout=3600)
-		cache.incr(hour_key)
-
+	try:
+		claim_otp_send(phone, ip_address)
+	except RateLimitStorageExceeded:
+		raise OTPRateLimitExceeded from None
 
 def send_otp(phone, ip_address=None):
 	_claim_send_rate(phone, ip_address)
@@ -58,7 +37,7 @@ def send_otp(phone, ip_address=None):
 	if not backend_path:
 		raise ImproperlyConfigured('Configure SMS_BACKEND before enabling OTP outside development.')
 
-	code = f'{secrets.randbelow(100_000):05d}'
+	code = f'{secrets.randbelow(1_000_000):06d}'
 	# Do not hold a database transaction while waiting on the external gateway.
 	# MeliPayamak returns the exact generated code; other backends may return None.
 	backend = import_string(backend_path)()
@@ -117,26 +96,49 @@ def verify_otp(phone, code, role, on_new_user=None):
 
 
 def _check_otp(phone, code):
-	"""Consume a valid code. Returns True only when it matched."""
-	with transaction.atomic():
-		otp = OTPCode.objects.select_for_update().filter(
-			phone=phone,
-			is_used=False,
-		).order_by('-created_at').first()
-		if otp is None:
-			return False
-		if otp.expires_at <= timezone.now() or otp.attempts >= 5:
-			otp.is_used = True
-			otp.save(update_fields=['is_used'])
-			return False
+	"""Consume a code with one conditional UPDATE, including on SQLite.
 
-		otp.attempts += 1
-		if not otp.verify(code):
-			if otp.attempts >= 5:
-				otp.is_used = True
-			otp.save(update_fields=['attempts', 'is_used'])
-			return False
+	SQLite ignores select_for_update(). The conditional update makes the
+	one-time transition and attempt counter atomic at the database level.
+	"""
+	otp = OTPCode.objects.filter(
+		phone=phone,
+		is_used=False,
+	).order_by('-created_at').first()
+	if otp is None:
+		return False
 
-		otp.is_used = True
-		otp.save(update_fields=['attempts', 'is_used'])
-		return True
+	now = timezone.now()
+	if otp.expires_at <= now or otp.attempts >= 5:
+		OTPCode.objects.filter(pk=otp.pk, is_used=False).update(is_used=True)
+		return False
+
+	from django.db.models import BooleanField, Case, F, Value, When
+
+	active_code = OTPCode.objects.filter(
+		pk=otp.pk,
+		is_used=False,
+		attempts__lt=5,
+		expires_at__gt=now,
+	)
+	expected_hash = OTPCode.digest(phone, code)
+	if otp.verify(code):
+		# The stored digest must still match in the update, and only one
+		# concurrent request can change is_used=False to True.
+		updated = active_code.filter(code_hash=expected_hash).update(
+			attempts=F('attempts') + 1,
+			is_used=True,
+		)
+		return updated == 1
+
+	# Count every invalid concurrent attempt atomically. The fifth one burns
+	# the code in the same SQL statement rather than in a later read/write.
+	active_code.update(
+		attempts=F('attempts') + 1,
+		is_used=Case(
+			When(attempts__gte=4, then=Value(True)),
+			default=Value(False),
+			output_field=BooleanField(),
+		),
+	)
+	return False
