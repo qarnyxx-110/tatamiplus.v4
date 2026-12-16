@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}{{ quiz.title }} | آزمون تاتامی پلاس{% endblock %}
+{% block description %}{{ quiz.description|default:quiz.title|truncatechars:155 }} | جزئیات و شرایط شرکت در آزمون تاتامی پلاس.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/quiz-frontend.css?v=20261202-quiz-ui-v1-1">{% endblock %}
+{% block content %}
+<main class="page-main tp-quiz-page tp-quiz-detail">
+  <nav class="tpq-breadcrumbs" aria-label="مسیر صفحه">
+    <a href="{% url 'quiz:list' %}">آزمون‌ها</a><span aria-hidden="true">/</span><span aria-current="page">جزئیات آزمون</span>
+  </nav>
+
+  <header class="tpq-detail-hero">
+    <div class="tpq-detail-hero-copy">
+      <p class="tpq-eyebrow"><span class="tpq-eyebrow-mark" aria-hidden="true">TP</span>{% if quiz.category %}{{ quiz.category.name }}{% else %}مرکز سنجش تاتامی پلاس{% endif %}</p>
+      <h1>{{ quiz.title }}</h1>
+      {% if quiz.description %}<p class="tpq-lead">{{ quiz.description|linebreaksbr }}</p>{% else %}<p class="tpq-lead">آمادگی خود را بسنجید و میزان تسلطتان بر موضوع را ارزیابی کنید.</p>{% endif %}
+      <div class="tpq-detail-tags"><span class="tpq-status-tag"><i aria-hidden="true"></i> آزمون منتشرشده</span><span class="tpq-detail-tag">نتیجه پس از ثبت نهایی</span></div>
+    </div>
+    <div class="tpq-detail-emblem" aria-hidden="true"><span>آ</span><small>CHALLENGE YOURSELF</small></div>
+    <div class="tpq-hero-stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <div class="tpq-detail-layout">
+    <div class="tpq-detail-main">
+      <section class="tpq-panel tpq-overview" aria-labelledby="tpq-overview-title">
+        <div class="tpq-panel-heading"><div><p class="tpq-section-kicker">پیش از شروع</p><h2 id="tpq-overview-title">مشخصات آزمون</h2></div><span class="tpq-panel-index">۰۱</span></div>
+        <div class="tpq-stats-grid">
+          <article class="tpq-stat"><span class="tpq-stat-icon" aria-hidden="true">≋</span><span class="tpq-stat-label">تعداد سؤال</span><strong>{{ presented_count|persian_digits }}</strong><small>سؤال قابل اجرا</small></article>
+          <article class="tpq-stat"><span class="tpq-stat-icon" aria-hidden="true">◷</span><span class="tpq-stat-label">زمان پاسخ‌گویی</span><strong>{% if time_limit_minutes %}{{ time_limit_minutes|persian_digits }}{% else %}آزاد{% endif %}</strong><small>{% if time_limit_minutes %}دقیقه{% else %}بدون محدودیت زمانی{% endif %}</small></article>
+          <article class="tpq-stat"><span class="tpq-stat-icon" aria-hidden="true">٪</span><span class="tpq-stat-label">حدنصاب قبولی</span><strong>{{ pass_score|persian_digits }}٪</strong><small>نمرهٔ لازم برای قبولی</small></article>
+          <article class="tpq-stat"><span class="tpq-stat-icon" aria-hidden="true">✓</span><span class="tpq-stat-label">بازبینی پاسخ‌ها</span><strong>{% if show_correct_answers %}فعال{% else %}غیرفعال{% endif %}</strong><small>پس از پایان آزمون</small></article>
+        </div>
+      </section>
+
+      <section class="tpq-panel tpq-guidelines" aria-labelledby="tpq-guidelines-title">
+        <div class="tpq-panel-heading"><div><p class="tpq-section-kicker">راهنمای شرکت</p><h2 id="tpq-guidelines-title">چند نکته پیش از پاسخ‌گویی</h2></div><span class="tpq-panel-index">۰۲</span></div>
+        <ul class="tpq-guideline-list">
+          <li><span>۱</span><div><strong>با دقت پاسخ دهید</strong><p>متن هر سؤال و تمام گزینه‌ها را با دقت بخوانید.</p></div></li>
+          <li><span>۲</span><div><strong>زمان را مدیریت کنید</strong><p>{% if time_limit_minutes %}برای پاسخ‌گویی به همهٔ سؤال‌ها {{ time_limit_minutes|persian_digits }} دقیقه فرصت دارید.{% else %}این آزمون محدودیت زمانی ندارد.{% endif %}</p></div></li>
+          <li><span>۳</span><div><strong>پیش از ثبت نهایی مرور کنید</strong><p>پس از ارسال، امکان ویرایش پاسخ‌های این تلاش وجود ندارد.</p></div></li>
+        </ul>
+        <p class="tpq-security-note"><span aria-hidden="true">◇</span> پاسخ‌های صحیح پیش از پایان آزمون در اختیار مرورگر قرار نمی‌گیرند.</p>
+      </section>
+    </div>
+
+    <aside class="tpq-start-aside" aria-labelledby="tpq-start-title">
+      <div class="tpq-start-aside-top"><span class="tpq-start-mark" aria-hidden="true">TP</span><span class="tpq-start-overline">YOUR NEXT STEP</span></div>
+      <p class="tpq-section-kicker">آماده‌اید؟</p>
+      <h2 id="tpq-start-title">شروع یک چالش تازه</h2>
+      <p class="tpq-start-copy">با شروع آزمون، زمان و قوانین فعلی برای همین تلاش ثبت خواهند شد.</p>
+      <div class="tpq-start-summary"><span>تعداد سؤال</span><strong>{{ presented_count|persian_digits }}</strong></div>
+      <div class="tpq-start-summary"><span>حدنصاب قبولی</span><strong>{{ pass_score|persian_digits }}٪</strong></div>
+      {% if presented_count %}
+        {% if user.is_authenticated %}
+          {% if attempt %}
+            <a class="tpq-button tpq-button-primary tpq-button-block" href="{% url 'quiz:take' quiz.slug %}">ادامهٔ آزمون نیمه‌تمام <span aria-hidden="true">←</span></a>
+            <p class="tpq-start-hint">یک تلاش فعال برای این آزمون دارید.</p>
+          {% else %}
+            <form method="post" action="{% url 'quiz:start' quiz.slug %}">
+              {% csrf_token %}
+              <button class="tpq-button tpq-button-primary tpq-button-block" type="submit">شروع آزمون <span aria-hidden="true">←</span></button>
+            </form>
+            <p class="tpq-start-hint">با انتخاب شروع، تلاش جدید شما ثبت می‌شود.</p>
+          {% endif %}
+          <a class="tpq-button tpq-button-quiet tpq-button-block" href="{% url 'quiz:history' %}">مشاهدهٔ سوابق من</a>
+        {% else %}
+          <a class="tpq-button tpq-button-primary tpq-button-block" href="{% url 'phone_auth:login' %}?next={% url 'quiz:detail' quiz.slug %}">ورود برای شروع آزمون <span aria-hidden="true">←</span></a>
+          <p class="tpq-start-hint">برای ثبت نتیجه باید وارد حساب کاربری خود شوید.</p>
+        {% endif %}
+      {% else %}
+        <div class="tpq-inline-warning"><strong>آزمون هنوز آمادهٔ اجرا نیست</strong><span>این آزمون سؤال قابل اجرایی ندارد.</span></div>
+      {% endif %}
+      <a class="tpq-back-link" href="{% url 'quiz:list' %}">بازگشت به فهرست آزمون‌ها</a>
+    </aside>
+  </div>
+</main>
+{% endblock %}

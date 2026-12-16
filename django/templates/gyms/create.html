@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}ثبت باشگاه | تاتامی پلاس{% endblock %}
+{% block description %}ثبت اطلاعات پایهٔ باشگاه فیزیکی در تاتامی پلاس.{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="{% static 'css/gyms.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="w tp-gyms-page tp-gym-create-page">
+  <header class="tp-gym-form-heading"><p class="tp-gyms-eyebrow">TATAMI PLUS · CLUB REGISTRATION</p><h1>ثبت باشگاه فیزیکی</h1><p class="tp-gym-muted">اطلاعات پایه و موقعیت دقیق باشگاه را وارد کنید. باشگاه جدید پس از ثبت با وضعیت «در انتظار تأیید» ساخته می‌شود و پس از فعال‌سازی توسط تیم در فهرست عمومی نمایش داده خواهد شد.</p></header>
+  <form class="tp-gym-form" method="post" data-gym-create-form>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="tp-gym-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <section class="tp-gym-form-section"><h2>اطلاعات پایه</h2><div class="tp-gym-form-grid">
+      {% for field in form %}{% if field.name == 'name' or field.name == 'phone' or field.name == 'address' %}{% include "gyms/_form_field.html" with field=field %}{% endif %}{% endfor %}
+    </div></section>
+    <section class="tp-gym-form-section"><h2>موقعیت جغرافیایی</h2><p class="tp-gym-muted">روی نقشه نقطهٔ باشگاه را انتخاب کنید یا مختصات را دستی وارد کنید. مکان دستگاه فقط پس از فشردن دکمه و اجازهٔ مرورگر خوانده می‌شود.</p>
+      <div class="tp-gym-location-picker" data-gym-location-picker>
+        <div class="tp-gym-picker-tools"><button class="btn o s" type="button" data-gym-picker-locate>استفاده از موقعیت دستگاه</button><span data-gym-picker-status role="status" aria-live="polite">مختصات هر دو فیلد لازم است.</span></div>
+        <div class="tp-gym-picker-map" data-gym-picker-map role="region" aria-label="انتخاب موقعیت باشگاه روی نقشه" hidden></div>
+      </div>
+      <div class="tp-gym-form-grid tp-gym-coordinate-fields">
+        {% for field in form %}{% if field.name == 'latitude' or field.name == 'longitude' %}{% include "gyms/_form_field.html" with field=field %}{% endif %}{% endfor %}
+      </div>
+      <p class="tp-gym-form-hint">عرض جغرافیایی باید بین ۹۰- تا ۹۰ و طول جغرافیایی بین ۱۸۰- تا ۱۸۰ باشد. این مقادیر در سمت سرور نیز اعتبارسنجی می‌شوند.</p>
+    </section>
+    <div class="tp-gym-form-actions"><button class="btn" type="submit">ساخت باشگاه</button><a class="btn o" href="{% url 'gyms:directory' %}">بازگشت به فهرست</a></div>
+  </form>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="{% static 'js/gyms.js' %}" defer></script>
+{% endblock %}

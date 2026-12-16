@@ -39,7 +39,7 @@
 
     {% if already %}
       <p class="tp-note">شما از قبل در فهرست هنرجویان این مربی هستید.</p>
-      <a class="btn" href="{% url 'club:coach_detail' invite.coach_id %}">مشاهده صفحه مربی</a>
+      <a class="btn" href="{% url 'coaches:profile_detail' invite.coach_id %}">مشاهده صفحه مربی</a>
     {% elif not invite.is_usable %}
       <p class="tp-error-text" role="alert">این کد دیگر قابل استفاده نیست. از مربی یک کد تازه دریافت کنید.</p>
       <a class="btn o" href="{% url 'coaches:enter_code' %}">وارد کردن کد تازه</a>

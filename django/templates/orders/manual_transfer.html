@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load store_format %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}پرداخت کارت‌به‌کارت سفارش {{ order.number }} | تاتامی پلاس{% endblock %}
+{% block content %}
+<main class="w tp-store-page tp-manual-transfer-page">
+  <nav class="tp-checkout-steps" aria-label="مراحل تسویه‌حساب">
+    <span>۱. نشانی</span>
+    <span>۲. بازبینی سفارش</span>
+    <span aria-current="step">۳. پرداخت کارت‌به‌کارت</span>
+  </nav>
+
+  <header class="sh tp-manual-transfer-header">
+    <div>
+      <span class="eyebrow">MANUAL TRANSFER</span>
+      <h1>پرداخت کارت‌به‌کارت</h1>
+      <p class="mu">شماره سفارش: <bdi dir="ltr">{{ order.number }}</bdi></p>
+    </div>
+    <a class="btn o" href="{% url 'orders:detail' order.number %}">جزئیات سفارش</a>
+  </header>
+
+  <section class="tp-manual-transfer-amount" aria-labelledby="manual-transfer-amount-title">
+    <div class="tp-section-kicker">مبلغ سفارش</div>
+    <h2 id="manual-transfer-amount-title">مبلغ دقیق قابل واریز</h2>
+    <div class="tp-manual-transfer-amount-row">
+      <strong>{{ order.total|price_fa }} <span>تومان</span></strong>
+      <button class="tp-copy-button" type="button" data-copy-value="{{ order.total }}" data-copy-kind="amount" data-copy-label="کپی مبلغ" aria-label="کپی مبلغ سفارش">کپی مبلغ</button>
+    </div>
+    <p>مبلغ را دقیقاً مطابق این عدد واریز کنید. مبلغ از سفارش ثبت‌شده در سامانه گرفته شده است؛ عدد دلخواه وارد نکنید.</p>
+    <p class="tp-manual-transfer-stock-note">توجه: موجودی هنگام تأیید پرداخت توسط مدیریت کنترل و کسر می‌شود؛ تا پیش از آن، کالا به‌صورت قطعی برای این سفارش رزرو نشده است.</p>
+  </section>
+
+  <p class="tp-copy-feedback" data-copy-feedback role="status" aria-live="polite" aria-atomic="true"></p>
+
+  {% if transfer.status == 'awaiting_receipt' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--pending" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">در انتظار واریز و ارسال رسید</h2>
+      <p>پس از واریز مبلغ، تصویر رسید را از همین صفحه ارسال کنید. سفارش پس از بررسی گردش حساب توسط مدیریت تأیید می‌شود.</p>
+    </section>
+  {% elif transfer.status == 'approved' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--success" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">پرداخت تأیید شده است</h2>
+      <p>دریافت وجه بررسی و پرداخت سفارش تأیید شده است.</p>
+      {% if transfer.payment.ref_id %}<p>کد پیگیری: <bdi dir="ltr">{{ transfer.payment.ref_id }}</bdi></p>{% endif %}
+      <a class="btn" href="{% url 'orders:detail' order.number %}">مشاهدهٔ سفارش</a>
+    </section>
+  {% elif transfer.status == 'receipt_submitted' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--pending" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">رسید دریافت شد</h2>
+      <p>رسید شما در انتظار بررسی مدیریت است. تا اعلام نتیجه، رسید دیگری ارسال نکنید و پرداخت را تکرار نکنید.</p>
+      {% if latest_submission %}<p>زمان ثبت رسید: {{ latest_submission.submitted_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</p>{% endif %}
+    </section>
+  {% elif transfer.status == 'needs_resolution' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--attention" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">سفارش نیازمند بررسی دستی است</h2>
+      {% if latest_submission and latest_submission.is_late %}
+        <p>مدرک پس از پایان مهلت ثبت شده است. مدیر باید ابتدا واریز را در گردش حساب بانکی بررسی کند. ثبت مدرک به‌معنای تأیید پرداخت نیست.</p>
+      {% else %}
+        <p>برای تکمیل سفارش، دریافت وجه و وضعیت موجودی باید توسط مدیریت بررسی شود. لطفاً پرداخت دیگری انجام ندهید تا نتیجه اعلام شود.</p>
+      {% endif %}
+      {% if latest_submission and latest_submission.review_note %}<p class="tp-manual-transfer-review-note">توضیح آخرین بررسی: {{ latest_submission.review_note }}</p>{% endif %}
+      <a class="btn o" href="{% url 'orders:detail' order.number %}">مشاهدهٔ جزئیات سفارش</a>
+    </section>
+  {% elif transfer.status == 'refunded' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--attention" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">بازپرداخت ثبت شده است</h2>
+      <p>بازپرداخت وجه توسط مدیریت ثبت شده است. در صورت نیاز به جزئیات بیشتر، از راه‌های ارتباطی رسمی درج‌شده در سایت پیگیری کنید.</p>
+      {% if latest_submission and latest_submission.review_note %}<p class="tp-manual-transfer-review-note">{{ latest_submission.review_note }}</p>{% endif %}
+    </section>
+  {% elif transfer.status == 'cancelled' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--neutral" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">این پرداخت لغو شده است</h2>
+      <p>پرداخت لغو شده و اقلام سفارش به سبد خرید بازگردانده شده‌اند.</p>
+      <a class="btn" href="{% url 'store:cart' %}">مشاهدهٔ سبد خرید</a>
+    </section>
+  {% elif transfer.status == 'expired' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--attention" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">مهلت پرداخت به پایان رسیده است</h2>
+      {% if can_submit_late %}
+        <p>اگر پیش از پایان مهلت وجه را واریز کرده‌اید، می‌توانید مدرک را برای بررسی دستی ثبت کنید. این ارسال به‌معنای تأیید خودکار پرداخت نیست.</p>
+      {% else %}
+        <p>مهلت پرداخت تمام شده است. اگر وجهی واریز کرده‌اید، پرداخت را تکرار نکنید و از راه‌های ارتباطی رسمی درج‌شده در سایت پیگیری کنید.</p>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--neutral" role="status" aria-labelledby="transfer-status-title">
+      <h2 id="transfer-status-title">وضعیت پرداخت</h2>
+      <p>{{ transfer.get_status_display }}</p>
+      <a class="btn o" href="{% url 'orders:detail' order.number %}">مشاهدهٔ جزئیات سفارش</a>
+    </section>
+  {% endif %}
+
+  {% if transfer.status == 'awaiting_receipt' or transfer.status == 'receipt_submitted' or can_submit_late %}
+    <section class="tp-manual-transfer-account" aria-labelledby="manual-transfer-account-title">
+      <div class="tp-section-kicker">BANK DETAILS</div>
+      <h2 id="manual-transfer-account-title">اطلاعات حساب مقصد</h2>
+      <dl>
+        <div><dt>بانک</dt><dd>{{ transfer.bank_name }}</dd></div>
+        <div><dt>صاحب حساب</dt><dd>{{ transfer.account_holder }}</dd></div>
+        <div>
+          <dt>شماره کارت</dt>
+          <dd class="tp-copy-row"><bdi dir="ltr">{{ transfer.card_number }}</bdi><button class="tp-copy-button" type="button" data-copy-value="{{ transfer.card_number }}" data-copy-kind="compact" data-copy-label="کپی شماره کارت" aria-label="کپی شماره کارت">کپی</button></dd>
+        </div>
+        <div>
+          <dt>شماره شبا</dt>
+          <dd class="tp-copy-row"><bdi dir="ltr">{{ transfer.iban }}</bdi><button class="tp-copy-button" type="button" data-copy-value="{{ transfer.iban }}" data-copy-kind="compact" data-copy-label="کپی شماره شبا" aria-label="کپی شماره شبا">کپی</button></dd>
+        </div>
+      </dl>
+      {% if transfer.instructions %}<p class="tp-manual-transfer-instructions">{{ transfer.instructions|linebreaksbr }}</p>{% endif %}
+    </section>
+  {% endif %}
+
+  {% if can_submit or can_submit_late %}
+    {% if can_submit and not can_submit_late %}
+      <section class="tp-manual-transfer-deadline" aria-labelledby="manual-transfer-deadline-title">
+        <div>
+          <div class="tp-section-kicker">PAYMENT DEADLINE</div>
+          <h2 id="manual-transfer-deadline-title">زمان باقی‌مانده برای ارسال رسید</h2>
+          <p>پس از پایان مهلت، مدرک فقط از مسیر بررسی دستی قابل ثبت است و پرداخت خودکار تأیید نمی‌شود.</p>
+        </div>
+        <strong data-countdown data-remaining-seconds="{{ remaining_seconds }}" aria-live="off">در حال محاسبه…</strong>
+        <p class="tp-manual-transfer-expiry">مهلت تا {{ transfer.expires_at|jformat:'%Y/%m/%d %H:%M'|persian_digits }}</p>
+      </section>
+    {% endif %}
+
+    {% if latest_submission and latest_submission.status == 'rejected' %}
+      <section class="tp-manual-transfer-status tp-manual-transfer-status--attention" role="alert" aria-labelledby="previous-receipt-title">
+        <h2 id="previous-receipt-title">رسید قبلی تأیید نشد</h2>
+        <p>{{ latest_submission.review_note|default:'رسید قبلی قابل تأیید نبود.' }}</p>
+        <p>فقط در صورت انجام واریز معتبر، تصویر صحیح را دوباره ارسال کنید.</p>
+      </section>
+    {% endif %}
+
+    <section class="tp-manual-transfer-upload" aria-labelledby="manual-transfer-upload-title">
+      <div class="tp-section-kicker">RECEIPT UPLOAD</div>
+      <h2 id="manual-transfer-upload-title">{% if can_submit_late %}ثبت مدرک واریز دیرهنگام{% else %}ارسال تصویر رسید{% endif %}</h2>
+      <p id="receipt-help">تصویر واضح و کامل رسید را انتخاب کنید. فرمت‌های JPEG، PNG و WebP تا حجم ۸ مگابایت پذیرفته می‌شوند. حداکثر ۵ بار امکان ارسال رسید برای این سفارش وجود دارد؛ دفعات باقی‌مانده: <strong>{{ receipt_attempts_remaining|price_fa }}</strong>.</p>
+      {% if can_submit_late %}<p class="tp-manual-transfer-late-warning">این مدرک مستقیماً وارد بررسی دستی می‌شود و تا تأیید مدیر در گردش حساب، سفارش پرداخت‌شده نخواهد شد.</p>{% endif %}
+      <form method="post" enctype="multipart/form-data" class="tp-manual-transfer-form" data-receipt-submit-once>
+        {% csrf_token %}
+        <div class="tp-field">
+          <label for="id_receipt">تصویر رسید پرداخت <span aria-hidden="true">*</span></label>
+          {{ form.receipt }}
+          <p class="tp-field-hint" id="receipt-file-feedback" data-receipt-file-feedback aria-live="polite">هنوز فایلی انتخاب نشده است.</p>
+          {% for error in form.receipt.errors %}<p class="tp-error-text" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="tp-field">
+          <label for="id_payer_name">نام واریزکننده (اختیاری)</label>
+          {{ form.payer_name }}
+          {% for error in form.payer_name.errors %}<p class="tp-error-text" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="tp-field">
+          <label for="id_tracking_code">کد پیگیری بانکی (اختیاری)</label>
+          {{ form.tracking_code }}
+          {% for error in form.tracking_code.errors %}<p class="tp-error-text" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        {% if form.non_field_errors %}<div class="tp-state tp-state--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <button class="btn" type="submit">{% if can_submit_late %}ثبت مدرک برای بررسی دستی{% else %}ارسال رسید برای بررسی{% endif %}</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if latest_submission and latest_submission.status == 'rejected' and not can_submit and transfer.status != 'cancelled' %}
+    <section class="tp-manual-transfer-status tp-manual-transfer-status--attention" role="status">
+      <h2>امکان ارسال مجدد رسید وجود ندارد</h2>
+      <p>سقف مجاز ارسال رسید تکمیل شده یا مهلت پرداخت پایان یافته است. برای پیگیری، از راه‌های ارتباطی رسمی درج‌شده در سایت استفاده کنید.</p>
+    </section>
+  {% endif %}
+
+  {% if can_cancel %}
+    <form method="post" action="{% url 'orders:manual_transfer_cancel' order.number %}" class="tp-manual-transfer-cancel" data-cancel-confirm>
+      {% csrf_token %}
+      <label class="tp-manual-transfer-confirm-no-transfer">
+        <input type="checkbox" name="confirm_no_transfer" value="yes" required>
+        تأیید می‌کنم هیچ وجهی به حساب مقصد واریز نکرده‌ام و مسئولیت این اعلام را می‌پذیرم.
+      </label>
+      <button class="btn o" type="submit">لغو پرداخت و بازگرداندن اقلام به سبد</button>
+      <p class="mu">اگر وجهی واریز کرده‌اید، پرداخت را لغو نکنید؛ ابتدا مدرک واریز را ثبت کنید.</p>
+    </form>
+  {% endif %}
+
+  <p class="tp-manual-transfer-footnote">بارگذاری رسید به‌معنای تأیید پرداخت نیست. سفارش فقط پس از بررسی گردش حساب و تأیید مدیر، پرداخت‌شده محسوب می‌شود. تصویر رسید عمومی نیست و فقط کارکنان مجاز برای بررسی به آن دسترسی دارند.</p>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/manual-transfer.js' %}?v=20261210-manual-transfer-preview-v1" defer></script>
+{% endblock %}

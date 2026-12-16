@@ -1,39 +1,88 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load persian %}
 {% load club_format %}
 
 {% block title %}{{ episode.title }} | تاتامی پلاس{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/virtual-club.css' %}?v=1.0.2">
+{% endblock %}
 {% block content %}
-<main class="w tp-course-page tp-episode-page">
-  <nav class="tp-crumbs" aria-label="مسیر صفحه">
-    <ol><li><a href="{% url 'home' %}">خانه</a></li><li><a href="{% url 'club:course_list' %}">باشگاه مجازی</a></li><li><a href="{% url 'club:course_detail' episode.course.slug %}">{{ episode.course.title }}</a></li><li aria-current="page">{{ episode.title }}</li></ol>
+<main class="w tp-course-page tp-vc tp-vc-player-page">
+  <nav class="tp-crumbs tp-vc-crumbs" aria-label="مسیر صفحه">
+    <ol>
+      <li><a href="/preview/#/">خانه</a></li>
+      <li><a href="{% url 'club:course_list_preview' %}">باشگاه مجازی</a></li>
+      <li><a href="{% url 'club:course_detail' episode.course.slug %}">{{ episode.course.title }}</a></li>
+      <li aria-current="page">قسمت {{ episode.order|persian_digits }}</li>
+    </ol>
   </nav>
-  <header class="sh tp-episode-heading">
-    <div><span class="eyebrow">COURSE PLAYER</span><h1>{{ episode.order|persian_digits }}. {{ episode.title }}</h1><p class="mu">{{ episode.course.title }} · {{ episode.duration|duration_mmss|persian_digits }} دقیقه</p></div>
+
+  <header class="tp-vc-player-heading">
+    <div>
+      <span class="tp-vc-kicker">NOW LEARNING · {{ episode.course.title }}</span>
+      <h1>{{ episode.title }}</h1>
+      <p>مدت {{ episode.duration|duration_mmss|persian_digits }} · قسمت {{ episode.order|persian_digits }}</p>
+    </div>
+    <a class="btn o" href="{% url 'club:course_detail' episode.course.slug %}">بازگشت به فهرست دوره</a>
   </header>
 
-  <div class="tp-episode-player">
-    <video class="course-video" controls preload="metadata" playsinline controlsList="nodownload"
-      src="{% url 'club:episode_stream' episode.pk %}">
-      مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
-    </video>
-  </div>
+  <section class="tp-vc-player-layout" aria-label="پخش آموزش">
+    <div class="tp-vc-player-main">
+      <div class="tp-vc-player-frame" data-vc-player>
+        <video class="course-video" data-vc-video controls preload="metadata" playsinline controlsList="nodownload" aria-label="ویدئوی آموزشی {{ episode.title }}"{% if episode.course.cover %} poster="{{ episode.course.cover.url }}"{% endif %}
+               src="{% url 'club:episode_stream' episode.pk %}">
+          مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
+        </video>
+      </div>
+      <div class="tp-vc-player-toolbar" aria-label="تنظیمات پخش ویدئو">
+        <label class="tp-vc-speed-control">
+          <span>سرعت پخش</span>
+          <select data-vc-speed aria-label="سرعت پخش ویدئو">
+            <option value="0.75">۰٫۷۵×</option>
+            <option value="1" selected>۱×</option>
+            <option value="1.25">۱٫۲۵×</option>
+            <option value="1.5">۱٫۵×</option>
+            <option value="1.75">۱٫۷۵×</option>
+            <option value="2">۲×</option>
+          </select>
+        </label>
+        <div class="tp-vc-player-actions">
+          <button class="btn o s" type="button" data-vc-fullscreen>تمام‌صفحه</button>
+          <button class="btn o s" type="button" data-vc-pip hidden>تصویر در تصویر</button>
+        </div>
+        <p class="tp-vc-player-status" data-vc-player-status role="status" aria-live="polite">برای شروع آموزش، پخش‌کننده را اجرا کنید.</p>
+      </div>
 
-  <section class="d-c tp-episode-completion">
-    {% if user.is_authenticated %}
-      {% if completed %}
-        <p class="tp-note">این قسمت در پیشرفت شما ثبت شده است.</p>
-      {% else %}
-        <p class="mu">پس از تماشای قسمت، می‌توانید اتمام آن را در حساب خود ثبت کنید.</p>
-        <form method="post" action="{% url 'club:episode_complete' episode.pk %}">
-          {% csrf_token %}
-          <button class="btn" type="submit">این قسمت را تمام کردم</button>
-        </form>
-      {% endif %}
-    {% else %}
-      <p class="mu">برای ثبت پیشرفت، <a class="text-link" href="{% url 'phone_auth:login' %}?next={{ request.path|urlencode }}">وارد حساب کاربری</a> شوید.</p>
-    {% endif %}
-    <a class="btn o" href="{% url 'club:course_detail' episode.course.slug %}">بازگشت به فهرست قسمت‌ها</a>
+      <section class="tp-vc-completion-card" aria-label="ثبت پیشرفت آموزشی">
+        {% if user.is_authenticated %}
+          {% if completed %}
+            <span class="tp-vc-completed-large"><span aria-hidden="true">✓</span> این قسمت در پیشرفت شما ثبت شده است.</span>
+          {% else %}
+            <div>
+              <b>این جلسه را به پایان رساندید؟</b>
+              <p>پس از مشاهدهٔ کامل جلسه، آن را ثبت کنید تا در روند پیشرفت دوره ذخیره شود.</p>
+            </div>
+            <form method="post" action="{% url 'club:episode_complete' episode.pk %}">
+              {% csrf_token %}
+              <button class="btn" type="submit">این قسمت را تمام کردم</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <p>برای ثبت پیشرفت آموزشی، <a class="text-link" href="{% url 'phone_auth:login' %}?next={{ request.path|urlencode }}">وارد حساب کاربری</a> شوید.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="tp-vc-player-aside">
+      <span class="tp-vc-kicker">COURSE NOTE</span>
+      <h2>{{ episode.course.title }}</h2>
+      <p>این جلسه بخشی از مسیر آموزشی دوره است. برای مرور جلسه‌های دیگر و مشاهدهٔ وضعیت دسترسی، به صفحهٔ دوره بازگردید.</p>
+      <a class="btn o tp-vc-wide-button" href="{% url 'club:course_detail' episode.course.slug %}">مشاهدهٔ فهرست قسمت‌ها <span aria-hidden="true">←</span></a>
+    </aside>
   </section>
 </main>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'js/virtual-club.js' %}?v=1.0.2" defer></script>
 {% endblock %}

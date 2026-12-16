@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load persian %}
+{% load jformat %}
+
+{% block title %}سوابق آزمون‌های من | تاتامی پلاس{% endblock %}
+{% block description %}نتایج و سوابق تلاش‌های شما در آزمون‌های تاتامی پلاس.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/quiz-frontend.css?v=20261202-quiz-ui-v1-1">{% endblock %}
+{% block content %}
+<main class="page-main tp-quiz-page tp-quiz-history">
+  <nav class="tpq-breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'quiz:list' %}">آزمون‌ها</a><span aria-hidden="true">/</span><span aria-current="page">سوابق من</span></nav>
+  <header class="tpq-history-hero">
+    <div><p class="tpq-eyebrow"><span class="tpq-eyebrow-mark" aria-hidden="true">TP</span> مسیر پیشرفت شما</p><h1>سوابق آزمون‌های من</h1><p class="tpq-lead">تلاش‌ها و نتیجه‌های ثبت‌شدهٔ خود را یک‌جا ببینید و روند یادگیری‌تان را دنبال کنید.</p></div>
+    <a class="tpq-button tpq-button-secondary" href="{% url 'quiz:list' %}">رفتن به آزمون‌ها <span aria-hidden="true">←</span></a>
+  </header>
+
+  {% if page.object_list %}
+    <section class="tpq-history-section" aria-labelledby="tpq-history-title">
+      <div class="tpq-section-head"><div><p class="tpq-section-kicker">گزارش تلاش‌ها</p><h2 id="tpq-history-title">آزمون‌های ثبت‌شده</h2><p>برای مشاهدهٔ جزئیات هر نتیجه، عنوان آزمون را انتخاب کنید.</p></div><span class="tpq-review-count">{{ page.paginator.count|persian_digits }} تلاش</span></div>
+      <div class="tpq-history-list">
+        {% for attempt in page.object_list %}
+          <article class="tpq-history-card{% if attempt.status == 'expired' %} is-expired{% elif attempt.passed %} is-pass{% else %} is-fail{% endif %}">
+            <div class="tpq-history-main">
+              <span class="tpq-history-icon" aria-hidden="true">{% if attempt.status == 'expired' %}◷{% elif attempt.passed %}✓{% else %}↗{% endif %}</span>
+              <div><h3><a href="{% url 'quiz:result' attempt.pk %}">{{ attempt.quiz.title }}</a></h3>{% if attempt.completed_at %}<time datetime="{{ attempt.completed_at|date:'c' }}">{{ attempt.completed_at|jformat:'%Y/%m/%d - %H:%M'|persian_digits }}</time>{% else %}<time datetime="{{ attempt.created_at|date:'c' }}">{{ attempt.created_at|jformat:'%Y/%m/%d - %H:%M'|persian_digits }}</time>{% endif %}</div>
+            </div>
+            <div class="tpq-history-correct"><span>پاسخ درست</span><strong>{{ attempt.correct_count|persian_digits }} <small>از {{ attempt.total|persian_digits }}</small></strong></div>
+            <div class="tpq-history-score"><span>نمره</span><strong>{{ attempt.score|persian_digits }}٪</strong></div>
+            <div class="tpq-history-status">
+              {% if attempt.status == 'expired' %}<span class="tpq-result-state is-expired">مهلت تمام شد</span>{% elif attempt.passed %}<span class="tpq-result-state is-pass">قبول</span>{% else %}<span class="tpq-result-state is-fail">مردود</span>{% endif %}
+              <a href="{% url 'quiz:result' attempt.pk %}" aria-label="مشاهدهٔ نتیجهٔ {{ attempt.quiz.title }}">مشاهدهٔ نتیجه <span aria-hidden="true">←</span></a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if page.has_other_pages %}
+      <nav class="tpq-pagination" aria-label="صفحه‌بندی سوابق">
+        {% if page.has_previous %}<a class="tpq-page-link" href="?page={{ page.previous_page_number }}">قبلی</a>{% else %}<span class="tpq-page-link is-disabled">قبلی</span>{% endif %}
+        <span class="tpq-page-status">صفحهٔ <strong>{{ page.number|persian_digits }}</strong> از {{ page.paginator.num_pages|persian_digits }}</span>
+        {% if page.has_next %}<a class="tpq-page-link" href="?page={{ page.next_page_number }}">بعدی</a>{% else %}<span class="tpq-page-link is-disabled">بعدی</span>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="tpq-empty" aria-live="polite"><div class="tpq-empty-icon" aria-hidden="true">✓</div><p class="tpq-section-kicker">شروع مسیر پیشرفت</p><h2>هنوز نتیجه‌ای ثبت نکرده‌اید</h2><p>پس از تکمیل اولین آزمون، نمره و جزئیات آن در این صفحه قرار می‌گیرد.</p><a class="tpq-button tpq-button-primary" href="{% url 'quiz:list' %}">انتخاب اولین آزمون <span aria-hidden="true">←</span></a></section>
+  {% endif %}
+</main>
+{% endblock %}

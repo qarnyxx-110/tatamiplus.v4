@@ -1,15 +1,30 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}{% if episode %}ویرایش قسمت{% else %}افزودن قسمت{% endif %} | تاتامی پلاس{% endblock %}
+{% block title %}{% if episode %}ویرایش قسمت{% else %}قسمت تازه{% endif %} | مرکز مربیگری تاتامی پلاس{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard-workspaces.css' %}">{% endblock %}
 {% block content %}
-<main class="w tp-coach-panel">
-  <nav class="tp-crumbs" aria-label="مسیر صفحه"><ol><li><a href="{% url 'coach_panel:course_list' %}">پنل مربی</a></li><li><a href="{% url 'coach_panel:course_edit' course.pk %}">{{ course.title }}</a></li><li aria-current="page">{% if episode %}ویرایش قسمت{% else %}افزودن قسمت{% endif %}</li></ol></nav>
-  <header class="sh"><div><span class="eyebrow">EPISODE EDITOR</span><h1>{% if episode %}{{ episode.title }}{% else %}افزودن قسمت جدید{% endif %}</h1><p class="mu">{{ course.title }}</p></div></header>
-  <form class="d-c tp-editor-form" method="post" enctype="multipart/form-data" data-video-upload-form data-max-upload-bytes="1073741824" novalidate>
-    {% csrf_token %}
-    {% include 'includes/form_fields.html' %}
-    <div class="tp-editor-note"><b>توجه به فایل ویدیو</b><p class="mu sm">فایل ویدیو به‌صورت خصوصی ذخیره می‌شود. فقط MP4 مجاز است و دسترسی هنرجو از طریق مجوز دوره بررسی خواهد شد. قسمت اول دوره همیشه رایگان است.</p></div>
-    <div class="tp-editor-actions"><button class="btn" type="submit">{% if episode %}ذخیره تغییرات{% else %}افزودن قسمت{% endif %}</button><a class="btn o" href="{% url 'coach_panel:course_edit' course.pk %}">بازگشت به دوره</a></div>
-  </form>
+<main class="page-main shop-main tp-dashboard tp-dashboard--coach tp-dashboard--coach-editor">
+  <header class="tp-dashboard__heading">
+    <div class="tp-dashboard__heading-copy"><p class="tp-dashboard__eyebrow">COACH WORKSPACE · LESSON EDITOR</p><h1>{% if episode %}{{ episode.title }}{% else %}افزودن قسمت به دوره{% endif %}</h1><p class="tp-dashboard__lead">دوره: {{ course.title }}</p></div>
+    <div class="tp-dashboard__heading-actions"><a class="btn o" href="{% url 'coach_panel:course_edit' course.pk %}">بازگشت به دوره</a></div>
+  </header>
+  {% include 'includes/dashboard/coach_nav.html' with active='courses' %}
+  <section class="tp-dashboard__panel" aria-labelledby="tp-coach-episode-form-title">
+    <div class="tp-dashboard__section-heading"><div><p class="tp-dashboard__eyebrow">LESSON CONTENT</p><h2 id="tp-coach-episode-form-title">اطلاعات قسمت</h2></div></div>
+    <form class="auth-form tp-dashboard__form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="form-field tp-dashboard__field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="tp-dashboard__form-actions"><button class="button button-dark" type="submit">{% if episode %}ذخیرهٔ تغییرات{% else %}افزودن قسمت{% endif %}</button></div>
+    </form>
+  </section>
 </main>
 {% endblock %}
