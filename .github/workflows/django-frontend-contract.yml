@@ -178,7 +178,7 @@ jobs:
           assert "{% include 'includes/form_fields.html' %}" in login
           assert "{% url 'phone_auth:verify_otp' %}" in otp
           assert "{% url 'phone_auth:send_otp' %}" in otp
-          assert "{% include 'includes/form_fields.html' %}" in profile
+          assert "{% csrf_token %}" in profile and "{% for field in form %}" in profile
           assert "{% url 'gems:history' %}" in gem_badge
           assert "tp-gem-table" in gem_history and "tp-gem-positive" in gem_history
           assert all("page-main" not in source and "button-dark" not in source for source in order_sources)
