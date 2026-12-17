@@ -86,6 +86,7 @@ assert.ok(otpJs.includes("normalizeDigits") && otpJs.includes("٠١٢٣٤٥٦٧�
 assert.ok(otpJs.includes("event.clipboardData?.getData('text/plain')"), 'OTP must support pasting a complete code');
 assert.ok(otpJs.includes("input.maxLength = 6") && otpJs.includes("input.value.length !== 6"), 'OTP must preserve the exact six-digit client contract');
 assert.ok(!otpJs.includes("document.currentScript") && !otpJs.includes("data-otp-css"), 'OTP behavior must not depend on dynamic CSS discovery');
+assert.ok(authUiInstaller.includes("abort_install") && authUiInstaller.includes("ROLLBACK_INCOMPLETE") && authUiInstaller.includes("if ! cmp -s"), 'Installer must explicitly rollback on HTTP/source mismatches, not rely on errexit in OR-lists');
 assert.ok(authUiInstaller.includes("OTP_BACKEND_NOT_SIX_DIGIT_READY") && authUiInstaller.includes("OTP_BACKEND_SIX_DIGIT_CONTRACT_OK"), 'Installer must refuse an incompatible live OTP backend before mutation');
 assert.ok(authUiInstaller.includes("OTPVerifyForm max_length=6") && authUiInstaller.includes("consume_otp independently rejects non-six-digit input"), 'Installer must verify both form and consume-service six-digit checks');
 assert.ok(authUiInstaller.includes("manage.py findstatic") && authUiInstaller.includes("sha256sum") && authUiInstaller.includes("curl"), 'cPanel installer must verify source, destination and public HTTP assets');
