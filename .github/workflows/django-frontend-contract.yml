@@ -380,12 +380,22 @@ jobs:
 
           send_source = function_source(services_text, "accounts/auth_services.py", "send_otp")
           consume_source = function_source(services_text, "accounts/auth_services.py", "consume_otp")
+          verify_source = function_source(services_text, "accounts/auth_services.py", "verify_otp")
 
           missing = []
           if max_length != 6:
               missing.append("OTPVerifyForm max_length=6")
-          if not clean_code or "translate(" not in clean_code or not has_six_digit_regex(clean_code):
-              missing.append("OTPVerifyForm.clean_code normalizes Persian/Arabic digits and accepts only [0-9]{6}")
+          if (
+              not clean_code
+              or "translate(" not in clean_code
+              or "۰۱۲۳۴۵۶۷۸۹" not in clean_code
+              or "٠١٢٣٤٥٦٧٨٩" not in clean_code
+              or clean_code.find("translate(") > clean_code.find("fullmatch")
+              or not has_six_digit_regex(clean_code)
+          ):
+              missing.append("OTPVerifyForm.clean_code normalizes both Persian and Arabic digits before exact [0-9]{6} validation")
+          if "consume_otp(" not in verify_source:
+              missing.append("verify_otp routes through the exact-six consume_otp guard")
           if not re.search(r"secrets\.randbelow\(\s*1_000_000\s*\)", send_source) or not re.search(r":0?6d", send_source):
               missing.append("send_otp fallback generator creates six digits")
           if not has_six_digit_regex(send_source):
