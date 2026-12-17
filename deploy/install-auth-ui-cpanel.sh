@@ -50,6 +50,15 @@ STATIC_FILES=(
 )
 
 cleanup() { rm -rf "$TMP"; }
+abort_install() {
+  local message="$1"
+  echo "ERROR: $message" >&2
+  if [[ "$MUTATION_STARTED" == "1" ]]; then
+    rollback || true
+    MUTATION_STARTED=0
+  fi
+  exit 1
+}
 rollback() {
   set +e
   local rollback_failed=0
@@ -226,6 +235,88 @@ for relative in sorted(expected):
 print("HANDOFF_MANIFEST_OK | 6 auth files")
 PY
 
+# Fail closed unless the deployed backend enforces exactly six digits end-to-end.
+"$PY" - "$APP" <<'PY'
+import ast
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+forms_path = root / "accounts/forms.py"
+services_path = root / "accounts/auth_services.py"
+if not forms_path.is_file() or not services_path.is_file():
+    raise SystemExit("OTP_BACKEND_NOT_SIX_DIGIT_READY: accounts/forms.py or accounts/auth_services.py is missing")
+
+forms_text = forms_path.read_text(encoding="utf-8")
+services_text = services_path.read_text(encoding="utf-8")
+
+def function_source(source, filename, function_name):
+    tree = ast.parse(source, filename=filename)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == function_name:
+            return ast.get_source_segment(source, node) or ""
+    raise SystemExit(f"OTP_BACKEND_NOT_SIX_DIGIT_READY: missing {filename}.{function_name}")
+
+forms_tree = ast.parse(forms_text, filename=str(forms_path))
+otp_class = next((node for node in forms_tree.body
+                  if isinstance(node, ast.ClassDef) and node.name == "OTPVerifyForm"), None)
+if otp_class is None:
+    raise SystemExit("OTP_BACKEND_NOT_SIX_DIGIT_READY: OTPVerifyForm missing")
+
+code_field = None
+clean_code = None
+for node in otp_class.body:
+    if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "code" for t in node.targets):
+        code_field = node.value
+    if isinstance(node, ast.FunctionDef) and node.name == "clean_code":
+        clean_code = ast.get_source_segment(forms_text, node) or ""
+
+max_length = None
+if isinstance(code_field, ast.Call):
+    max_length = next((kw.value.value for kw in code_field.keywords
+                       if kw.arg == "max_length" and isinstance(kw.value, ast.Constant)), None)
+
+def has_six_digit_regex(source, argument="code"):
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "fullmatch":
+            try:
+                pattern = ast.literal_eval(node.args[0])
+            except Exception:
+                continue
+            if pattern == r"[0-9]{6}" and len(node.args) > 1:
+                second = node.args[1]
+                if isinstance(second, ast.Name) and second.id == argument:
+                    return True
+    return False
+
+send_source = function_source(services_text, "accounts/auth_services.py", "send_otp")
+consume_source = function_source(services_text, "accounts/auth_services.py", "consume_otp")
+
+missing = []
+if max_length != 6:
+    missing.append("OTPVerifyForm max_length=6")
+if not clean_code or "translate(" not in clean_code or not has_six_digit_regex(clean_code):
+    missing.append("OTPVerifyForm.clean_code normalizes Persian/Arabic digits and accepts only [0-9]{6}")
+if not re.search(r"secrets\.randbelow\(\s*1_000_000\s*\)", send_source) or not re.search(r":0?6d", send_source):
+    missing.append("send_otp fallback generator creates six digits")
+if not has_six_digit_regex(send_source):
+    missing.append("send_otp rejects provider results other than six ASCII digits")
+if not has_six_digit_regex(consume_source):
+    missing.append("consume_otp independently rejects non-six-digit input")
+
+if missing:
+    print("OTP_BACKEND_NOT_SIX_DIGIT_READY")
+    for item in missing:
+        print(" - " + item)
+    raise SystemExit(1)
+
+print("OTP_BACKEND_SIX_DIGIT_CONTRACT_OK")
+PY
+
 cd "$APP"
 "$PY" manage.py check
 
@@ -261,11 +352,9 @@ done
 # Verify that Django's staticfiles finder sees the source files before publishing them.
 for rel in "${STATIC_FILES[@]}"; do
   finder_output="$( "$PY" manage.py findstatic "$rel" --first --verbosity 1 )"
-  grep -Fq "$STATIC_SOURCE/$rel" <<< "$finder_output" || {
-    echo "ERROR: Django staticfiles finder did not resolve the expected source for $rel:" >&2
-    printf '%s\n' "$finder_output" >&2
-    false
-  }
+  if ! grep -Fq "$STATIC_SOURCE/$rel" <<< "$finder_output"; then
+    abort_install "Django staticfiles finder did not resolve the expected source for $rel: $finder_output"
+  fi
   install -D -m 0644 "$STATIC_SOURCE/$rel" "$STATIC_ROOT/$rel"
 done
 
@@ -284,32 +373,35 @@ done
 # These are hard dependencies of the current auth page; require them in the configured public root.
 test -s "$STATIC_SOURCE/css/tatami.css"
 test -s "$STATIC_ROOT/css/tatami.css"
-cmp -s "$STATIC_SOURCE/css/tatami.css" "$STATIC_ROOT/css/tatami.css" || {
-  echo "ERROR: Existing public tatami.css differs from Django's configured static source; refusing a partial auth deployment." >&2
-  false
-}
+if ! cmp -s "$STATIC_SOURCE/css/tatami.css" "$STATIC_ROOT/css/tatami.css"; then
+  abort_install "Existing public tatami.css differs from Django's configured static source; refusing a partial auth deployment."
+fi
 test -s "$STATIC_SOURCE/images/judo/judo-home-hero.jpg"
 test -s "$STATIC_ROOT/images/judo/judo-home-hero.jpg"
-cmp -s "$STATIC_SOURCE/images/judo/judo-home-hero.jpg" "$STATIC_ROOT/images/judo/judo-home-hero.jpg" || {
-  echo "ERROR: Public auth background image differs from the configured static source." >&2
-  false
-}
-grep -Fq '.tp-auth-layout{display:grid' "$STATIC_ROOT/css/tatami.css"
+if ! cmp -s "$STATIC_SOURCE/images/judo/judo-home-hero.jpg" "$STATIC_ROOT/images/judo/judo-home-hero.jpg"; then
+  abort_install "Public auth background image differs from the configured static source."
+fi
+if ! grep -Fq '.tp-auth-layout{display:grid' "$STATIC_ROOT/css/tatami.css"; then
+  abort_install "The public tatami.css does not contain the auth layout base selector."
+fi
 
 # Verify the files through the actual domain and STATIC_URL, not just on disk.
 for rel in "css/tatami.css" "css/auth-flow.css" "css/otp-verify.css" "js/otp-verify.js" "images/judo/judo-home-hero.jpg"; do
   output="$TMP/$(printf '%s' "$rel" | tr '/' '_')"
   url="$SITE_ORIGIN$STATIC_URL$rel?auth_ui_check=$STAMP"
   status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 --output "$output" --write-out '%{http_code}' "$url")"
-  [[ "$status" == "200" ]] || { echo "HTTP $status for $url" >&2; false; }
-  [[ -s "$output" ]] || { echo "Empty HTTP response: $url" >&2; false; }
+  if [[ "$status" != "200" ]]; then
+    abort_install "HTTP $status for $url"
+  fi
+  if [[ ! -s "$output" ]]; then
+    abort_install "Empty HTTP response: $url"
+  fi
 
   case "$rel" in
     css/tatami.css|css/auth-flow.css|css/otp-verify.css|js/otp-verify.js|images/judo/judo-home-hero.jpg)
-      cmp -s "$output" "$STATIC_ROOT/$rel" || {
-        echo "Public HTTP bytes differ from STATIC_ROOT: $rel" >&2
-        false
-      }
+      if ! cmp -s "$output" "$STATIC_ROOT/$rel"; then
+        abort_install "Public HTTP bytes differ from STATIC_ROOT: $rel"
+      fi
       ;;
 
   esac

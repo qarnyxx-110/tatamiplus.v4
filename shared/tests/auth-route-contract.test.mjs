@@ -77,8 +77,8 @@ assert.ok(otpTemplate.includes("v=20261217-auth-ui-reliable-v2"), 'OTP JavaScrip
 assert.ok(authFlowCss.includes("display:grid;width:100%;max-width:70rem") && authFlowCss.includes('font-family:"Vazirmatn",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif'), 'Auth layout must provide its own structural and Persian-safe system-font fallbacks');
 assert.ok(authFlowCss.includes("--tp-auth-text-primary:var(--tp-color-text-primary,#ECE7DF)"), 'Auth design must remain readable when shared theme tokens are unavailable');
 assert.ok(otpCss.includes("--tp-otp-ui-ready:1"), 'OTP visual slots must be enabled only when the direct CSS is available');
-const otpAuthTokens = [...new Set([...otpCss.matchAll(/var\((--tp-auth-[\\w-]+)/g)].map(match => match[1]))];
-const declaredAuthTokens = new Set([...authFlowCss.matchAll(/(--tp-auth-[\\w-]+)\\s*:/g)].map(match => match[1]));
+const otpAuthTokens = [...new Set([...otpCss.matchAll(/var\((--tp-auth-[\w-]+)/g)].map(match => match[1]))];
+const declaredAuthTokens = new Set([...authFlowCss.matchAll(/(--tp-auth-[\w-]+)\s*:/g)].map(match => match[1]));
 for (const token of otpAuthTokens) {
   assert.ok(declaredAuthTokens.has(token), 'OTP token must be declared by auth-flow.css: ' + token);
 }
@@ -86,6 +86,8 @@ assert.ok(otpJs.includes("normalizeDigits") && otpJs.includes("٠١٢٣٤٥٦٧�
 assert.ok(otpJs.includes("event.clipboardData?.getData('text/plain')"), 'OTP must support pasting a complete code');
 assert.ok(otpJs.includes("input.maxLength = 6") && otpJs.includes("input.value.length !== 6"), 'OTP must preserve the exact six-digit client contract');
 assert.ok(!otpJs.includes("document.currentScript") && !otpJs.includes("data-otp-css"), 'OTP behavior must not depend on dynamic CSS discovery');
+assert.ok(authUiInstaller.includes("OTP_BACKEND_NOT_SIX_DIGIT_READY") && authUiInstaller.includes("OTP_BACKEND_SIX_DIGIT_CONTRACT_OK"), 'Installer must refuse an incompatible live OTP backend before mutation');
+assert.ok(authUiInstaller.includes("OTPVerifyForm max_length=6") && authUiInstaller.includes("consume_otp independently rejects non-six-digit input"), 'Installer must verify both form and consume-service six-digit checks');
 assert.ok(authUiInstaller.includes("manage.py findstatic") && authUiInstaller.includes("sha256sum") && authUiInstaller.includes("curl"), 'cPanel installer must verify source, destination and public HTTP assets');
 
 assert.ok(authFlowCss.includes('font-family:"Vazirmatn",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif'), 'Persian text must have explicit system-font fallbacks');
