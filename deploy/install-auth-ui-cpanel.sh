@@ -152,7 +152,7 @@ mkdir -p "$TEMPLATE_ROOT" "$STATIC_SOURCE" "$STATIC_ROOT" "$BACKUP/app" "$BACKUP
 : > "$BACKUP/app-absent.txt"
 : > "$BACKUP/static-absent.txt"
 
-# The full handoff manifest is SHA-256 checked, but only these six allowlisted files are installed.
+# The six allow-listed auth files are checked against the handoff manifest; no unrelated frontend files are installed.
 "$PY" - "$STAGE" <<'PY'
 import hashlib
 import json
