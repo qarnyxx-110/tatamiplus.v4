@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 const installerPath = new URL('../../deploy/install-auth-ui-cpanel.sh', import.meta.url);
 const installer = fs.readFileSync(installerPath, 'utf8');
 const marker = '"$PY" - "$APP" <<\'PY\'\n';
-const markerIndex = installer.indexOf(marker);
+const markerIndex = installer.lastIndexOf(marker);
 assert.notEqual(markerIndex, -1, 'Installer must contain the live backend OTP preflight');
 const start = markerIndex + marker.length;
 const end = installer.indexOf('\nPY\n', start);
