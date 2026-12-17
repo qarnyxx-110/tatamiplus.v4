@@ -1,10 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
+{% block extra_head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/auth-flow.css' %}?v=20261217-auth-ui-reliable-v2">
+  <link rel="stylesheet" href="{% static 'css/otp-verify.css' %}?v=20261217-auth-ui-reliable-v2">
+{% endblock %}
 {% block content %}
-<main class="w tp-auth-layout" data-page-layout="auth">
+<main class="w tp-auth-layout" data-page-layout="auth" data-auth-design="editorial">
   <section class="tp-auth-main" aria-labelledby="auth-page-title">
-    <div class="tp-auth-card">
-      {% block auth_content %}{% endblock %}
-    </div>
+    <div class="tp-auth-card">{% block auth_content %}{% endblock %}</div>
     {% block auth_after_card %}{% endblock %}
   </section>
   {% include "components/auth_aside.html" %}
