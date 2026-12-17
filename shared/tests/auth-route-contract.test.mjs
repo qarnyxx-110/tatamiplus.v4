@@ -5,6 +5,10 @@ const bridge = fs.readFileSync(new URL('../src/js/shared/django-route-bridge.js'
 const auth = fs.readFileSync(new URL('../src/js/shared/auth.js', import.meta.url), 'utf8');
 const router = fs.readFileSync(new URL('../src/js/shared/router.js', import.meta.url), 'utf8');
 const loginTemplate = fs.readFileSync(new URL('../../django/templates/accounts/login.html', import.meta.url), 'utf8');
+const otpTemplate = fs.readFileSync(new URL('../../django/templates/accounts/otp_verify.html', import.meta.url), 'utf8');
+const authLayoutTemplate = fs.readFileSync(new URL('../../django/templates/layouts/auth.html', import.meta.url), 'utf8');
+const authFlowCss = fs.readFileSync(new URL('../../django/static/css/auth-flow.css', import.meta.url), 'utf8');
+const otpCss = fs.readFileSync(new URL('../../django/static/css/otp-verify.css', import.meta.url), 'utf8');
 
 assert.ok(bridge.includes("const backendRole = role === 'club' ? 'gym' : role;"), 'Legacy Preview club role must map to Django gym role');
 assert.ok(bridge.includes("if (backendRole && !['student', 'coach', 'gym'].includes(backendRole)) return '';"), 'Only backend-supported roles may be forwarded');
@@ -42,3 +46,18 @@ assert.ok(auth.includes("L('tp:me',null)"), 'Existing Preview local account rest
 assert.ok(auth.includes('ثبت‌نام واقعی باشگاه فیزیکی') && auth.includes('ورود و ثبت‌نام در سامانهٔ اصلی'), 'The club role card must describe the real Django registration path');
 
 console.log('Django auth route, gym entry and template contract: PASS');
+
+
+assert.ok(authLayoutTemplate.includes('data-auth-design="editorial"'), 'Auth layout must opt into the page-scoped editorial design');
+assert.ok(authLayoutTemplate.includes("css/auth-flow.css"), 'Auth design stylesheet must load from the shared auth layout');
+assert.ok(loginTemplate.includes('id="tp-sms-login-form"'), 'SMS login form must keep its stable identifier');
+assert.ok(loginTemplate.includes("phone_auth:sms_login"), 'SMS login must keep its real endpoint');
+assert.ok(loginTemplate.includes('name="{{ form.role.html_name }}"'), 'Role cards must preserve Django role field name');
+for (const role of ['student', 'coach', 'gym']) assert.ok(loginTemplate.includes('tp-auth-role-' + role), 'SMS role picker must include ' + role);
+assert.ok(loginTemplate.includes('{% for field in form.hidden_fields %}{{ field }}{% endfor %}'), 'SMS form must keep hidden next_url state');
+assert.ok(otpTemplate.includes('phone_auth:verify_otp') && otpTemplate.includes('phone_auth:send_otp'), 'OTP verify and resend routes must remain unchanged');
+assert.ok(otpTemplate.includes('maxlength="6"') && otpTemplate.includes('pattern="[0-9۰-۹٠-٩]{6}"'), 'OTP must remain exactly six digits with Persian/Arabic numerals');
+assert.ok(otpTemplate.includes('autocomplete="one-time-code"') && otpTemplate.includes('data-tp-otp-slot="5"'), 'OTP must retain autofill and six visual slots');
+assert.ok(otpTemplate.includes('phone_auth:sms_login'), 'Changing the phone number must return to the SMS login route');
+assert.ok(authFlowCss.includes('var(--tp-color-brand)') && authFlowCss.includes('var(--tp-color-accent)'), 'Auth styles must use the live Tatami brand tokens');
+assert.ok(otpCss.includes('--tp-otp-ui-ready:1') && otpCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))'), 'OTP CSS must preserve six-slot enhancement contract');
