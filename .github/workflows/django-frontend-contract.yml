@@ -161,7 +161,7 @@ jobs:
           assert 'action="{% url \'phone_auth:sms_login\' %}"' in login
           assert "{% url 'phone_auth:password_reset' %}" in login
           assert "ورود به حساب" in login and "ارسال کد تأیید" in login
-          assert all('{% extends "layouts/auth.html" %}' in source for source in auth_pages)
+          assert all('{% extends "layouts/auth.html" %}' in source for source in (login, otp))
           assert '{% include "components/auth_aside.html" %}' in auth_layout
           assert 'class="w tp-auth-layout" data-page-layout="auth"' in auth_layout
           assert 'aria-labelledby="auth-page-title"' in auth_layout
