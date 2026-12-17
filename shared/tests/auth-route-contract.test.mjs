@@ -55,7 +55,9 @@ assert.ok(authLayoutTemplate.includes("css/auth-flow.css"), 'Auth design stylesh
 assert.ok(loginTemplate.includes('id="tp-sms-login-form"'), 'SMS login form must keep its stable identifier');
 assert.ok(loginTemplate.includes("phone_auth:sms_login"), 'SMS login must keep its real endpoint');
 assert.ok(loginTemplate.includes('name="{{ form.role.html_name }}"'), 'Role cards must preserve Django role field name');
-for (const role of ['student', 'coach', 'gym']) assert.ok(loginTemplate.includes('tp-auth-role-' + role), 'SMS role picker must include ' + role);
+assert.ok(loginTemplate.includes('{% for choice_value, choice_label in form.role.field.choices %}'), 'Role cards must render from Django role choices rather than hard-coded IDs');
+assert.ok(loginTemplate.includes('id="tp-auth-role-{{ choice_value }}"') && loginTemplate.includes('for="tp-auth-role-{{ choice_value }}"'), 'Role cards must keep stable radio labels and IDs for each dynamic role value');
+assert.ok(loginTemplate.includes('name="{{ form.role.html_name }}"') && loginTemplate.includes('value="{{ choice_value }}"'), 'Role choice values and Django field name must remain unchanged');
 assert.ok(loginTemplate.includes('{% for field in form.hidden_fields %}{{ field }}{% endfor %}'), 'SMS form must keep hidden next_url state');
 assert.ok(otpTemplate.includes('phone_auth:verify_otp') && otpTemplate.includes('phone_auth:send_otp'), 'OTP verify and resend routes must remain unchanged');
 assert.ok(otpTemplate.includes('maxlength="6"') && otpTemplate.includes('pattern="[0-9۰-۹٠-٩]{6}"'), 'OTP must remain exactly six digits with Persian/Arabic numerals');
