@@ -24,6 +24,7 @@ name: Django frontend checks and cPanel handoff
       - "shared/tests/django-bridge.test.mjs"
       - "shared/tests/auth-route-contract.test.mjs"
       - "shared/tests/auth-ui-browser.test.mjs"
+      - "shared/tests/auth-installer-contract.test.mjs"
       - "django/STORE_CHECKOUT_FRONTEND_HANDOFF.md"
       - "shared/src/data/store-products.json"
       - "shared/src/design/tokens.json"
@@ -31,6 +32,700 @@ name: Django frontend checks and cPanel handoff
       - "deploy/install-auth-ui-cpanel.sh"
       - "deploy/INSTALL_AUTH_UI.fa.md"
       - ".github/workflows/django-frontend-contract.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "django/templates/**"
+      - "django/static/**"
+      - "shared/build.js"
+      - "shared/src/css/**"
+      - "shared/src/js/shared/django-route-bridge.js"
+      - "shared/src/js/shared/router.js"
+      - "shared/src/js/shared/views-core.js"
+      - "shared/src/js/shared/views-specialist-services.js"
+      - "shared/src/js/shared/views-videos.js"
+      - "shared/src/js/shared/views-online-coach.js"
+      - "shared/src/js/shared/views-tatamipedia.js"
+      - "shared/src/js/shared/videos.js"
+      - "shared/src/data/tatamipedia.json"
+      - "shared/tests/public.test.mjs"
+      - "shared/tests/run-all.mjs"
+      - "shared/tests/django-bridge.test.mjs"
+      - "shared/tests/auth-route-contract.test.mjs"
+      - "shared/tests/auth-ui-browser.test.mjs"
+      - "shared/tests/auth-installer-contract.test.mjs"
+      - "django/STORE_CHECKOUT_FRONTEND_HANDOFF.md"
+      - "shared/src/data/store-products.json"
+      - "shared/src/design/tokens.json"
+      - "deploy/frontend-manifest.json"
+      - "deploy/install-auth-ui-cpanel.sh"
+      - "deploy/INSTALL_AUTH_UI.fa.md"
+      - ".github/workflows/django-frontend-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    name: Validate Django frontend and build cPanel handoff
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out frontend source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check browser JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check django/static/js/tatami.js
+          node --check django/static/js/module-pages.js
+          node --check django/static/js/home-restored.js
+          node --check django/static/js/reference-store.js
+          node --check django/static/js/tatami-admin-navigation.js
+          node --check shared/src/js/shared/django-route-bridge.js
+          node --check shared/src/js/shared/views-specialist-services.js
+          node --check shared/src/js/shared/views-online-coach.js
+          node --check shared/src/js/shared/views-tatamipedia.js
+          node --check django/static/js/otp-verify.js
+          bash -n deploy/install-auth-ui-cpanel.sh
+
+      - name: Verify shared design system output
+        run: |
+          set -euo pipefail
+          node shared/build.js
+          git diff --exit-code -- django/static/css/tatami.css
+
+      - name: Check frontend patch contracts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+
+          base = Path("django/templates/base.html").read_text(encoding="utf-8")
+          navigation = Path("django/templates/components/platform_navigation.html").read_text(encoding="utf-8")
+          login = Path("django/templates/accounts/login.html").read_text(encoding="utf-8")
+          otp = Path("django/templates/accounts/otp_verify.html").read_text(encoding="utf-8")
+          profile = Path("django/templates/accounts/complete_profile.html").read_text(encoding="utf-8")
+          auth_layout = Path("django/templates/layouts/auth.html").read_text(encoding="utf-8")
+          auth_aside = Path("django/templates/components/auth_aside.html").read_text(encoding="utf-8")
+          auth_pages = [login, otp, profile]
+          auth_ui_css = Path("shared/src/css/ui.css").read_text(encoding="utf-8")
+          gem_history = Path("django/templates/gems/history.html").read_text(encoding="utf-8")
+          gem_badge = Path("django/templates/components/gem_badge.html").read_text(encoding="utf-8")
+          order_templates = [
+              Path("django/templates/orders") / name
+              for name in ("address.html", "review.html", "payment_result.html", "order_list.html", "order_detail.html")
+          ]
+          order_sources = [path.read_text(encoding="utf-8") for path in order_templates]
+          shared_css = Path("django/static/css/tatami.css").read_text(encoding="utf-8")
+          frontend_manifest = json.loads(Path("deploy/frontend-manifest.json").read_text(encoding="utf-8"))
+          admin = Path("django/templates/admin/base_site.html").read_text(encoding="utf-8")
+          admin_index = Path("django/templates/admin/index.html").read_text(encoding="utf-8")
+          store_template = Path("django/templates/store/product_list.html").read_text(encoding="utf-8")
+          store_detail_template = Path("django/templates/store/product_detail.html").read_text(encoding="utf-8")
+          store_card_template = Path("django/templates/components/store_product_card.html").read_text(encoding="utf-8")
+          store_card = Path("django/templates/components/store_product_card.html").read_text(encoding="utf-8")
+          coach_join = Path("django/templates/coaches/join.html").read_text(encoding="utf-8")
+          coach_join_entry = Path("django/templates/coaches/join_enter.html").read_text(encoding="utf-8")
+          coach_students = Path("django/templates/coaches/coach_students.html").read_text(encoding="utf-8")
+          bridge = Path("shared/src/js/shared/django-route-bridge.js").read_text(encoding="utf-8")
+          module_pages = Path("django/static/js/module-pages.js").read_text(encoding="utf-8")
+          reference_catalog = json.loads(Path("django/static/data/reference-store-catalog.json").read_text(encoding="utf-8"))
+          import_catalog = json.loads(Path("deploy/store-catalog-import.json").read_text(encoding="utf-8"))
+          episode = Path("django/templates/club/coach/episode_form.html").read_text(encoding="utf-8")
+          js = Path("django/static/js/tatami.js").read_text(encoding="utf-8")
+          admin_css = Path("django/static/css/tatami-admin.css").read_text(encoding="utf-8")
+          admin_navigation_css = Path("django/static/css/tatami-admin-navigation.css").read_text(encoding="utf-8")
+          admin_workspace_css = Path("django/static/css/tatami-admin-workspace.css").read_text(encoding="utf-8")
+          admin_navigation_text_css = Path("django/static/css/tatami-admin-navigation-text.css").read_text(encoding="utf-8")
+          for selector in (".tpa-visually-hidden-caption", ".tpa-app-heading-row", ".tpa-app-heading", "grid-template-columns: minmax(0, 1fr) 28px 34px", ".tpa-app-label", ".tpa-model-heading", "width: 68px", "@media (max-width: 1100px) and (min-width: 768px)", "@media (max-width: 767px)"):
+              assert selector in admin_navigation_text_css, f"Missing measured Persian navigation rule: {selector}"
+          for selector in ("body.change-form #content-main form fieldset.aligned .form-row", ".submit-row input.default", ".submit-row a.deletelink", "#nav-sidebar > .tpa-nav-group > table > caption", "@media (max-width: 767px)"):
+              assert selector in admin_workspace_css, f"Missing Admin workspace styling: {selector}"
+          admin_navigation_js = Path("django/static/js/tatami-admin-navigation.js").read_text(encoding="utf-8")
+          for app_name in ("حساب‌های کاربری", "کاربران و دسترسی‌ها", "باشگاه", "مربیان", "جم", "سفارش‌ها", "فروشگاه", "وبلاگ"):
+              assert app_name in admin_navigation_js, f"Missing Persian app display name: {app_name}"
+          assert "dataset.tpaAppName" in admin_navigation_js and "modelHeading.append(star)" in admin_navigation_js
+          assert "tpa-app-heading-row" in admin_navigation_js and "headingCell.colSpan = 3" in admin_navigation_js
+          assert 'group.querySelector(".tpa-app-heading-row a.section")' in admin_navigation_js
+          for selector in ("#nav-sidebar > .tpa-nav-group", ".tpa-group-toggle", ".tpa-favorite-toggle", ".tpa-command-overlay", ".tpa-nav-compact", "@media (max-width: 767px)"):
+              assert selector in admin_navigation_css, f"Missing navigation UI rule: {selector}"
+          for feature in ("nav-sidebar", "tpa-command-trigger", "tpa-favorite-toggle", "tpa-group-collapsed", "KEYS.recent", "model-"):
+              assert feature in admin_navigation_js, f"Missing navigation behavior: {feature}"
+          module_css = Path("django/static/css/module-pages.css").read_text(encoding="utf-8")
+          backend_css = Path("django/static/css/backend-templates.css").read_text(encoding="utf-8")
+          manifest = json.loads(Path("deploy/frontend-manifest.json").read_text(encoding="utf-8"))
+
+          assert '{% if mode == "password" %}' in login
+          assert 'data-auth-form="password-login"' in login
+          assert 'data-auth-form="sms-login"' in login
+          assert 'action="{% url \'phone_auth:login\' %}"' in login
+          assert 'action="{% url \'phone_auth:sms_login\' %}"' in login
+          assert "{% url 'phone_auth:password_reset' %}" in login
+          assert "ورود به حساب" in login and "ارسال کد تأیید" in login
+          assert all('{% extends "layouts/auth.html" %}' in source for source in (login, otp))
+          assert '{% include "components/auth_aside.html" %}' in auth_layout
+          assert 'class="w tp-auth-layout" data-page-layout="auth"' in auth_layout
+          assert 'aria-labelledby="auth-page-title"' in auth_layout
+          assert 'class="tp-auth-aside"' in auth_aside
+          assert all('class="tp-auth tp-auth-layout"' not in source for source in auth_pages)
+          assert '.tp-auth-layout{display:grid;width:100%;max-width:64rem;margin-inline:auto;' in auth_ui_css
+          assert '.tp-auth-main>.tp-auth-card{width:100%;max-width:none}' in auth_ui_css
+          assert 'grid-template-columns:minmax(0,1fr)' in auth_ui_css
+          assert "{% include 'includes/form_fields.html' %}" in login
+          assert "{% url 'phone_auth:verify_otp' %}" in otp
+          assert "{% url 'phone_auth:send_otp' %}" in otp
+          assert "{% csrf_token %}" in profile and "{% for field in form %}" in profile
+          assert "{% url 'gems:history' %}" in gem_badge
+          assert "tp-gem-table" in gem_history and "tp-gem-positive" in gem_history
+          assert all("page-main" not in source and "button-dark" not in source for source in order_sources)
+          assert all("{% csrf_token %}" in source for source in order_sources if "method=\"post\"" in source)
+          assert ".tp-auth-layout{" in shared_css and ".tp-auth-aside{" in shared_css
+          assert ".tp-gem-table{" in shared_css
+          assert "accounts/login.html" not in next(item for item in frontend_manifest["mappings"] if item["destination"] == "templates").get("exclude", [])
+          assert "data-reference-store" in store_template and "صرفاً جهت مشاهده، بدون امکان خرید" in store_template
+          assert len(reference_catalog["products"]) == 59
+          imported_products = import_catalog["products"]
+          assert import_catalog["classification"] == "REFERENCE_ONLY_NOT_A_SALE_PRICE"
+          assert import_catalog["records_count"] == 59 and len(imported_products) == 59
+          assert len({p["catalog_key"] for p in imported_products}) == 59
+          assert len({p["product_slug"] for p in imported_products}) == 59
+          assert len(import_catalog["categories"]) == 7
+          assert sum(c["count"] for c in import_catalog["categories"]) == 59
+          assert all(p["inventory_status"] == "unverified" for p in imported_products)
+          assert all(p["import_policy"]["create_sellable_variant"] is False for p in imported_products)
+          assert all(p["import_policy"]["initial_stock_quantity"] is None for p in imported_products)
+          assert all(p["import_policy"]["publish_for_purchase"] is False for p in imported_products)
+          assert all(p["image_asset_path"].startswith("preview/assets/images/products/") for p in imported_products)
+          assert all(p["price_source"] in ("torob", "digikala") for p in imported_products)
+          assert "{% include 'components/store_product_card.html'" in store_template
+          assert "{% include 'components/store_product_card.html' with product=product image=image starting_price=product.starting_price availability_status='in_stock' csrf_token=csrf_token only %}" in store_template
+          assert all(state in store_detail_template for state in ("in_stock", "out_of_stock"))  # inventory_unregistered is a list-card-only state; details derive availability from active variants
+          assert 'data-availability="{% if starting_price or starting_price == 0 %}in_stock{% else %}out_of_stock{% endif %}"' in store_detail_template
+          assert "در حال حاضر ناموجود" not in store_detail_template
+          assert "invite.remaining_uses|persian_digits" in coach_join
+          assert "جای خالی از" in coach_join
+          assert "کد دعوت را وارد کن" in coach_join_entry
+          assert 'data-target="invite-link-' in coach_students and "کپی لینک" in coach_students
+          assert "data-copy-target" in bridge and "navigator.clipboard.writeText" in bridge
+          assert "data-copy-target" in module_pages and "navigator.clipboard.writeText" in module_pages
+          assert "در حال حاضر تنوع قابل خرید ندارد" in store_detail_template and "قیمت و موجودی تنوع قابل خرید در دسترس نیست" in store_detail_template
+          assert "if starting_price or starting_price == 0" in store_card_template
+          assert all(token in store_card for token in ("in_stock", "out_of_stock", "inventory_unregistered"))
+          assert 'data-availability="{{ availability_status|default:' in store_card
+          assert "variant.is_active and variant.stock_quantity > 0" in store_card
+          assert "{{ variant.stock_quantity" not in store_card
+          assert "ProductVariant.price" not in store_card
+          assert 'data-gallery-select' in store_detail_template
+          assert 'data-gallery-dialog' in store_detail_template
+          assert 'data-variant-record' in store_detail_template
+          assert 'data-product-form' in store_detail_template
+          assert 'data-product-sticky' in store_detail_template
+          assert 'data-product-tabs' in store_detail_template
+          assert 'data-variant-choice="size"' in module_pages
+          assert 'data-variant-choice="color"' in module_pages
+          assert 'csrf_token' in store_card and 'name="variant"' in store_card and 'name="quantity"' in store_card
+          assert 'store:product_detail' in store_card and 'افزودن به سبد خرید' in store_card
+          assert all("sourceUrl" not in product and "shop" not in product for product in reference_catalog["products"])
+          static_mapping = next(item for item in frontend_manifest["mappings"] if item["destination"] == "static")
+          assert "css/tatami.css" not in static_mapping.get("exclude", [])
+          assert '<header data-django-header>' in base
+          assert '<a class="logo"' in base
+          assert 'components/platform_navigation.html' in base and 'nav_id="nv"' in base
+          assert 'nav_id="nvd"' in base and 'nav_class="tp-drawer-n"' in base
+          assert 'id="{{ nav_id }}"' in navigation and 'class="{{ nav_class }}"' in navigation
+          assert navigation.count('href="/preview/#/') == 18
+          assert all(label in navigation for label in ('باشگاه مجازی', 'مربیان', 'وبلاگ', 'خدمات تخصصی'))
+          assert 'id="hcart"' in base
+          assert 'id="hgem"' in base
+          assert 'id="mnb"' in base and 'id="mnd"' in base and 'id="mnx"' in base
+          assert 'css/styles.css' not in base, "Legacy backend theme must not be loaded by the Django shell"
+          assert 'class="site-header"' not in base and 'class="site-nav"' not in base and 'class="wordmark"' not in base
+          assert 'class="site-footer"' not in base
+          assert 'class="ib tp-gem-header gem-chip" id="hgem"' in base
+          assert 'nav_class="tp-drawer-n"' in base
+          assert 'css/tatami.css' in base, "Shared Tatami Plus design system must be loaded"
+          assert "new_coach_leads_count" in admin
+          assert "admin:accounts_signuplead_changelist" in admin
+          assert 'href="/static/css/tatami-admin.css?v=20261120.1"' in admin
+          assert 'href="/static/css/tatami-admin-ux.css?v=20261121.1"' in admin
+          assert 'href="/static/css/tatami-admin-polish.css?v=20261120.1"' in admin
+          assert 'href="/static/css/tatami-admin-navigation.css?v=20261120.1"' in admin
+          assert 'href="/static/css/tatami-admin-workspace.css?v=20261121.1"' in admin
+          assert 'href="/static/css/tatami-admin-navigation-text.css?v=20261121.1"' in admin
+          assert 'src="/static/js/tatami-admin-navigation.js?v=20261120.1"' in admin
+          admin_polish = Path("django/static/css/tatami-admin-polish.css").read_text(encoding="utf-8")
+          for selector in ("--tpa-space-1", ".tp-admin-app-card", ".tp-admin-action", "#changelist-filter", ".submit-row", "@media (max-width: 767px)"):
+              assert selector in admin_polish, f"Missing visual polish rule: {selector}"
+          admin_ux = Path("django/static/css/tatami-admin-ux.css").read_text(encoding="utf-8")
+          for selector in ("#nav-sidebar", "#content-start", "#changelist-filter", ".submit-row", "@media (max-width: 767px)"):
+              assert selector in admin_ux, f"Missing Admin UX coverage: {selector}"
+          assert '{% extends "admin/base_site.html" %}' in admin_index
+          assert "app_list" in admin_index and "model.admin_url" in admin_index and "model.add_url" in admin_index
+          assert "model.view_only" in admin_index
+          assert "data-video-upload-form" in episode
+          assert "tp-otp-resend-until:" in js
+          assert "request.upload.addEventListener('progress'" in js
+          assert "uploadRequest.abort()" in js
+          assert "X-CSRFToken" in js
+          assert ".tp-video-upload-progress" in module_css
+          assert ".tp-admin-lead-notice" in admin_css
+          assert ".site-header" not in backend_css and ".site-nav" not in backend_css
+          assert ".wordmark" not in backend_css and ".site-footer" not in backend_css
+          assert ".page-main" not in backend_css and ".button-dark" not in backend_css
+          assert ".product-grid" not in backend_css and ".cart-row" not in backend_css
+          assert len(backend_css) < 1000
+          assert "#app" in backend_css and ".tp-msgs" in backend_css
+          account = Path("django/templates/pages/account.html").read_text(encoding="utf-8")
+          assert "{% url 'orders:list' %}" in account
+          assert "{% url 'gems:history' %}" in account
+          assert "{% url 'club:course_list' %}" in account
+          for episode_template in ("django/templates/club/course_detail.html", "django/templates/club/episode_play.html"):
+              episode_source = Path(episode_template).read_text(encoding="utf-8")
+              assert 'class="lesson-done"' not in episode_source
+
+          for template in (
+              "accounts/password_reset.html",
+              "accounts/password_reset_confirm.html",
+              "accounts/set_password.html",
+              "coaches/join_enter.html",
+              "orders/mock_gateway.html",
+          ):
+              assert Path("django/templates", template).is_file(), template
+
+          print("FRONTEND_PATCH_CONTRACT_OK")
+          PY
+
+      - name: Run OTP route regression
+        run: node shared/tests/auth-route-contract.test.mjs
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check out the pinned backend contract revision
+        run: |
+          set -euo pipefail
+          git clone https://github.com/Radinsharifi/Tatami-demo.git backend
+          git -C backend checkout --detach 5f3a416d0aa5aa0363b2064ed23051a9273d8f75
+
+      - name: Verify the backend enforces exactly six OTP digits
+        run: |
+          python - <<'PY'
+          import ast
+          import re
+          from pathlib import Path
+
+          root = Path("backend")
+          forms_text = (root / "accounts/forms.py").read_text(encoding="utf-8")
+          services_text = (root / "accounts/auth_services.py").read_text(encoding="utf-8")
+
+          def function_source(source, filename, function_name, class_name=None):
+              tree = ast.parse(source, filename=filename)
+              nodes = ast.walk(tree)
+              for node in nodes:
+                  if isinstance(node, ast.FunctionDef) and node.name == function_name:
+                      if class_name is None:
+                          return ast.get_source_segment(source, node) or ""
+                      parent = next((p for p in ast.walk(tree)
+                                     if isinstance(p, ast.ClassDef)
+                                     and p.name == class_name
+                                     and node in p.body), None)
+                      if parent is not None:
+                          return ast.get_source_segment(source, node) or ""
+              raise SystemExit(f"OTP_BACKEND_NOT_SIX_DIGIT_READY: missing {filename}:{class_name or ''}.{function_name}")
+
+          forms_tree = ast.parse(forms_text, filename="accounts/forms.py")
+          otp_class = next((node for node in forms_tree.body
+                            if isinstance(node, ast.ClassDef) and node.name == "OTPVerifyForm"), None)
+          if otp_class is None:
+              raise SystemExit("OTP_BACKEND_NOT_SIX_DIGIT_READY: OTPVerifyForm missing")
+
+          code_field = None
+          clean_code = None
+          for node in otp_class.body:
+              if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "code" for t in node.targets):
+                  code_field = node.value
+              if isinstance(node, ast.FunctionDef) and node.name == "clean_code":
+                  clean_code = ast.get_source_segment(forms_text, node) or ""
+
+          max_length = None
+          if isinstance(code_field, ast.Call):
+              max_length = next((kw.value.value for kw in code_field.keywords
+                                 if kw.arg == "max_length" and isinstance(kw.value, ast.Constant)), None)
+
+          def has_six_digit_regex(source, argument="code"):
+              tree = ast.parse(source)
+              for node in ast.walk(tree):
+                  if not isinstance(node, ast.Call) or not node.args:
+                      continue
+                  fn = node.func
+                  if isinstance(fn, ast.Attribute) and fn.attr == "fullmatch":
+                      try:
+                          pattern = ast.literal_eval(node.args[0])
+                      except Exception:
+                          continue
+                      if pattern == r"[0-9]{6}" and len(node.args) > 1:
+                          second = node.args[1]
+                          if isinstance(second, ast.Name) and second.id == argument:
+                              return True
+              return False
+
+          send_source = function_source(services_text, "accounts/auth_services.py", "send_otp")
+          consume_source = function_source(services_text, "accounts/auth_services.py", "consume_otp")
+
+          missing = []
+          if max_length != 6:
+              missing.append("OTPVerifyForm max_length=6")
+          if not clean_code or "translate(" not in clean_code or not has_six_digit_regex(clean_code):
+              missing.append("OTPVerifyForm.clean_code normalizes Persian/Arabic digits and accepts only [0-9]{6}")
+          if not re.search(r"secrets\.randbelow\(\s*1_000_000\s*\)", send_source) or not re.search(r":0?6d", send_source):
+              missing.append("send_otp fallback generator creates six digits")
+          if not has_six_digit_regex(send_source):
+              missing.append("send_otp rejects provider results other than six ASCII digits")
+          if not has_six_digit_regex(consume_source):
+              missing.append("consume_otp independently rejects non-six-digit input")
+
+          if missing:
+              print("OTP_BACKEND_NOT_SIX_DIGIT_READY")
+              for item in missing:
+                  print(" - " + item)
+              raise SystemExit(1)
+
+          print("OTP_BACKEND_SIX_DIGIT_CONTRACT_OK")
+          PY
+
+      - name: Verify frontend route mappings against current Django source
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          auth_urls = Path("backend/accounts/auth_urls.py").read_text(encoding="utf-8")
+          account_views = Path("backend/accounts/views.py").read_text(encoding="utf-8")
+          user_models = Path("backend/accounts/models.py").read_text(encoding="utf-8")
+          config_urls = Path("backend/config/urls.py").read_text(encoding="utf-8")
+          gym_urls = Path("backend/gyms/urls.py").read_text(encoding="utf-8")
+          blog_urls = Path("backend/blog/urls.py").read_text(encoding="utf-8")
+          blog_views = Path("backend/blog/views.py").read_text(encoding="utf-8")
+          bridge = Path("shared/src/js/shared/django-route-bridge.js").read_text(encoding="utf-8")
+          router = Path("shared/src/js/shared/router.js").read_text(encoding="utf-8")
+          handoff = Path("django/STORE_CHECKOUT_FRONTEND_HANDOFF.md").read_text(encoding="utf-8")
+          blog_list = Path("django/templates/blog/post_list.html").read_text(encoding="utf-8")
+          blog_detail = Path("django/templates/blog/post_detail.html").read_text(encoding="utf-8")
+
+          assert "path('login/', views.password_login, name='login')" in auth_urls
+          assert "path('login/sms/', views.phone_login, name='sms_login')" in auth_urls
+          assert "path('password/reset/', views.password_reset, name='password_reset')" in auth_urls
+          assert "path('password/set/', views.set_password, name='set_password')" in auth_urls
+          register_view = account_views.split("def register(request):", 1)[1].split("def legacy_login_redirect", 1)[0]
+          assert "reverse('phone_auth:sms_login')" in register_view
+          assert "GYM = 'gym'" in user_models
+          assert "path('gyms/', include('gyms.urls'))" in config_urls
+          assert "path('', views.directory, name='directory')" in gym_urls
+          assert "path('new/', views.create, name='create')" in gym_urls
+          assert "path('panel/', views.panel, name='panel')" in gym_urls
+          assert "const backendRole = role === 'club' ? 'gym' : role;" in bridge
+          assert "if (backendRole && !['student', 'coach', 'gym'].includes(backendRole)) return '';" in bridge
+          assert "coach|coaches|gyms" in bridge
+          assert "path('blog/', include('blog.urls'))" in config_urls
+          assert "path('', views.post_list, name='list')" in blog_urls
+          assert "path('<str:slug>/', views.post_detail, name='detail')" in blog_urls
+          assert "filter(is_published=True)" in blog_views
+          assert "const target = route === 'login' ? '/auth/login/' : '/auth/login/sms/';" in bridge
+          assert "if (route === 'password-reset') return '/auth/password/reset/';" in bridge
+          assert "if (route === 'set-password') return '/auth/password/set/';" in bridge
+          assert "if (route === 'blog') {" in bridge
+          assert "if (parts.length !== 2) return '/blog/';" in bridge
+          assert "if (!isSafeBlogSlug(slug)) return '/blog/';" in bridge
+          assert "return '/blog/' + encodeURIComponent(slug) + '/';" in bridge
+          assert "case 'blog': {" in bridge and "slug = decodeURIComponent(route[1])" in bridge
+          assert r"return /^[\p{L}\p{M}\p{N}_-]+$/u.test" in bridge
+          assert "function isSafeBlogSlug(value)" in bridge
+          assert "if (!isSafeBlogSlug(slug)) return '';" in bridge
+          assert "account|blog|club" in bridge
+          assert "'set-password','blog','store'" in router
+          assert "blog:detail" in blog_list and "tp-section-tabs" in blog_list
+          assert "tp-article" in blog_detail and "blog:list" in blog_detail
+          assert "post.author.phone" not in blog_detail
+          assert "تیم تاتامی پلاس" in blog_detail
+          assert "coach-row" not in blog_list and "page-main" not in blog_list
+          assert "| #/blog و #/blog/<slug> | /blog/ و /blog/<str:slug>/؛ مطالب منتشرشدهٔ Django از طریق پل Preview نمایش داده می‌شوند |" in handoff
+          assert "| #/login | /auth/login/؛ ورود با رمز |" in handoff
+          assert "| #/register و #/role | /auth/login/sms/" in handoff
+          assert "مقدار قدیمی club در پل به gym تبدیل می‌شود" in handoff
+          assert "| پیوندهای HTML Django به `/gyms/...` |" in handoff
+          service_build = Path("shared/build.js").read_text(encoding="utf-8")
+          service_view = Path("shared/src/js/shared/views-specialist-services.js").read_text(encoding="utf-8")
+          assert "shared/views-specialist-services" in service_build
+          assert all(label in service_view for label in ("مربیان تغذیه", "کلینیک‌های ورزشی", "روان‌شناسی ورزشی"))
+          print("DJANGO_FRONTEND_ROUTE_CONTRACT_OK")
+          PY
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+
+      - name: Install proposed frontend templates and static files into isolated backend checkout
+        run: |
+          set -euo pipefail
+          mkdir -p backend/templates backend/static
+          cp -a django/templates/. backend/templates/
+          cp -a django/static/. backend/static/
+
+      - name: Validate Django settings
+        working-directory: backend
+        run: python manage.py check
+
+      - name: Verify the store-card stock fallback precondition
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("store/views.py").read_text(encoding="utf-8")
+          assert "variants__stock_quantity__gt=0" in source
+          assert "filter(starting_price__isnull=False)" in source
+          print("STORE_CARD_IN_STOCK_FALLBACK_PRECONDITION_OK")
+          PY
+
+      - name: Compile templates and resolve required static assets
+        working-directory: backend
+        run: |
+          python manage.py shell -c "from django.template.loader import get_template; from django.contrib.staticfiles.finders import find; names=('base.html','layouts/auth.html','components/auth_aside.html','components/store_product_card.html','admin/base_site.html','admin/index.html','gyms/directory.html','gyms/detail.html','gyms/panel.html','gyms/create.html','blog/post_list.html','blog/post_detail.html','pages/home.html','pages/account.html','store/product_list.html','store/product_detail.html','store/cart_detail.html','coaches/directory.html','coaches/profile_detail.html','coaches/join.html','coaches/join_enter.html','coaches/coach_students.html','club/course_list.html','club/course_detail.html','club/coach/episode_form.html','gems/history.html','accounts/login.html','accounts/otp_verify.html','accounts/complete_profile.html','accounts/password_reset.html','accounts/password_reset_confirm.html','accounts/set_password.html','coaches/join_enter.html','orders/mock_gateway.html','orders/address.html','orders/review.html','orders/payment_result.html','orders/order_list.html','orders/order_detail.html','includes/form_fields.html'); [get_template(name) for name in names]; assets=('css/tatami.css','css/tatami-admin.css','css/backend-templates.css','css/module-pages.css','css/home-restored.css','css/reference-store.css','js/tatami.js','js/module-pages.js','js/home-restored.js','js/reference-store.js','css/tatami-admin-ux.css','css/tatami-admin-polish.css','css/tatami-admin-navigation.css','css/tatami-admin-workspace.css','css/tatami-admin-navigation-text.css','js/tatami-admin-navigation.js','data/reference-store-catalog.json'); assert all(find(name) for name in assets); print('DJANGO_TEMPLATE_AND_STATIC_CHECK_OK')"
+
+      - name: Run backend tests with proposed frontend
+        working-directory: backend
+        run: python manage.py test store.tests.StoreWorkflowTests store.tests.StoreAdminLocalizationTests accounts.tests.AuthenticationFlowTests accounts.tests.CoachSignupLeadTests accounts.tests.AccountPageTests coaches.tests.CoachInviteTests gyms.tests gems.tests.GemPageTests orders.tests.CheckoutFlowTests blog.tests.BlogViewTests.test_list_renders_and_shows_only_published_posts blog.tests.BlogViewTests.test_detail_renders_a_published_post blog.tests.BlogViewTests.test_drafts_and_unknown_slugs_are_404 blog.tests.BlogViewTests.test_a_persian_slug_round_trips_through_the_url --verbosity 1
+
+      - name: Build separate templates and static cPanel packages
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+
+          manifest = json.loads(Path("deploy/frontend-manifest.json").read_text(encoding="utf-8"))
+          packages = {"templates": [], "static": []}
+          roots = {"templates": Path("package-templates"), "static": Path("package-static")}
+
+          for root in roots.values():
+              if root.exists():
+                  import shutil
+                  shutil.rmtree(root)
+              root.mkdir(parents=True)
+
+          for mapping in manifest["mappings"]:
+              kind = Path(mapping["destination"]).name
+              if kind not in packages:
+                  raise SystemExit(f"Unsupported deployment destination: {mapping['destination']}")
+              source_root = Path(mapping["source"])
+              extensions = {suffix.lower() for suffix in mapping["extensions"]}
+              excludes = mapping.get("exclude", [])
+
+              for source in sorted(source_root.rglob("*")):
+                  if not source.is_file():
+                      continue
+                  if source.is_symlink():
+                      raise SystemExit(f"Refusing symlink: {source}")
+                  relative = source.relative_to(source_root).as_posix()
+                  if any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in excludes):
+                      continue
+                  if source.suffix.lower() not in extensions:
+                      continue
+
+                  target = roots[kind] / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(source.read_bytes())
+                  data = target.read_bytes()
+                  packages[kind].append({
+                      "path": relative,
+                      "size": len(data),
+                      "sha256": hashlib.sha256(data).hexdigest(),
+                  })
+
+          for kind, entries in packages.items():
+              if not entries:
+                  raise SystemExit(f"Manifest selected zero {kind} files")
+              entries.sort(key=lambda item: item["path"])
+              archive = Path(f"{kind}.zip")
+              with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+                  for source in sorted(roots[kind].rglob("*")):
+                      if source.is_file():
+                          bundle.write(source, source.relative_to(roots[kind]).as_posix())
+              with zipfile.ZipFile(archive) as bundle:
+                  bad = bundle.testzip()
+                  if bad:
+                      raise SystemExit(f"{kind}.zip integrity failure: {bad}")
+                  archived = set(bundle.namelist())
+              expected = {item["path"] for item in entries}
+              if archived != expected:
+                  raise SystemExit(f"{kind}.zip file list mismatch")
+              print(
+                  f"{kind.upper()}_PACKAGE_OK | files={len(entries)} | "
+                  f"bytes={archive.stat().st_size} | source_commit={__import__('os').environ.get('GITHUB_SHA')}"
+              )
+          PY
+
+      - name: Upload templates package
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-templates
+          path: templates.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload static package
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-static
+          path: static.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Admin visual polish cPanel installer
+        run: python deploy/build-admin-visual-polish-package.py
+
+      - name: Upload Admin visual polish installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-admin-visual-polish-cpanel
+          path: tatami-admin-visual-polish-cpanel.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Admin navigation cPanel installer
+        run: python deploy/build-admin-navigation-package.py
+
+      - name: Upload Admin navigation installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-admin-navigation-cpanel
+          path: tatami-admin-navigation-cpanel.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Admin workspace cPanel installer
+        run: python deploy/build-admin-workspace-package.py
+
+      - name: Upload Admin workspace installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-admin-workspace-cpanel
+          path: tatami-admin-workspace-cpanel.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Admin navigation text cPanel installer
+        run: python deploy/build-admin-navigation-text-package.py
+
+      - name: Upload Admin navigation text installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-admin-navigation-text-cpanel
+          path: tatami-admin-navigation-text-cpanel.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build backend product-catalog handoff package
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+
+          catalog_path = Path("deploy/store-catalog-import.json")
+          contract_path = Path("docs/STORE_CATALOG_IMPORT_CONTRACT.md")
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          products = catalog.get("products", [])
+          if catalog.get("records_count") != 59 or len(products) != 59:
+              raise SystemExit("Expected exactly 59 source catalogue records")
+
+          image_paths = [Path(product["image_asset_path"]) for product in products]
+          if len(set(image_paths)) != 59:
+              raise SystemExit("Duplicate product image paths in import manifest")
+          missing = [path.as_posix() for path in image_paths if not path.is_file()]
+          if missing:
+              raise SystemExit(f"Missing product image assets: {missing}")
+
+          readme = """# بسته تحویل کاتالوگ محصولات تاتامی پلاس
+
+          این بسته برای بررسی و آماده‌سازی Import توسط مسئول بک‌اند تهیه شده است؛
+          فایل را مستقیماً در cPanel یا پوشه public/static استخراج نکنید.
+
+          محتویات:
+          - deploy/store-catalog-import.json: 59 رکورد مرجع و mapping پیشنهادی
+          - docs/STORE_CATALOG_IMPORT_CONTRACT.md: قرارداد داده و مراحل import
+          - preview/assets/images/products/: 59 فایل تصویری متناظر با رکوردها
+
+          هشدارهای الزامی:
+          1. قیمت‌ها از ترب/دیجی‌کالا و صرفاً قیمت مرجع بازار هستند؛ قیمت فروش تاتامی پلاس نیستند.
+          2. هیچ موجودی واقعی در داده منبع وجود ندارد؛ stock_quantity باید فقط با شمارش انبار ثبت شود.
+          3. candidate_sizes و candidate_colors فقط گزینه‌های پیشنهادی‌اند و به‌تنهایی ProductVariant قابل فروش ایجاد نمی‌کنند.
+          4. مجوز انتشار تصاویر تأیید نشده است؛ تا تأیید حقوق استفاده، تصاویر را عمومی یا در Media production منتشر نکنید.
+          5. اجرای Import باید idempotent و ابتدا در حالت dry-run باشد.
+          6. محصول بدون variant/موجودی معتبر باید «موجودی ثبت نشده» تلقی شود، نه «ناموجود».
+          7. هیچ محصولی تا تکمیل قیمت فروش، تنوع، موجودی و مجوز تصویر قابل خرید/انتشار نشود.
+          """
+          readme_path = Path("STORE-CATALOG-HANDOFF-README.md")
+          readme_path.write_text(readme, encoding="utf-8")
+
+          archive = Path("store-catalog-backend-handoff.zip")
+          checksums = []
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+              files = [
+                  (catalog_path, catalog_path.as_posix()),
+                  (contract_path, contract_path.as_posix()),
+                  (readme_path, readme_path.as_posix()),
+              ]
+              files.extend((image, image.as_posix()) for image in image_paths)
+              for source, archive_name in files:
+                  data = source.read_bytes()
+                  bundle.writestr(archive_name, data)
+                  checksums.append(f"{hashlib.sha256(data).hexdigest()}  {archive_name}")
+
+              bundle.writestr("SHA256SUMS.txt", "\n".join(checksums) + "\n")
+
+          with zipfile.ZipFile(archive) as bundle:
+              bad = bundle.testzip()
+              if bad:
+                  raise SystemExit(f"Backend handoff ZIP integrity failure: {bad}")
+              names = bundle.namelist()
+              archived_images = [n for n in names if n.startswith("preview/assets/images/products/")]
+              if len(archived_images) != 59:
+                  raise SystemExit(f"Expected 59 product images, found {len(archived_images)}")
+              for required in (
+                  "deploy/store-catalog-import.json",
+                  "docs/STORE_CATALOG_IMPORT_CONTRACT.md",
+                  "STORE-CATALOG-HANDOFF-README.md",
+                  "SHA256SUMS.txt",
+              ):
+                  if required not in names:
+                      raise SystemExit(f"Missing handoff file: {required}")
+
+          print(
+              f"STORE_CATALOG_BACKEND_HANDOFF_OK | products=59 | images=59 | "
+              f"files={len(names)} | bytes={archive.stat().st_size}"
+          )
+          PY
+
+      - name: Upload backend product-catalog handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-store-catalog-backend-handoff
+          path: store-catalog-backend-handoff.zip
+          if-no-files-found: error
+          retention-days: 14
+
+
   pull_request:
     branches:
       - main
