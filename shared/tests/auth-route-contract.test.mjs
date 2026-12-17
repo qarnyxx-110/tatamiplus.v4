@@ -61,3 +61,6 @@ assert.ok(otpTemplate.includes('autocomplete="one-time-code"') && otpTemplate.in
 assert.ok(otpTemplate.includes('phone_auth:sms_login'), 'Changing the phone number must return to the SMS login route');
 assert.ok(authFlowCss.includes('var(--tp-color-brand)') && authFlowCss.includes('var(--tp-color-accent)'), 'Auth styles must use the live Tatami brand tokens');
 assert.ok(otpCss.includes('--tp-otp-ui-ready:1') && otpCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))'), 'OTP CSS must preserve six-slot enhancement contract');
+
+assert.ok(authFlowCss.includes('@media(max-width:359px)'), 'Narrow mobile role cards must switch to the readable stacked layout');
+assert.ok(authFlowCss.includes('font-size:.75rem'), 'Role descriptions must retain a readable minimum font size');

@@ -35,7 +35,7 @@
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-icon svg{display:block;width:1.65rem;height:1.65rem;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy{display:flex;min-width:0;flex-direction:column;gap:.15rem}
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy strong{font-size:.88rem;font-weight:850}
-.tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{color:var(--tp-color-text-secondary);font-size:.69rem;line-height:1.65}
+.tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{color:var(--tp-color-text-secondary);font-size:.75rem;line-height:1.65}
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-check{position:absolute;inset-inline-end:.55rem;top:.55rem;display:grid;width:1.2rem;height:1.2rem;place-items:center;border:1px solid var(--tp-color-border-strong);border-radius:50%;color:transparent;font-size:.7rem}
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option:has(input:checked) .tp-auth-role-check{border-color:var(--tp-color-brand);background:var(--tp-color-brand);color:#fff}
 .tp-auth-layout[data-auth-design="editorial"] .tp-auth-card .tp-hint,.tp-auth-layout[data-auth-design="editorial"] .tp-auth-card .tp-error-text{line-height:1.85}
@@ -79,12 +79,12 @@
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-grid{gap:.4rem}
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option{min-height:6.8rem;padding:.7rem .55rem}
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy strong{font-size:.8rem}
- .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.64rem}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.7rem}
 }
 @media(max-width:390px){
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-card{padding-inline:.85rem}
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option{min-height:6.5rem}
- .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.6rem}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.7rem}
 }
 @media(prefers-reduced-motion:reduce){
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-card{animation:none}

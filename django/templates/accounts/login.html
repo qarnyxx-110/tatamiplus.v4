@@ -3,88 +3,39 @@
 {% block title %}{% if mode == "password" %}ورود به حساب{% else %}ورود یا ثبت‌نام پیامکی{% endif %} | تاتامی پلاس{% endblock %}
 
 {% block auth_content %}
-<p class="tp-auth-kicker">TATAMI PLUS <span aria-hidden="true">/</span> حساب کاربری</p>
-{% if mode == "password" %}
-  <div class="tp-auth-intro">
-    <span class="tp-auth-overline">خوش برگشتید</span>
+  <p class="tp-auth-kicker">TATAMI PLUS · حساب کاربری</p>
+
+  {% if mode == "password" %}
     <h1 id="auth-page-title">ورود به حساب</h1>
-    <p class="mu">برای ادامهٔ مسیر ورزشی خود، شمارهٔ همراه و رمز عبورتان را وارد کنید.</p>
-  </div>
-  <form id="tp-password-login-form" method="post" action="{% url 'phone_auth:login' %}" novalidate data-auth-form="password-login" aria-labelledby="auth-page-title">
-    {% csrf_token %}
-    {% include 'includes/form_fields.html' %}
-    <button class="btn tp-auth-btn" type="submit">ورود به حساب</button>
-  </form>
-  <p class="tp-auth-alt">
-    <a href="{% url 'phone_auth:password_reset' %}">رمز عبورم را فراموش کرده‌ام</a>
-    <span aria-hidden="true"> · </span>
-    <a href="{% url 'phone_auth:sms_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود یا ثبت‌نام با پیامک</a>
-  </p>
-{% else %}
-  <div class="tp-auth-progress" aria-label="مرحلهٔ اول از دو">
-    <div class="tp-auth-progress-step is-current" aria-current="step"><span class="tp-auth-progress-index">۰۱</span><span>شمارهٔ همراه</span></div>
-    <span class="tp-auth-progress-line" aria-hidden="true"></span>
-    <div class="tp-auth-progress-step"><span class="tp-auth-progress-index">۰۲</span><span>تأیید کد</span></div>
-    <span class="tp-auth-progress-count">۱ / ۲</span>
-  </div>
-  <div class="tp-auth-intro">
-    <span class="tp-auth-overline">شروع مسیر شما</span>
-    <h1 id="auth-page-title">ورود یا ثبت‌نام</h1>
-    <p class="mu">شمارهٔ همراهتان را وارد کنید؛ اگر حساب داشته باشید وارد می‌شوید و در غیر این صورت پس از تأیید شماره، حساب ساخته می‌شود.</p>
-  </div>
-  <form id="tp-sms-login-form" method="post" action="{% url 'phone_auth:sms_login' %}" novalidate data-auth-form="sms-login" aria-labelledby="auth-page-title">
-    {% csrf_token %}
-    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
-    {% if form.non_field_errors %}
-      <div class="tp-form-sum" role="alert" aria-live="assertive">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
-    {% endif %}
-    <div class="tp-field tp-auth-phone-field">
-      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
-      {{ form.phone }}
-      {% if form.phone.help_text %}<p class="tp-hint">{{ form.phone.help_text }}</p>{% endif %}
-      {% for error in form.phone.errors %}<p class="tp-error-text" role="alert">{{ error }}</p>{% endfor %}
-    </div>
-    <fieldset class="tp-auth-role-field">
-      <legend>{{ form.role.label }}</legend>
-      <div class="tp-auth-role-grid">
-        {% for choice_value, choice_label in form.role.field.choices %}
-          {% if choice_value %}
-            <label class="tp-auth-role-option" for="tp-auth-role-{{ choice_value }}">
-              <input id="tp-auth-role-{{ choice_value }}" type="radio" name="{{ form.role.html_name }}" value="{{ choice_value }}"
-                {% if form.role.value == choice_value %}checked{% elif not form.is_bound and choice_value == form.role.field.initial %}checked{% endif %}
-                {% if form.role.field.required %}required{% endif %}>
-              <span class="tp-auth-role-icon" aria-hidden="true">
-                {% if choice_value == "student" %}
-                  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 20v-1.6a6.5 6.5 0 0 1 13 0V20M8.5 13.2l3.5 2 3.5-2"/></svg>
-                {% elif choice_value == "coach" %}
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M8 4.5 12 3l4 1.5 2.3 4.2-2.1 2.1-.9-1.2V21H8.7V9.6l-.9 1.2-2.1-2.1L8 4.5Z"/><path d="m9 13 3 2 3-2M12 15v6"/></svg>
-                {% else %}
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M3 20.5h18M5 20V8l7-4 7 4v12M9 10v2m6-2v2m-6 3v2m6-2v2M10 20v-3h4v3"/></svg>
-                {% endif %}
-              </span>
-              <span class="tp-auth-role-copy">
-                <strong>{{ choice_label }}</strong>
-                <small>{% if choice_value == "student" %}یادگیری و پیشرفت ورزشی{% elif choice_value == "coach" %}آموزش و مدیریت هنرجویان{% else %}مدیریت و فعالیت باشگاه{% endif %}</small>
-              </span>
-              <span class="tp-auth-role-check" aria-hidden="true">✓</span>
-            </label>
-          {% endif %}
-        {% endfor %}
-      </div>
-      {% if form.role.help_text %}<p class="tp-hint">{{ form.role.help_text }}</p>{% endif %}
-      {% for error in form.role.errors %}<p class="tp-error-text" role="alert">{{ error }}</p>{% endfor %}
-    </fieldset>
-    <button class="btn tp-auth-btn" type="submit">ارسال کد تأیید</button>
-  </form>
-  <p class="tp-auth-privacy"><span aria-hidden="true">◆</span> شمارهٔ همراه برای تأیید هویت و ورود به حساب استفاده می‌شود.</p>
-  <p class="tp-auth-alt"><a href="{% url 'phone_auth:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود با رمز عبور</a></p>
-{% endif %}
+    <p class="mu">برای ورود، شمارهٔ همراه و رمز عبورت را وارد کن.</p>
+    <form id="tp-password-login-form" method="post" action="{% url 'phone_auth:login' %}" novalidate data-auth-form="password-login" aria-labelledby="auth-page-title">
+      {% csrf_token %}
+      {% include 'includes/form_fields.html' %}
+      <button class="btn tp-auth-btn" type="submit">ورود به حساب</button>
+    </form>
+    <p class="tp-auth-alt">
+      <a href="{% url 'phone_auth:password_reset' %}">رمز عبورم را فراموش کرده‌ام</a>
+      <span aria-hidden="true"> · </span>
+      <a href="{% url 'phone_auth:sms_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود یا ثبت‌نام با پیامک</a>
+    </p>
+  {% else %}
+    <h1 id="auth-page-title">ورود یا ساخت حساب با شمارهٔ همراه</h1>
+    <p class="mu">اگر حساب داشته باشی وارد می‌شوی؛ در غیر این صورت پس از تأیید شماره، حساب ساخته می‌شود.</p>
+    <form id="tp-sms-login-form" method="post" action="{% url 'phone_auth:sms_login' %}" novalidate data-auth-form="sms-login" aria-labelledby="auth-page-title">
+      {% csrf_token %}
+      {% include 'includes/form_fields.html' %}
+      <button class="btn tp-auth-btn" type="submit">ارسال کد تأیید</button>
+    </form>
+    <p class="tp-auth-alt">
+      <a href="{% url 'phone_auth:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">ورود با رمز عبور</a>
+    </p>
+  {% endif %}
 {% endblock %}
 
 {% block auth_after_card %}
-{% if mode == "sms" %}
-  <p class="tp-auth-footnote">کد تأیید فقط پس از درخواست شما ارسال می‌شود؛ اعتبار و محدودیت آن را سامانه بررسی می‌کند.</p>
-{% else %}
-  <p class="tp-auth-footnote">برای حساب‌هایی که هنوز رمز ندارند، ورود پیامکی در دسترس است.</p>
-{% endif %}
+  {% if mode == "sms" %}
+    <p class="tp-auth-alt">کد تأیید فقط پس از درخواست شما ارسال می‌شود. اعتبار و محدودیت آن را سامانه بررسی می‌کند.</p>
+  {% else %}
+    <p class="tp-auth-alt">برای حساب‌هایی که هنوز رمز ندارند، ورود پیامکی در دسترس است.</p>
+  {% endif %}
 {% endblock %}

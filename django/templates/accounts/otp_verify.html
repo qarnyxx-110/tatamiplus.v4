@@ -1,60 +1,42 @@
 {% extends "layouts/auth.html" %}
 {% load static %}
+
 {% block title %}تأیید شمارهٔ همراه | تاتامی پلاس{% endblock %}
+
 {% block auth_content %}
-<p class="tp-auth-kicker">TATAMI PLUS <span aria-hidden="true">/</span> تأیید حساب</p>
-{% if signup_invite_required %}
-  <div class="tp-auth-progress" aria-label="مرحلهٔ سوم از سه">
-    <div class="tp-auth-progress-step is-complete"><span class="tp-auth-progress-index">۰۱</span><span>شمارهٔ همراه</span></div>
-    <span class="tp-auth-progress-line is-complete" aria-hidden="true"></span>
-    <div class="tp-auth-progress-step is-complete"><span class="tp-auth-progress-index">۰۲</span><span>تأیید کد</span></div>
-    <span class="tp-auth-progress-line is-complete" aria-hidden="true"></span>
-    <div class="tp-auth-progress-step is-current" aria-current="step"><span class="tp-auth-progress-index">۰۳</span><span>تکمیل ثبت‌نام</span></div>
-    <span class="tp-auth-progress-count">۳ / ۳</span>
-  </div>
-  <div class="tp-auth-intro">
-    <span class="tp-auth-overline">یک گام تا شروع</span>
-    <h1 id="auth-page-title">کد دعوت مربی</h1>
-    <p class="mu tp-otp-intro">شمارهٔ همراه شما تأیید شده است. برای تکمیل ثبت‌نام هنرجو، کد دعوت مربی را وارد کنید.</p>
-  </div>
-  {% if error %}<p class="tp-error-text" role="alert" aria-live="assertive">{{ error }}</p>{% endif %}
-  {% if form.non_field_errors %}
-    <div class="tp-otp-server-errors" role="alert" aria-live="assertive">{% for form_error in form.non_field_errors %}<p class="tp-error-text">{{ form_error }}</p>{% endfor %}</div>
+  <p class="tp-auth-kicker">TATAMI PLUS · تأیید حساب</p>
+  {% if signup_invite_required %}
+    <h1 id="auth-page-title">کد دعوت مربی را وارد کنید</h1>
+    <p class="mu tp-otp-intro">شمارهٔ همراه شما تأیید شد. برای تکمیل ثبت‌نام هنرجو، کد دعوت مربی را وارد کنید.</p>
+  {% else %}
+    <h1 id="auth-page-title">کد یک‌بارمصرف را وارد کنید</h1>
+    <p class="mu tp-otp-intro">کد شش‌رقمی ارسال‌شده برای شمارهٔ <bdi dir="ltr">{{ phone_hint }}</bdi> را وارد کنید.</p>
   {% endif %}
-  <form id="tp-signup-invite-form" method="post" action="{% url 'phone_auth:verify_otp' %}" novalidate aria-labelledby="auth-page-title">
-    {% csrf_token %}
-    {% include 'includes/form_fields.html' %}
-    <button class="btn tp-auth-btn" type="submit">تکمیل ثبت‌نام</button>
-  </form>
-  {% with next_value=request.session.otp_next|default:'' role_value=request.session.otp_role|default:'' %}
-    <p class="tp-auth-alt"><a href="{% url 'phone_auth:sms_login' %}{% if next_value or role_value %}?{% if next_value %}next={{ next_value|urlencode }}{% endif %}{% if next_value and role_value %}&amp;{% endif %}{% if role_value %}role={{ role_value|urlencode }}{% endif %}{% endif %}">شروع دوبارهٔ ثبت‌نام</a></p>
-  {% endwith %}
-{% else %}
-  <div class="tp-auth-progress" aria-label="مرحلهٔ دوم از دو">
-    <div class="tp-auth-progress-step is-complete"><span class="tp-auth-progress-index">۰۱</span><span>شمارهٔ همراه</span></div>
-    <span class="tp-auth-progress-line is-complete" aria-hidden="true"></span>
-    <div class="tp-auth-progress-step is-current" aria-current="step"><span class="tp-auth-progress-index">۰۲</span><span>تأیید کد</span></div>
-    <span class="tp-auth-progress-count">۲ / ۲</span>
-  </div>
-  <div class="tp-auth-intro">
-    <span class="tp-auth-overline">امنیت حساب شما</span>
-    <h1 id="auth-page-title">تأیید شمارهٔ همراه</h1>
-    <p class="mu tp-otp-intro">کد شش‌رقمی پیامک‌شده را وارد کنید تا شمارهٔ همراهتان تأیید شود.</p>
-  </div>
-  {% with next_value=request.session.otp_next|default:'' role_value=request.session.otp_role|default:'' %}
-    <div class="tp-auth-phone-summary">
-      <span class="tp-auth-phone-label">کد ارسال‌شده به</span>
-      <bdi dir="ltr" class="tp-auth-phone-value">{{ phone_hint }}</bdi>
-      <a href="{% url 'phone_auth:sms_login' %}{% if next_value or role_value %}?{% if next_value %}next={{ next_value|urlencode }}{% endif %}{% if next_value and role_value %}&amp;{% endif %}{% if role_value %}role={{ role_value|urlencode }}{% endif %}{% endif %}">تغییر شماره</a>
+
+  {% if error %}
+    <p class="tp-error-text" role="alert" aria-live="assertive">{{ error }}</p>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+    <div class="tp-otp-server-errors" role="alert" aria-live="assertive">
+      {% for form_error in form.non_field_errors %}
+        <p class="tp-error-text">{{ form_error }}</p>
+      {% endfor %}
     </div>
-  {% endwith %}
-  {% if error %}<p class="tp-error-text tp-auth-global-error" role="alert" aria-live="assertive">{{ error }}</p>{% endif %}
-  {% if form.non_field_errors %}
-    <div class="tp-otp-server-errors" role="alert" aria-live="assertive">{% for form_error in form.non_field_errors %}<p class="tp-error-text">{{ form_error }}</p>{% endfor %}</div>
   {% endif %}
+
+  {% if signup_invite_required %}
+    <form id="tp-signup-invite-form" method="post" action="{% url 'phone_auth:verify_otp' %}" novalidate aria-labelledby="auth-page-title">
+      {% csrf_token %}
+      {% include 'includes/form_fields.html' %}
+      <button class="btn tp-auth-btn" type="submit">تکمیل ثبت‌نام</button>
+    </form>
+    <p class="tp-auth-alt"><a href="{% url 'phone_auth:login' %}">شروع دوبارهٔ ثبت‌نام</a></p>
+  {% else %}
   <form id="tp-otp-verify-form" method="post" action="{% url 'phone_auth:verify_otp' %}" novalidate aria-labelledby="auth-page-title">
     {% csrf_token %}
     {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+
     <div class="tp-field tp-otp-field">
       <label for="{{ form.code.id_for_label }}">کد تأیید شش‌رقمی</label>
       <div class="tp-otp-control{% if form.code.errors %} has-error{% endif %}" data-tp-otp-control dir="ltr">
@@ -66,27 +48,47 @@
           <span class="tp-otp-slot" data-tp-otp-slot="4"></span>
           <span class="tp-otp-slot" data-tp-otp-slot="5"></span>
         </div>
-        <input type="text" name="{{ form.code.html_name }}" id="{{ form.code.id_for_label }}" value="{{ form.code.value|default_if_none:'' }}"
-          maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9۰-۹٠-٩]{6}" dir="ltr"
-          aria-label="کد تأیید شش‌رقمی" aria-describedby="tp-otp-entry-help tp-otp-client-error"
+        <input
+          type="text"
+          name="{{ form.code.html_name }}"
+          id="{{ form.code.id_for_label }}"
+          value="{{ form.code.value|default_if_none:'' }}"
+          maxlength="6"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9۰-۹٠-٩]{6}"
+          dir="ltr"
+          aria-label="کد تأیید شش‌رقمی"
+          aria-describedby="tp-otp-entry-help tp-otp-client-error"
           {% if form.code.field.required %}required{% endif %}
-          {% if form.code.errors %}aria-invalid="true"{% else %}aria-invalid="false"{% endif %}>
+          {% if form.code.errors %}aria-invalid="true"{% else %}aria-invalid="false"{% endif %}
+        >
       </div>
       <p class="tp-hint tp-otp-help" id="tp-otp-entry-help">کد را از پیامک کپی کنید یا هر شش رقم آن را وارد کنید. ارقام فارسی و انگلیسی پذیرفته می‌شوند.</p>
       <p class="tp-error-text tp-otp-client-error" id="tp-otp-client-error" role="alert" aria-live="assertive" hidden></p>
-      {% for field_error in form.code.errors %}<p class="tp-error-text tp-otp-server-error" role="alert">{{ field_error }}</p>{% endfor %}
+      {% for field_error in form.code.errors %}
+        <p class="tp-error-text tp-otp-server-error" role="alert">{{ field_error }}</p>
+      {% endfor %}
     </div>
+
     <button class="btn tp-auth-btn" type="submit">تأیید و ادامه</button>
   </form>
-  <form id="tp-otp-resend-form" class="tp-auth-alt tp-otp-resend-form" method="post" action="{% url 'phone_auth:send_otp' %}" data-tp-otp-resend data-resend-in="{{ resend_in|default:0 }}">
+
+  <form id="tp-otp-resend-form" class="tp-auth-alt" method="post" action="{% url 'phone_auth:send_otp' %}" data-tp-otp-resend data-resend-in="{{ resend_in|default:0 }}">
     {% csrf_token %}
+
     <button class="btn o s" type="submit">ارسال دوبارهٔ کد</button>
   </form>
+
   <p class="tp-hint tp-otp-resend-hint">در صورت نرسیدن پیامک، پس از پایان زمان انتظار می‌توانید درخواست ارسال دوباره بدهید. محدودیت نهایی توسط سامانه بررسی می‌شود.</p>
-  <script src="{% static 'js/otp-verify.js' %}?v=20261205-otp-six-digit-v1-2"
-    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261217-auth-flow-editorial-v1"></script>
-{% endif %}
-{% endblock %}
-{% block auth_after_card %}
-<p class="tp-auth-footnote">امنیت حساب شما با تأیید شمارهٔ همراه محافظت می‌شود.</p>
+  {% with next_value=request.session.otp_next|default:'' role_value=request.session.otp_role|default:'' %}
+    <p class="tp-auth-alt"><a href="{% url 'phone_auth:sms_login' %}{% if next_value or role_value %}?{% if next_value %}next={{ next_value|urlencode }}{% endif %}{% if next_value and role_value %}&amp;{% endif %}{% if role_value %}role={{ role_value|urlencode }}{% endif %}{% endif %}">تغییر شمارهٔ همراه</a></p>
+  {% endwith %}
+
+  {# Load OTP-only behavior inside the supported auth_content block. #}
+  <script
+    src="{% static 'js/otp-verify.js' %}?v=20261205-otp-six-digit-v1-2"
+    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261217-otp-dark-sports-v1"
+  ></script>
+  {% endif %}
 {% endblock %}

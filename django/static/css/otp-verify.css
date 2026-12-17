@@ -1,28 +1,405 @@
-/* Six-digit OTP control — existing JS contract and single accessible input are preserved. */
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-intro{margin:.2rem 0 1rem;line-height:1.9}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-field{margin-block:1rem .75rem}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-field>label{display:block;margin-bottom:.65rem;color:var(--tp-color-text-primary);font-size:.86rem;font-weight:800;text-align:start}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control{--tp-otp-ui-ready:1;position:relative;width:min(100%,25rem);margin-inline:auto;direction:ltr}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-slots{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.38rem,1.8vw,.65rem);width:100%;direction:ltr;user-select:none}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-slot{display:grid;min-width:0;min-height:3.55rem;aspect-ratio:1/1;place-items:center;border:1px solid var(--tp-color-border-strong);border-radius:.7rem;background:linear-gradient(180deg,#20242c,#15191f);color:var(--tp-color-text-primary);font-size:clamp(1.35rem,4vw,1.7rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;transition:border-color var(--tp-motion-fast),box-shadow var(--tp-motion-fast),background-color var(--tp-motion-fast)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced .tp-otp-slots{display:grid}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced>input[name="code"]{position:absolute;z-index:2;inset:0;display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:.7rem;outline:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent;opacity:.025;cursor:text;direction:ltr;text-align:left}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced:focus-within .tp-otp-slot.is-active{border:2px solid var(--tp-color-ring);background:var(--tp-color-brand-tint);box-shadow:0 0 0 3px rgba(246,213,142,.14)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced .tp-otp-slot.is-filled{border-color:rgba(192,57,43,.68);background:linear-gradient(180deg,rgba(192,57,43,.18),rgba(192,57,43,.08))}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced.has-error .tp-otp-slot{border-color:var(--tp-color-danger)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-control.is-enhanced:focus-within.has-error .tp-otp-slot.is-active{border-color:var(--tp-color-danger);box-shadow:0 0 0 3px rgba(255,138,138,.14)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-help,.tp-auth-layout[data-auth-design="editorial"] .tp-otp-resend-hint{color:var(--tp-color-text-secondary);font-size:.76rem;line-height:1.9}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-help{margin-top:.7rem;text-align:start}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-client-error,.tp-auth-layout[data-auth-design="editorial"] .tp-otp-server-error{margin-top:.45rem;color:var(--tp-color-danger);font-size:.78rem;text-align:start}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-client-error[hidden]{display:none!important}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-server-errors{margin-block:.7rem;padding:.55rem .7rem;border:1px solid rgba(255,138,138,.22);border-radius:.6rem;background:var(--tp-color-danger-tint)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-resend-form{margin-top:.85rem}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-resend-form .btn{min-height:2.8rem;border-color:rgba(232,184,90,.55);color:var(--tp-color-accent)}
-.tp-auth-layout[data-auth-design="editorial"] .tp-otp-resend-hint{margin-top:.55rem}
-.tp-auth-layout[data-auth-design="editorial"] .tp-auth-global-error{margin-bottom:.8rem}
-@media(max-width:420px){
- .tp-auth-layout[data-auth-design="editorial"] .tp-otp-control{width:100%}
- .tp-auth-layout[data-auth-design="editorial"] .tp-otp-slots{gap:.32rem}
- .tp-auth-layout[data-auth-design="editorial"] .tp-otp-slot{min-height:2.75rem;border-radius:.58rem;font-size:1.25rem}
+/* Tatami Plus — OTP verification page only. All selectors are page-scoped. */
+.tp-auth-card .tp-otp-intro {
+  margin-block: 0.45rem 1.15rem;
+  line-height: 1.9;
 }
-@media(prefers-reduced-motion:reduce){.tp-auth-layout[data-auth-design="editorial"] .tp-otp-slot{transition:none}}
+
+.tp-auth-card .tp-otp-field {
+  margin-block: 1.1rem 0.8rem;
+}
+
+.tp-auth-card .tp-otp-field > label {
+  display: block;
+  margin-bottom: 0.7rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.tp-auth-card .tp-otp-control {
+  --tp-otp-ui-ready: 1;
+  position: relative;
+  width: min(100%, 25.5rem);
+  margin-inline: auto;
+  direction: ltr;
+}
+
+.tp-auth-card .tp-otp-slots {
+  display: none;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.8vw, 0.65rem);
+  width: 100%;
+  direction: ltr;
+  user-select: none;
+}
+
+.tp-auth-card .tp-otp-slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 3.55rem;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--tp-color-border, #45464d);
+  border-radius: 0.8rem;
+  background: var(--tp-color-surface, #17181b);
+  color: var(--tp-color-text-primary, #f5f7fa);
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced .tp-otp-slots {
+  display: grid;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced > input[name="code"] {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.8rem;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  opacity: 0.025;
+  cursor: text;
+  direction: ltr;
+  text-align: left;
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced:focus-within .tp-otp-slot.is-active {
+  border: 2px solid var(--tp-color-ring, #7ea5ff);
+  background: var(--tp-color-brand-tint, #17264b);
+  box-shadow: 0 0 0 3px rgba(126, 165, 255, 0.16);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced .tp-otp-slot.is-filled {
+  border-color: var(--tp-color-border-strong, #92949b);
+  background: var(--tp-color-surface-raised, #202126);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced.has-error .tp-otp-slot {
+  border-color: var(--tp-color-danger, #ff8a8a);
+}
+
+.tp-auth-card .tp-otp-control.is-enhanced:focus-within.has-error .tp-otp-slot.is-active {
+  border-color: var(--tp-color-danger, #ff8a8a);
+  box-shadow: 0 0 0 3px rgba(255, 138, 138, 0.14);
+}
+
+.tp-auth-card .tp-otp-help {
+  margin-top: 0.65rem;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.tp-auth-card .tp-otp-client-error,
+.tp-auth-card .tp-otp-server-error {
+  margin-top: 0.45rem;
+  text-align: center;
+}
+
+.tp-auth-card .tp-otp-resend-hint {
+  margin-top: 0.55rem;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.tp-auth-card .tp-otp-server-errors {
+  margin-block: 0.65rem;
+}
+
+.tp-auth-card .tp-otp-client-error[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 420px) {
+  .tp-auth-card .tp-otp-control {
+    width: 100%;
+  }
+
+  .tp-auth-card .tp-otp-slots {
+    gap: 0.35rem;
+  }
+
+  .tp-auth-card .tp-otp-slot {
+    min-height: 2.85rem;
+    border-radius: 0.65rem;
+    font-size: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-auth-card .tp-otp-slot {
+    transition: none;
+  }
+}
+
+/* Dark Sports Premium — OTP card only. No auth shell or global tokens are changed. */
+.tp-auth-card:has(#tp-otp-verify-form) {
+  --tp-color-surface: #171d28;
+  --tp-color-surface-raised: #202b3b;
+  --tp-color-text-primary: #f4f7fc;
+  --tp-color-text-secondary: #aebbd0;
+  --tp-color-text-on-brand: #ffffff;
+  --tp-color-border: rgba(179, 199, 230, .17);
+  --tp-color-border-strong: rgba(179, 199, 230, .28);
+  --tp-color-brand: #3569dc;
+  --tp-color-brand-hover: #477be9;
+  --tp-color-brand-tint: rgba(53, 105, 220, .16);
+  --tp-color-ring: #82aaff;
+  --tp-color-danger: #ff858b;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.35rem, 3.2vw, 2.35rem);
+  border: 1px solid rgba(145, 176, 230, .22);
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(53, 105, 220, .22), transparent 43%),
+    radial-gradient(ellipse at 4% 100%, rgba(242, 201, 76, .07), transparent 37%),
+    linear-gradient(145deg, #1c2635 0%, #131a25 58%, #171e2a 100%);
+  box-shadow: 0 24px 58px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .045);
+  color: #f4f7fc;
+  animation: tp-otp-card-in 420ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(205, 219, 244, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(205, 219, 244, .035) 1px, transparent 1px);
+  background-size: 30px 30px;
+  mask-image: linear-gradient(135deg, transparent 8%, #000 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form)::after {
+  position: absolute;
+  z-index: -1;
+  width: 190px;
+  aspect-ratio: 1;
+  inset-inline-end: -132px;
+  bottom: -132px;
+  border: 1px solid rgba(130, 170, 255, .22);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px rgba(130, 170, 255, .035), 0 0 0 38px rgba(130, 170, 255, .025);
+  content: "";
+  pointer-events: none;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) > * {
+  position: relative;
+  z-index: 1;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin-bottom: .85rem;
+  padding: .3rem .7rem;
+  border: 1px solid rgba(130, 170, 255, .26);
+  border-radius: 999px;
+  background: rgba(53, 105, 220, .12);
+  color: #b9ceff;
+  font-size: .72rem;
+  letter-spacing: .07em;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-intro {
+  margin-block: .55rem 1.35rem;
+  color: #b7c3d6;
+  font-size: .9rem;
+  line-height: 2;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-intro bdi {
+  display: inline-block;
+  margin-inline: .12rem;
+  padding: .12rem .55rem;
+  border: 1px solid rgba(130, 170, 255, .22);
+  border-radius: .55rem;
+  background: rgba(8, 15, 27, .42);
+  color: #e4ecff;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-field {
+  margin-block: 1.35rem 1rem;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-field > label {
+  margin-bottom: .8rem;
+  color: #e8eef9;
+  font-size: .88rem;
+  font-weight: 800;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-control {
+  width: min(100%, 25rem);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-slots {
+  gap: clamp(.42rem, 2vw, .72rem);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-slot {
+  min-height: 3.7rem;
+  border: 1px solid rgba(173, 194, 230, .24);
+  border-radius: .85rem;
+  background: linear-gradient(180deg, rgba(37, 49, 67, .96), rgba(24, 33, 47, .98));
+  color: #f5f8ff;
+  font-size: clamp(1.4rem, 4vw, 1.75rem);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 5px 13px rgba(0, 0, 0, .12);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-control.is-enhanced .tp-otp-slot.is-filled {
+  border-color: rgba(130, 170, 255, .62);
+  background: linear-gradient(180deg, rgba(43, 66, 105, .9), rgba(27, 43, 70, .96));
+  color: #fff;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-control.is-enhanced:focus-within .tp-otp-slot.is-active {
+  border: 2px solid #82aaff;
+  background: linear-gradient(180deg, #263d64, #1b2c49);
+  box-shadow: 0 0 0 3px rgba(130, 170, 255, .17), 0 0 18px rgba(75, 126, 224, .16);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-control.is-enhanced.has-error .tp-otp-slot {
+  border-color: rgba(255, 133, 139, .85);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-help,
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-resend-hint {
+  color: #9eacc2;
+  font-size: .76rem;
+  line-height: 1.95;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-help {
+  margin-top: .75rem;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-btn {
+  min-height: 3.15rem;
+  margin-top: .9rem;
+  border: 1px solid rgba(143, 177, 255, .34);
+  border-radius: .85rem;
+  background: linear-gradient(115deg, #2855bd, #3974e8);
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 850;
+  box-shadow: 0 10px 24px rgba(32, 83, 190, .26), inset 0 1px rgba(255, 255, 255, .15);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 28px rgba(32, 83, 190, .34), inset 0 1px rgba(255, 255, 255, .18);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-btn:active {
+  transform: translateY(0);
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) #tp-otp-resend-form {
+  margin-top: .85rem;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) #tp-otp-resend-form .btn {
+  min-height: 2.85rem;
+  border: 1px solid rgba(130, 170, 255, .35);
+  border-radius: .8rem;
+  background: rgba(53, 105, 220, .08);
+  color: #c4d5ff;
+  font-weight: 750;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) #tp-otp-resend-form .btn:hover {
+  border-color: rgba(130, 170, 255, .7);
+  background: rgba(53, 105, 220, .17);
+  color: #fff;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-resend-hint {
+  margin-top: .55rem;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-alt a {
+  color: #a9c3ff;
+  text-decoration-color: rgba(169, 195, 255, .45);
+  text-underline-offset: .25em;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-auth-alt a:hover {
+  color: #fff;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-error-text,
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-server-errors {
+  color: #ff9a9f;
+}
+
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-client-error,
+.tp-auth-card:has(#tp-otp-verify-form) .tp-otp-server-error {
+  padding: .5rem .7rem;
+  border: 1px solid rgba(255, 133, 139, .24);
+  border-radius: .65rem;
+  background: rgba(116, 28, 39, .2);
+}
+
+@keyframes tp-otp-card-in {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 420px) {
+  .tp-auth-card:has(#tp-otp-verify-form) {
+    padding: 1.2rem 1rem;
+    border-radius: 1.05rem;
+  }
+
+  .tp-auth-card:has(#tp-otp-verify-form) .tp-otp-slots {
+    gap: .34rem;
+  }
+
+  .tp-auth-card:has(#tp-otp-verify-form) .tp-otp-slot {
+    min-height: 2.95rem;
+    border-radius: .65rem;
+    font-size: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-auth-card:has(#tp-otp-verify-form) {
+    animation: none;
+  }
+
+  .tp-auth-card:has(#tp-otp-verify-form) .tp-auth-btn {
+    transition: none;
+  }
+}
