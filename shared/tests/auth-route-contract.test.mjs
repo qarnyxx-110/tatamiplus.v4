@@ -77,6 +77,11 @@ assert.ok(otpTemplate.includes("v=20261217-auth-ui-reliable-v2"), 'OTP JavaScrip
 assert.ok(authFlowCss.includes("display:grid;width:100%;max-width:70rem") && authFlowCss.includes('font-family:"Vazirmatn",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif'), 'Auth layout must provide its own structural and Persian-safe system-font fallbacks');
 assert.ok(authFlowCss.includes("--tp-auth-text-primary:var(--tp-color-text-primary,#ECE7DF)"), 'Auth design must remain readable when shared theme tokens are unavailable');
 assert.ok(otpCss.includes("--tp-otp-ui-ready:1"), 'OTP visual slots must be enabled only when the direct CSS is available');
+const otpAuthTokens = [...new Set([...otpCss.matchAll(/var\((--tp-auth-[\\w-]+)/g)].map(match => match[1]))];
+const declaredAuthTokens = new Set([...authFlowCss.matchAll(/(--tp-auth-[\\w-]+)\\s*:/g)].map(match => match[1]));
+for (const token of otpAuthTokens) {
+  assert.ok(declaredAuthTokens.has(token), 'OTP token must be declared by auth-flow.css: ' + token);
+}
 assert.ok(otpJs.includes("normalizeDigits") && otpJs.includes("٠١٢٣٤٥٦٧٨٩"), 'OTP must normalize Persian and Arabic-Indic numerals');
 assert.ok(otpJs.includes("event.clipboardData?.getData('text/plain')"), 'OTP must support pasting a complete code');
 assert.ok(otpJs.includes("input.maxLength = 6") && otpJs.includes("input.value.length !== 6"), 'OTP must preserve the exact six-digit client contract');

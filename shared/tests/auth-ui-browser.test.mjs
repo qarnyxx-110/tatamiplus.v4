@@ -49,7 +49,7 @@ export async function runAuthUi(browser) {
       <section class="tp-auth-main">
         <div class="tp-auth-card">
           <p class="tp-auth-kicker">TATAMI PLUS / تأیید حساب</p>
-          <div class="tp-auth-intro"><span class="tp-auth-overline">امنیت حساب شما</span><h1 id="auth-page-title">تأیید شماره همراه</h1><p class="mu tp-otp-intro">کد شش‌رقمی پیامک‌شده را وارد کنید تا شماره همراهتان تأیید شود.</p></div>
+          <div class="tp-auth-intro"><span class="tp-auth-overline">امنیت حساب شما</span><h1 id="auth-page-title">تأیید شماره همراه</h1><p class="mu tp-otp-intro">کد شش‌رقمی پیامک‌شده را وارد کنید تا شماره همراهتان تأیید شود.</p></div><div class="tp-otp-server-errors"><p>کد واردشده نامعتبر است.</p></div>
           <div class="tp-auth-phone-summary"><span class="tp-auth-phone-label">کد ارسال‌شده به</span><bdi dir="ltr">0912***6789</bdi><a href="#">تغییر شماره</a></div>
           <form id="tp-otp-verify-form" novalidate>
             <div class="tp-field tp-otp-field">
@@ -123,6 +123,8 @@ export async function runAuthUi(browser) {
       otpCssReady: getComputedStyle(document.querySelector('[data-tp-otp-control]')).getPropertyValue('--tp-otp-ui-ready').trim()
     }));
     S.ok('CSS مستقل OTP پیش از جاوااسکریپت آماده و شش خانه فعال است', enhanced.ready && enhanced.slotsDisplay === 'grid' && enhanced.maxLength === 6 && enhanced.otpCssReady === '1', JSON.stringify(enhanced));
+    const errorPanelBackground = await page.locator('.tp-otp-server-errors').evaluate(node => getComputedStyle(node).backgroundColor);
+    S.ok('کادر خطای OTP پس‌زمینهٔ قابل مشاهده دارد', errorPanelBackground !== 'rgba(0, 0, 0, 0)' && errorPanelBackground !== 'transparent', errorPanelBackground);
 
     const normalized = await page.evaluate(() => {
       const input = document.querySelector('input[name="code"]');
