@@ -27,6 +27,8 @@ name: Django frontend checks and cPanel handoff
       - "shared/src/data/store-products.json"
       - "shared/src/design/tokens.json"
       - "deploy/frontend-manifest.json"
+      - "deploy/install-auth-ui-cpanel.sh"
+      - "deploy/INSTALL_AUTH_UI.fa.md"
       - ".github/workflows/django-frontend-contract.yml"
   pull_request:
     branches:
@@ -53,6 +55,8 @@ name: Django frontend checks and cPanel handoff
       - "shared/src/data/store-products.json"
       - "shared/src/design/tokens.json"
       - "deploy/frontend-manifest.json"
+      - "deploy/install-auth-ui-cpanel.sh"
+      - "deploy/INSTALL_AUTH_UI.fa.md"
       - ".github/workflows/django-frontend-contract.yml"
   workflow_dispatch:
 
