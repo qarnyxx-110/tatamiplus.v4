@@ -209,7 +209,7 @@ jobs:
           assert "invite.remaining_uses|persian_digits" in coach_join
           assert "جای خالی از" in coach_join
           assert "کد دعوت را وارد کن" in coach_join_entry
-          assert "data-copy-target" in coach_students and "کپی لینک" in coach_students
+          assert 'data-target="invite-link-' in coach_students and "کپی لینک" in coach_students
           assert "data-copy-target" in bridge and "navigator.clipboard.writeText" in bridge
           assert "data-copy-target" in module_pages and "navigator.clipboard.writeText" in module_pages
           assert "در حال حاضر تنوع قابل خرید ندارد" in store_detail_template and "قیمت و موجودی تنوع قابل خرید در دسترس نیست" in store_detail_template
