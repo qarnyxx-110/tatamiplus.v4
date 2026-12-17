@@ -23,6 +23,7 @@ name: Django frontend checks and cPanel handoff
       - "shared/tests/run-all.mjs"
       - "shared/tests/django-bridge.test.mjs"
       - "shared/tests/auth-route-contract.test.mjs"
+      - "shared/tests/auth-ui-browser.test.mjs"
       - "django/STORE_CHECKOUT_FRONTEND_HANDOFF.md"
       - "shared/src/data/store-products.json"
       - "shared/src/design/tokens.json"

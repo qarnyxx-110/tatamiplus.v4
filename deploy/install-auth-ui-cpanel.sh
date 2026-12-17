@@ -31,7 +31,7 @@ STAGE="$(cd "$STAGE" && pwd -P)"
 SITE_ORIGIN="${SITE_ORIGIN%/}"
 PUBLIC_ROOT="$(cd "$PUBLIC_ROOT" && pwd -P)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP="$BACKUP_ROOT/auth-ui-$STAMP"
+BACKUP=""
 TMP="$(mktemp -d)"
 MUTATION_STARTED=0
 
@@ -52,35 +52,64 @@ STATIC_FILES=(
 cleanup() { rm -rf "$TMP"; }
 rollback() {
   set +e
+  local rollback_failed=0
   echo "ERROR: Installation verification failed. Restoring previous files..." >&2
+
   while IFS= read -r rel; do
-    [[ -n "$rel" ]] && rm -f "$APP/$rel"
+    [[ -z "$rel" ]] && continue
+    rm -f "$APP/$rel" || rollback_failed=1
+    if [[ -e "$APP/$rel" || -L "$APP/$rel" ]]; then rollback_failed=1; fi
   done < "$BACKUP/app-absent.txt"
+
   for rel in "${APP_FILES[@]}"; do
-    if [[ -f "$BACKUP/app/$rel" ]]; then
-      mkdir -p "$APP/$(dirname "$rel")"
-      cp -a "$BACKUP/app/$rel" "$APP/$rel"
+    if [[ -e "$BACKUP/app/$rel" || -L "$BACKUP/app/$rel" ]]; then
+      mkdir -p "$APP/$(dirname "$rel")" || rollback_failed=1
+      rm -f "$APP/$rel" || rollback_failed=1
+      cp -a "$BACKUP/app/$rel" "$APP/$rel" || rollback_failed=1
+      cmp -s "$BACKUP/app/$rel" "$APP/$rel" || rollback_failed=1
     fi
   done
+
   while IFS= read -r rel; do
-    [[ -n "$rel" ]] && rm -f "$STATIC_ROOT/$rel"
+    [[ -z "$rel" ]] && continue
+    rm -f "$STATIC_ROOT/$rel" || rollback_failed=1
+    if [[ -e "$STATIC_ROOT/$rel" || -L "$STATIC_ROOT/$rel" ]]; then rollback_failed=1; fi
   done < "$BACKUP/static-absent.txt"
+
   for rel in "${STATIC_FILES[@]}"; do
-    if [[ -f "$BACKUP/static-root/$rel" ]]; then
-      mkdir -p "$STATIC_ROOT/$(dirname "$rel")"
-      cp -a "$BACKUP/static-root/$rel" "$STATIC_ROOT/$rel"
+    if [[ -e "$BACKUP/static-root/$rel" || -L "$BACKUP/static-root/$rel" ]]; then
+      mkdir -p "$STATIC_ROOT/$(dirname "$rel")" || rollback_failed=1
+      rm -f "$STATIC_ROOT/$rel" || rollback_failed=1
+      cp -a "$BACKUP/static-root/$rel" "$STATIC_ROOT/$rel" || rollback_failed=1
+      cmp -s "$BACKUP/static-root/$rel" "$STATIC_ROOT/$rel" || rollback_failed=1
     fi
   done
-  echo "ROLLBACK_FILES_RESTORED"
+
+  if [[ "$rollback_failed" -eq 0 ]]; then
+    echo "ROLLBACK_FILES_RESTORED"
+  else
+    echo "ROLLBACK_INCOMPLETE: at least one previous file could not be restored; use the backup path printed below." >&2
+  fi
   echo "Backup: $BACKUP"
   echo "Restart Passenger after this rollback to reactivate the previous templates."
+  return "$rollback_failed"
 }
 on_error() {
   local status=$?
-  if [[ "$MUTATION_STARTED" == "1" ]]; then rollback; fi
+  trap - ERR INT TERM HUP
+  if [[ "$MUTATION_STARTED" == "1" ]]; then rollback || true; fi
+  exit "$status"
+}
+on_signal() {
+  local status="$1"
+  trap - ERR INT TERM HUP
+  if [[ "$MUTATION_STARTED" == "1" ]]; then rollback || true; fi
   exit "$status"
 }
 trap on_error ERR
+trap 'on_signal 129' HUP
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM
 trap cleanup EXIT
 
 # Read actual Django paths. Do not guess STATIC_ROOT or the template destination.
@@ -148,9 +177,14 @@ if [[ "$STATIC_ROOT" == "$STATIC_SOURCE" ]]; then
   echo "ERROR: STATIC_ROOT must not be the source directory." >&2
   exit 2
 fi
-mkdir -p "$TEMPLATE_ROOT" "$STATIC_SOURCE" "$STATIC_ROOT" "$BACKUP/app" "$BACKUP/static-root"
-: > "$BACKUP/app-absent.txt"
-: > "$BACKUP/static-absent.txt"
+if [[ "$STATIC_URL" != "/static/" ]]; then
+  echo "ERROR: This cPanel deployment expects STATIC_URL=/static/; got $STATIC_URL" >&2
+  exit 2
+fi
+if [[ ! -d "$TEMPLATE_ROOT" || ! -d "$STATIC_SOURCE" ]]; then
+  echo "ERROR: Configured template/static source directories do not exist; refusing to create or guess them." >&2
+  exit 2
+fi
 
 # The six allow-listed auth files are checked against the handoff manifest; no unrelated frontend files are installed.
 "$PY" - "$STAGE" <<'PY'
@@ -195,8 +229,14 @@ PY
 cd "$APP"
 "$PY" manage.py check
 
+mkdir -p "$STATIC_ROOT" "$BACKUP_ROOT"
+BACKUP="$(mktemp -d "$BACKUP_ROOT/auth-ui-$STAMP-XXXXXX")"
+mkdir -p "$BACKUP/app" "$BACKUP/static-root"
+: > "$BACKUP/app-absent.txt"
+: > "$BACKUP/static-absent.txt"
+
 for rel in "${APP_FILES[@]}"; do
-  if [[ -f "$APP/$rel" ]]; then
+  if [[ -f "$APP/$rel" || -L "$APP/$rel" ]]; then
     mkdir -p "$BACKUP/app/$(dirname "$rel")"
     cp -a "$APP/$rel" "$BACKUP/app/$rel"
   else
@@ -205,7 +245,7 @@ for rel in "${APP_FILES[@]}"; do
 done
 
 for rel in "${STATIC_FILES[@]}"; do
-  if [[ -f "$STATIC_ROOT/$rel" ]]; then
+  if [[ -f "$STATIC_ROOT/$rel" || -L "$STATIC_ROOT/$rel" ]]; then
     mkdir -p "$BACKUP/static-root/$(dirname "$rel")"
     cp -a "$STATIC_ROOT/$rel" "$BACKUP/static-root/$rel"
   else
@@ -260,7 +300,7 @@ grep -Fq '.tp-auth-layout{display:grid' "$STATIC_ROOT/css/tatami.css"
 for rel in "css/tatami.css" "css/auth-flow.css" "css/otp-verify.css" "js/otp-verify.js" "images/judo/judo-home-hero.jpg"; do
   output="$TMP/$(printf '%s' "$rel" | tr '/' '_')"
   url="$SITE_ORIGIN$STATIC_URL$rel?auth_ui_check=$STAMP"
-  status="$(curl --silent --show-error --location --output "$output" --write-out '%{http_code}' "$url")"
+  status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 --output "$output" --write-out '%{http_code}' "$url")"
   [[ "$status" == "200" ]] || { echo "HTTP $status for $url" >&2; false; }
   [[ -s "$output" ]] || { echo "Empty HTTP response: $url" >&2; false; }
 
@@ -271,9 +311,7 @@ for rel in "css/tatami.css" "css/auth-flow.css" "css/otp-verify.css" "js/otp-ver
         false
       }
       ;;
-    css/tatami.css)
-      grep -Fq '.tp-auth-layout{display:grid' "$output"
-      ;;
+
   esac
   printf 'PUBLIC_HTTP_OK %s %s\n' "$status" "$rel"
 done

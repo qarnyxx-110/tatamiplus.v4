@@ -122,7 +122,7 @@ jobs:
           assert "ویدیوهای ضبط‌شده" not in navigation
           assert "آکادمی اساتید" not in navigation
           assert "تاتامی‌پدیا" not in navigation
-          assert "دوره‌های آموزشی" in courses and "ویدیوهای ضبط‌شده" in courses
+          assert "دوره‌های آموزشی" in courses and "باشگاه مجازی" in courses and "tp-vc-grid" in courses
           assert 'id="tp-coach-directory-v2"' in coaches and "مربیان تاتامی" in coaches
           blog_list = Path("django/templates/blog/post_list.html").read_text(encoding="utf-8")
           blog_detail = Path("django/templates/blog/post_detail.html").read_text(encoding="utf-8")
