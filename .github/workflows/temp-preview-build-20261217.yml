@@ -1,0 +1,85 @@
+name: One-off build for homepage technique preview
+on:
+  push:
+    branches:
+      - feat/temp-preview-build-20261217
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact preview source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build static Preview
+        run: node shared/build.js
+      - name: Validate only the changed technique section and generated JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('shared/dist/preview/index.html', 'utf8');
+          const start = html.indexOf('<section class="tp-techniques"');
+          if (start < 0) throw new Error('Technique section missing from built Preview.');
+          const endPos = html.indexOf('</section>', start);
+          if (endPos < 0) throw new Error('Technique section closing tag missing.');
+          const section = html.slice(start, endPos + '</section>'.length);
+          const images = [
+            'https://res.cloudinary.com/duu3v9gfg/image/fetch/t_fit_1920/https%3A/78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2025/06/PHOTO-2025-06-18-18-50-17-1750-1750271634.jpg',
+            'https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2021/11/DAAA6811-DE7A-4325-98AA-420C37-1638100531.jpeg',
+            'https://res.cloudinary.com/duu3v9gfg/image/fetch/t_fit_1920/https%3A/78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2025/06/PHOTO-2025-06-17-18-22-57-1750-1750180632.jpg'
+          ];
+          const sources = [
+            'https://www.ijf.org/news/show/100-kg-king-kanikovskiy-claims-the-crown',
+            'https://www.ijf.org/news/show/vieru-more-than-everyone-s-favourite-technician',
+            'https://www.ijf.org/news/show/shiho-tanaka-the-most-important-thing-is-to-love-it'
+          ];
+          const count = (s, x) => s.split(x).length - 1;
+          if (count(section, '<article class="tp-technique-card">') !== 3) throw new Error('Expected exactly three technique cards.');
+          for (const url of images) if (count(section, url) !== 1) throw new Error('Missing or duplicate image URL: ' + url);
+          for (const url of sources) if (count(section, url) !== 1) throw new Error('Missing or duplicate IJF source URL: ' + url);
+          if (count(section, 'عکس مسابقه · IJF') !== 3) throw new Error('Expected three visible IJF source labels.');
+          if (/assets\/images\/judo\/(uchi-mata|seoi-nage|osoto-gari)\.svg/.test(section)) throw new Error('Old schematic image reference remains in technique section.');
+          if (!section.includes('UCHI MATA') || !section.includes('SEOI NAGE') || !section.includes('OSOTO GARI')) throw new Error('Technique labels changed unexpectedly.');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          if (!scripts.length) throw new Error('No inline preview application script generated.');
+          const joined = scripts.map(x => x[1]).join('\\n');
+          new vm.Script(joined, { filename: 'tatami-preview-inline.js' });
+          fs.writeFileSync('/tmp/tatami-preview-inline.js', joined);
+          console.log('PREVIEW_TECHNIQUES_BUILD_OK');
+          console.log('Technique cards:', count(section, '<article class="tp-technique-card">'));
+          NODE
+          node --check /tmp/tatami-preview-inline.js
+          test -s shared/dist/preview/index.html
+      - name: Create one-file Preview handoff package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p handoff
+          cp shared/dist/preview/index.html handoff/index.html
+          sha256sum handoff/index.html > handoff/SHA256SUMS
+          cat > handoff/README.txt <<'EOF'
+          Tatami Plus - Homepage technique cards Preview update
+          Date: 2026-12-17
+          Scope: replace only /preview/index.html. No CSS, JavaScript asset, image asset, or other site file changes are included.
+          
+          Intended cPanel destination: public_html/preview/index.html
+          Before replacement, make a dated backup of the current index.html and verify its SHA256.
+          The package contains only the generated static Preview index.html plus this README and SHA256SUMS.
+          EOF
+          (cd handoff && zip -qr "$GITHUB_WORKSPACE/TatamiPlus-Preview-Techniques-20261217.zip" index.html README.txt SHA256SUMS)
+      - name: Upload one-file Preview handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatami-preview-techniques-one-file
+          path: TatamiPlus-Preview-Techniques-20261217.zip
+          if-no-files-found: error
+          retention-days: 7
