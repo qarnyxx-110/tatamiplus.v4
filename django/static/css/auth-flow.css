@@ -86,6 +86,14 @@
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option{min-height:6.5rem}
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.7rem}
 }
+@media(max-width:359px){
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-grid{grid-template-columns:minmax(0,1fr);gap:.45rem}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option{display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:center;justify-content:initial;min-height:4.5rem;padding:.65rem .8rem;gap:.1rem .75rem}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-icon{grid-column:1;grid-row:1;align-self:center}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy{grid-column:2;grid-row:1;min-width:0}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy strong{font-size:.875rem}
+ .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-copy small{font-size:.75rem;line-height:1.55}
+}
 @media(prefers-reduced-motion:reduce){
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-card{animation:none}
  .tp-auth-layout[data-auth-design="editorial"] .tp-auth-role-option{transition:none}
