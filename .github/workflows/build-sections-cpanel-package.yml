@@ -118,7 +118,7 @@ jobs:
           navigation = Path("django/templates/components/platform_navigation.html").read_text(encoding="utf-8")
           courses = Path("django/templates/club/course_list.html").read_text(encoding="utf-8")
           coaches = Path("django/templates/coaches/directory.html").read_text(encoding="utf-8")
-          assert "باشگاه مجازی" in base and "وبلاگ" in base and "مربیان" in base
+          assert "components/platform_navigation.html" in base and "باشگاه مجازی" in navigation and "وبلاگ" in navigation and "مربیان" in navigation
           assert "ویدیوهای ضبط‌شده" not in navigation
           assert "آکادمی اساتید" not in navigation
           assert "تاتامی‌پدیا" not in navigation
