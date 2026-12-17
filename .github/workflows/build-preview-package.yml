@@ -197,6 +197,8 @@ jobs:
           )
           (handoff / "deploy").mkdir()
           shutil.copy2(manifest_path, handoff / "deploy/frontend-manifest.json")
+          shutil.copy2("deploy/install-auth-ui-cpanel.sh", handoff / "deploy/install-auth-ui-cpanel.sh")
+          shutil.copy2("deploy/INSTALL_AUTH_UI.fa.md", handoff / "deploy/INSTALL_AUTH_UI.fa.md")
 
           archive = Path("tatami-django-frontend-handoff.zip")
           with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:

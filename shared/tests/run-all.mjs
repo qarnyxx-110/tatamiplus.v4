@@ -3,6 +3,7 @@ import fs from 'node:fs';import path from 'node:path';import os from 'node:os';i
 import vm from 'node:vm';
 import {pw,serve,build,wait} from './helpers.mjs';import {runPublic,runPwa,runClubs,runPreview} from './public.test.mjs';import {runMarketingApi,runMarketingDemo} from './marketing.test.mjs';
 import {runCheckout} from './checkout-flow.test.mjs';
+import {runAuthUi} from './auth-ui-browser.test.mjs';
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'tp-test-')),MOCK=+process.env.MOCK_PORT||8601,A=path.join(tmp,'a'),B=path.join(tmp,'b'),API=path.join(tmp,'api'),PUB=path.join(tmp,'pub'),SITE=path.join(tmp,'site');
 console.log('Build…');build(A);build(B,{TP_API_BASE:'/__build_b__'});build(API,{TP_API_BASE:'/api/v1'});build(PUB,{TP_API_BASE:`http://127.0.0.1:${MOCK}/api/v1`});build(SITE,{SITE_URL:'https://example.test'});
 function verifyInlineBundle(app){
@@ -94,6 +95,7 @@ try{
   const mkSrv=await serve(path.join(tmp,'a','student'));await mkSrv.close();
   if(process.env.ONLY!=='public'){console.log('→ marketing (api)');const pubSrv=await serve(path.join(PUB,'student'));out.push(await runMarketingApi(`http://127.0.0.1:${MOCK}`,pubSrv.url,browser));await pubSrv.close();
    console.log('→ marketing (demo)');const dsrv=await serve(A);out.push(await runMarketingDemo(dsrv.url,browser));await dsrv.close();}
+  console.log('→ Django auth UI browser regression');out.push(await runAuthUi(browser));
  }
 }finally{await browser.close();mock.kill()}
 const lines=out.map(s=>`- **${s.name}** — ${s.results.length-s.failed.length}/${s.results.length} موفق${s.failed.length?'، ناموفق: '+s.failed.map(f=>f.name+(f.detail?` (${f.detail.slice(0,80)})`:'')).join('؛ '):''}`);

@@ -83,8 +83,7 @@
     <button class="btn o s" type="submit">ارسال دوبارهٔ کد</button>
   </form>
   <p class="tp-hint tp-otp-resend-hint">در صورت نرسیدن پیامک، پس از پایان زمان انتظار می‌توانید درخواست ارسال دوباره بدهید. محدودیت نهایی توسط سامانه بررسی می‌شود.</p>
-  <script src="{% static 'js/otp-verify.js' %}?v=20261205-otp-six-digit-v1-2"
-    data-otp-css="{% static 'css/otp-verify.css' %}?v=20261217-auth-flow-editorial-v1"></script>
+  <script src="{% static 'js/otp-verify.js' %}?v=20261217-auth-ui-reliable-v2" defer></script>
 {% endif %}
 {% endblock %}
 {% block auth_after_card %}

@@ -9,6 +9,8 @@ const otpTemplate = fs.readFileSync(new URL('../../django/templates/accounts/otp
 const authLayoutTemplate = fs.readFileSync(new URL('../../django/templates/layouts/auth.html', import.meta.url), 'utf8');
 const authFlowCss = fs.readFileSync(new URL('../../django/static/css/auth-flow.css', import.meta.url), 'utf8');
 const otpCss = fs.readFileSync(new URL('../../django/static/css/otp-verify.css', import.meta.url), 'utf8');
+const otpJs = fs.readFileSync(new URL('../../django/static/js/otp-verify.js', import.meta.url), 'utf8');
+const authUiInstaller = fs.readFileSync(new URL('../../deploy/install-auth-ui-cpanel.sh', import.meta.url), 'utf8');
 
 assert.ok(bridge.includes("const backendRole = role === 'club' ? 'gym' : role;"), 'Legacy Preview club role must map to Django gym role');
 assert.ok(bridge.includes("if (backendRole && !['student', 'coach', 'gym'].includes(backendRole)) return '';"), 'Only backend-supported roles may be forwarded');
@@ -59,8 +61,27 @@ assert.ok(otpTemplate.includes('phone_auth:verify_otp') && otpTemplate.includes(
 assert.ok(otpTemplate.includes('maxlength="6"') && otpTemplate.includes('pattern="[0-9۰-۹٠-٩]{6}"'), 'OTP must remain exactly six digits with Persian/Arabic numerals');
 assert.ok(otpTemplate.includes('autocomplete="one-time-code"') && otpTemplate.includes('data-tp-otp-slot="5"'), 'OTP must retain autofill and six visual slots');
 assert.ok(otpTemplate.includes('phone_auth:sms_login'), 'Changing the phone number must return to the SMS login route');
-assert.ok(authFlowCss.includes('var(--tp-color-brand)') && authFlowCss.includes('var(--tp-color-accent)'), 'Auth styles must use the live Tatami brand tokens');
+assert.ok(authFlowCss.includes('var(--tp-auth-brand)') && authFlowCss.includes('var(--tp-auth-accent)'), 'Auth styles must use the scoped Tatami brand tokens with safe fallbacks');
 assert.ok(otpCss.includes('--tp-otp-ui-ready:1') && otpCss.includes('grid-template-columns:repeat(6,minmax(0,1fr))'), 'OTP CSS must preserve six-slot enhancement contract');
 
 assert.ok(authFlowCss.includes('@media(max-width:359px)'), 'Narrow mobile role cards must switch to the readable stacked layout');
 assert.ok(authFlowCss.includes('font-size:.75rem'), 'Role descriptions must retain a readable minimum font size');
+
+assert.ok(authLayoutTemplate.includes("css/otp-verify.css"), 'OTP CSS must be linked directly by the auth layout, not loaded by JavaScript');
+assert.ok(authLayoutTemplate.includes("v=20261217-auth-ui-reliable-v2"), 'Auth CSS assets must use the new cache version');
+assert.ok(!otpTemplate.includes("data-otp-css="), 'OTP JavaScript must not own or dynamically load its stylesheet');
+assert.ok(otpTemplate.includes("v=20261217-auth-ui-reliable-v2"), 'OTP JavaScript must use the new cache version');
+assert.ok(authFlowCss.includes("display:grid;width:100%;max-width:70rem") && authFlowCss.includes('font-family:"Vazirmatn",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif'), 'Auth layout must provide its own structural and Persian-safe system-font fallbacks');
+assert.ok(authFlowCss.includes("--tp-auth-text-primary:var(--tp-color-text-primary,#ECE7DF)"), 'Auth design must remain readable when shared theme tokens are unavailable');
+assert.ok(otpCss.includes("--tp-otp-ui-ready:1"), 'OTP visual slots must be enabled only when the direct CSS is available');
+assert.ok(otpJs.includes("normalizeDigits") && otpJs.includes("٠١٢٣٤٥٦٧٨٩"), 'OTP must normalize Persian and Arabic-Indic numerals');
+assert.ok(otpJs.includes("event.clipboardData?.getData('text/plain')"), 'OTP must support pasting a complete code');
+assert.ok(otpJs.includes("input.maxLength = 6") && otpJs.includes("input.value.length !== 6"), 'OTP must preserve the exact six-digit client contract');
+assert.ok(!otpJs.includes("document.currentScript") && !otpJs.includes("data-otp-css"), 'OTP behavior must not depend on dynamic CSS discovery');
+assert.ok(authUiInstaller.includes("manage.py findstatic") && authUiInstaller.includes("sha256sum") && authUiInstaller.includes("curl"), 'cPanel installer must verify source, destination and public HTTP assets');
+
+assert.ok(authFlowCss.includes('font-family:"Vazirmatn",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif'), 'Persian text must have explicit system-font fallbacks');
+assert.ok(authUiInstaller.includes('install -D -m 0644 "$STATIC_SOURCE/$rel" "$STATIC_ROOT/$rel"'), 'Installer must publish assets from Django STATICFILES_DIRS into STATIC_ROOT');
+assert.ok(!authUiInstaller.includes('install -D -m 0644 "$APP/$rel" "$STATIC_ROOT/'), 'Installer must not copy static files from an incorrect app-root path');
+assert.ok(authUiInstaller.includes('EXPECTED_STATIC_ROOT') && authUiInstaller.includes('PUBLIC_ROOT'), 'Installer must verify STATIC_ROOT maps to the cPanel document root');
+assert.ok(authUiInstaller.includes('findstatic "$rel" --first'), 'Installer must verify Django resolves the expected source file');

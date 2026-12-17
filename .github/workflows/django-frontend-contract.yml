@@ -84,6 +84,8 @@ jobs:
           node --check shared/src/js/shared/views-specialist-services.js
           node --check shared/src/js/shared/views-online-coach.js
           node --check shared/src/js/shared/views-tatamipedia.js
+          node --check django/static/js/otp-verify.js
+          bash -n deploy/install-auth-ui-cpanel.sh
 
       - name: Verify shared design system output
         run: |
