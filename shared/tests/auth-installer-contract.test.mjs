@@ -54,6 +54,10 @@ def consume_otp(phone, code):
     if not isinstance(code, str) or not re.fullmatch(r'[0-9]{6}', code):
         raise ValueError('invalid code')
     return True
+
+def verify_otp(phone, code, role):
+    consume_otp(phone, code)
+    return True
 `;
 
 const invalidServices = `import re
@@ -67,6 +71,9 @@ def send_otp(phone, ip_address=None):
     return code
 
 def consume_otp(phone, code):
+    return _check_otp(phone, code)
+
+def verify_otp(phone, code, role):
     return _check_otp(phone, code)
 `;
 
@@ -96,6 +103,8 @@ assert.ok(incompatible.stdout.includes('OTP_BACKEND_NOT_SIX_DIGIT_READY'));
 assert.ok(incompatible.stdout.includes('OTPVerifyForm max_length=6'));
 assert.ok(incompatible.stdout.includes('send_otp fallback generator creates six digits'));
 assert.ok(incompatible.stdout.includes('consume_otp independently rejects non-six-digit input'));
+assert.ok(incompatible.stdout.includes('OTPVerifyForm.clean_code normalizes both Persian and Arabic digits'));
+assert.ok(incompatible.stdout.includes('verify_otp routes through the exact-six consume_otp guard'));
 
 assert.ok(installer.indexOf('OTP_BACKEND_NOT_SIX_DIGIT_READY') < installer.indexOf('MUTATION_STARTED=1'),
   'Backend preflight must run before the installer mutates any application file');
