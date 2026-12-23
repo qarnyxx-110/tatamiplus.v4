@@ -32,6 +32,8 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+import utils.transport
+import utils.session
 APP_ROOT = Path("/home/pvchubir/tatamiplus_app")
 DOMAIN_ROOT = Path("/home/pvchubir/tatamiplus.ir")
 VENV_PYTHON = Path("/home/pvchubir/virtualenv/tatamiplus_app/3.13/bin/python")
